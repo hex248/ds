@@ -18,13 +18,14 @@ typedef enum {
   SFX_SHOOT,
   SFX_BURST,
   SFX_WARN,
+  SFX_POWERUP,
   SFX_COUNT,
 } Sfx;
 
 void audioInit(int sampleRate);
 /** mixes `frames` stereo frames into out (interleaved left, right) */
 void audioMix(int16_t *out, int frames);
-/** plays an effect; repeats of one effect within the same frame are dropped */
+/** plays an effect; repeats too close together (the same frame, or closer for some) are dropped */
 void sfxPlay(Sfx sfx);
 void audioFrame(void);
 void musicStart(void);

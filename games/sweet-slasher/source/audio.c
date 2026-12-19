@@ -22,10 +22,18 @@ static const Sample samples[SFX_COUNT] = {
   [SFX_CRASH] = SAMPLE(crash, 120),
   [SFX_SELECT] = SAMPLE(select, 90),
   [SFX_START] = SAMPLE(start, 110),
-  [SFX_DASH] = SAMPLE(dash, 90),
+  [SFX_DASH] = SAMPLE(dash, 45),
   [SFX_SHOOT] = SAMPLE(shoot, 70),
   [SFX_BURST] = SAMPLE(burst, 80),
   [SFX_WARN] = SAMPLE(warn, 110),
+  [SFX_POWERUP] = SAMPLE(powerup, 100),
+};
+
+/** frames an effect waits before it can play again, where once a frame is too often */
+static const uint8_t minGap[SFX_COUNT] = {
+  // a crowd of bonbons would otherwise whoosh constantly
+  [SFX_DASH] = 30,
+  [SFX_SHOOT] = 6,
 };
 
 /** effects can overlap this much; the oldest is cut off when they run out */
@@ -46,7 +54,7 @@ typedef struct {
 
 static Voice voices[VOICES];
 static Voice music;
-static bool playedThisFrame[SFX_COUNT];
+static uint8_t quiet[SFX_COUNT];
 static int outputRate = 32000;
 static int gemPitch;
 static uint32_t starts;
@@ -62,8 +70,8 @@ void audioInit(int sampleRate) {
 }
 
 void sfxPlay(Sfx sfx) {
-  if (playedThisFrame[sfx]) return;
-  playedThisFrame[sfx] = true;
+  if (quiet[sfx]) return;
+  quiet[sfx] = minGap[sfx] ? minGap[sfx] : 1;
   int rate = SOUND_RATE;
   // gems climb in pitch while you hoover them up
   if (sfx == SFX_GEM) {
@@ -89,7 +97,8 @@ void sfxPlay(Sfx sfx) {
 }
 
 void audioFrame(void) {
-  for (int i = 0; i < SFX_COUNT; i++) playedThisFrame[i] = false;
+  for (int i = 0; i < SFX_COUNT; i++)
+    if (quiet[i]) quiet[i]--;
 }
 
 void musicStart(void) {

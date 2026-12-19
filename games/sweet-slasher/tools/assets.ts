@@ -15,11 +15,13 @@ import {
   gummy,
   gummyFlavours,
   gumball,
+  gumdropKingFrames,
   hero,
   icons,
   jelly,
   lollipop,
   palette,
+  pickups,
   popFrames,
   props,
   shot,
@@ -111,6 +113,10 @@ for (const [name, frames] of Object.entries({ bonbon, corn, gumball })) {
 const cake = cakeFrames();
 cake.forEach((g, i) => add(`cake_${i}`, g, 32, 32));
 add("cake_flash", flash(cake[0]), 32, 32);
+const king = gumdropKingFrames();
+king.forEach((g, i) => add(`king_${i}`, g, 32, 32));
+add("king_flash", flash(king[0]), 32, 32);
+for (const [name, g] of Object.entries(pickups)) add(`pickup_${name}`, g, 16, 16);
 add("shot", shot, 8, 8);
 add("lollipop", lollipop(), 16, 16);
 gems.forEach((g, i) => add(`gem_${i}`, g, 8, 8));
@@ -248,6 +254,7 @@ tileImage("logo", stack(centre(sweet, logoWidth), centre(slasher, logoWidth)));
 tileImage("crash", stack(centre(textCells("sugar", 3, ["R", "P", "p"]), 136), centre(textCells("crash!", 3, ["R", "P", "p"]), 136)));
 tileImage("paused", textCells("paused", 3, ["G", "g", "w"]));
 tileImage("levelup", textCells("level up!", 2, ["Y", "Y", "y"]));
+tileImage("boss", textCells("boss!", 3, ["G", "G", "g", "w"]));
 
 header.push("", `#define BG_TILE_COUNT ${tiles.length}`, "extern const uint8_t bg_tiles[];", "extern const uint16_t floor_map[1024];", "");
 source.push(`const uint8_t bg_tiles[${tiles.length * 64}] __attribute__((aligned(4))) = {`, hexBytes(tiles.flat()), "};");

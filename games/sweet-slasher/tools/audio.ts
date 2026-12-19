@@ -80,11 +80,11 @@ const sounds: Record<string, Float32Array> = {
       return triangle(phase) * 0.6 * Math.exp(-t * 4);
     });
   })(),
-  // a bonbon's charge: a low rising buzz under a rush of air
-  dash: (() => {
-    const buzz = glide(0.25, (t) => 110 + t * 600, (p) => square(p, 0.3), decay(8));
-    return buzz.map((v, i) => v * 0.45 + noise() * 0.3 * Math.sin(Math.min(i / RATE / 0.25, 1) * Math.PI));
-  })(),
+  // a bonbon's charge: a short, soft whoosh of air
+  dash: render(0.14, (t) => {
+    const swell = Math.sin(Math.min(t / 0.14, 1) * Math.PI);
+    return noise() * 0.35 * swell * swell;
+  }),
   // candy corn spitting a pellet
   shoot: glide(0.08, (t) => 760 - t * 5000, (p) => square(p, 0.5), decay(28)).map((v) => v * 0.5),
   // pop rocks: a crackle of tiny pops
@@ -92,6 +92,15 @@ const sounds: Record<string, Float32Array> = {
     const crackle = noise() > 0.7 ? noise() : 0;
     return crackle * Math.exp(-t * 14) + square(t * (1800 - t * 6000), 0.5) * 0.15 * Math.exp(-t * 30);
   }),
+  // a pickup: a quick sparkle up the scale
+  powerup: (() => {
+    const notes = [1046.5, 1318.5, 1568, 2093];
+    let phase = 0;
+    return render(0.28, (t) => {
+      phase += notes[Math.min(notes.length - 1, Math.floor(t / 0.05))] / RATE;
+      return triangle(phase) * 0.6 * Math.exp(-(t % 0.05) * 10) * Math.exp(-t * 3);
+    });
+  })(),
   // a cake on its way: two low, slow notes
   warn: (() => {
     let phase = 0;

@@ -74,10 +74,17 @@ static const EnemyStats stats[ENEMY_KINDS] = {
   [ENEMY_GUMMY] = { 8, 6, 108, 6, 5, 1 },
   [ENEMY_JELLY] = { 26, 12, 158, 10, 5, 4 },
   [ENEMY_BONBON] = { 22, 9, 92, 12, 5, 3 },
-  [ENEMY_CORN] = { 14, 6, 110, 6, 5, 3 },
+  // slow, so a crowd of them can still be caught
+  [ENEMY_CORN] = { 14, 6, 70, 6, 5, 3 },
   [ENEMY_GUMBALL] = { 34, 12, 84, 8, 6, 2 },
   [ENEMY_CAKE] = { 320, 160, 70, 20, 14, 10 },
+  [ENEMY_KING] = { 600, 200, 105, 25, 14, 10 },
 };
+
+/** heavy enemies: no knockback, and the crowd parts around them */
+static bool heavy(const Enemy *e) {
+  return e->kind == ENEMY_CAKE || e->kind == ENEMY_KING;
+}
 
 /** how far a bonbon dashes per frame, and for how long */
 #define DASH_SPEED 680
@@ -95,6 +102,18 @@ static const EnemyStats stats[ENEMY_KINDS] = {
 /** past these distances from pip an enemy counts as left behind */
 #define STRAGGLER_X (VIEW_HALF_W + 90)
 #define STRAGGLER_Y (VIEW_HALF_H + 70)
+/** the boss alternates a ring of pellets and a call for gummies, this often */
+#define KING_ATTACK_FRAMES 200
+#define KING_RING 14
+/** frames of each boost from a pickup, and how long pickups lie on the floor */
+#define SODA_FRAMES 600
+#define FIREBALL_FRAMES 600
+#define FREEZE_FRAMES 240
+#define STAR_FRAMES 360
+#define PICKUP_LIFE 1800
+/** one turns up on the floor this often, besides what enemies drop */
+#define PICKUP_INTERVAL 1800
+#define HEART_HEAL_PICKUP 30
 /** frames pip can't be hurt after being hit */
 #define HURT_GRACE 40
 /** health back from extra sweet; a full heal made every late level-up a free reset */
@@ -123,9 +142,10 @@ int32_t swirlScale(void) {
 }
 
 int16_t swirlDamage(void) {
-  // +40% per level, compounding
+  // +40% per level, compounding; doubled by a fireball
   int32_t damage = TO_FIX(10);
   for (int i = 0; i < game.upgrades[UP_DAMAGE]; i++) damage = damage * 358 >> 8;
+  if (game.boosts[BOOST_FIREBALL]) damage *= 2;
   return (int16_t)FROM_FIX(damage);
 }
 
@@ -137,7 +157,9 @@ static uint16_t swirlCooldown(void) {
 }
 
 static int32_t heroSpeed(void) {
-  return 294 + game.upgrades[UP_FEET] * 35;
+  int32_t speed = 294 + game.upgrades[UP_FEET] * 35;
+  // soda: +40%
+  return game.boosts[BOOST_SODA] ? speed * 7 / 5 : speed;
 }
 
 static int32_t magnetRadius(void) {
@@ -151,7 +173,7 @@ int lollyCount(void) {
 /** lollipops circle just outside the swirl's reach */
 #define LOLLY_RADIUS 38
 #define LOLLY_TURN 300
-#define LOLLY_COOLDOWN 24
+#define LOLLY_COOLDOWN 18
 
 void lollyPosition(int i, int32_t *x, int32_t *y) {
   int16_t a = (int16_t)(game.orbitAngle + i * 32768 / lollyCount());
@@ -160,13 +182,12 @@ void lollyPosition(int i, int32_t *x, int32_t *y) {
 }
 
 static int16_t lollyDamage(void) {
-  int16_t d = swirlDamage() * 6 / 10;
-  return d < 1 ? 1 : d;
+  return swirlDamage() * 3 / 2;
 }
 
 /** frames between each point of healing from hot cocoa */
 static uint16_t cocoaInterval(void) {
-  static const uint16_t intervals[] = { 0, 240, 150, 90 };
+  static const uint16_t intervals[] = { 0, 150, 90, 50 };
   return intervals[game.upgrades[UP_COCOA]];
 }
 
@@ -205,23 +226,43 @@ static int16_t enemyHp(EnemyKind kind) {
   return hp > 32000 ? 32000 : (int16_t)hp;
 }
 
-static Enemy *spawnEnemyAt(EnemyKind kind, int32_t x, int32_t y) {
+/**
+ * a free enemy slot. when the field is full, heavy enemies (cakes, the boss)
+ * take the slot of the ordinary enemy farthest from pip: they're events, and
+ * must never be skipped for want of room.
+ */
+static Enemy *freeSlot(EnemyKind kind) {
+  for (int i = 0; i < MAX_ENEMIES; i++)
+    if (!game.enemies[i].alive) return &game.enemies[i];
+  if (kind != ENEMY_CAKE && kind != ENEMY_KING) return NULL;
+  Enemy *farthest = NULL;
+  int32_t farthestDistance = -1;
   for (int i = 0; i < MAX_ENEMIES; i++) {
     Enemy *e = &game.enemies[i];
-    if (e->alive) continue;
-    memset(e, 0, sizeof(*e));
-    e->alive = true;
-    e->kind = kind;
-    e->flavour = rngRange(4);
-    e->x = x;
-    e->y = y;
-    e->hp = enemyHp(kind);
-    // stagger the first shot or charge, so a crowd doesn't act in unison
-    if (kind == ENEMY_CORN) e->timer = 90 + rngRange(90);
-    if (kind == ENEMY_BONBON) e->timer = 30 + rngRange(60);
-    return e;
+    if (heavy(e)) continue;
+    int32_t d = absi(e->x - game.hero.x) + absi(e->y - game.hero.y);
+    if (d > farthestDistance) {
+      farthestDistance = d;
+      farthest = e;
+    }
   }
-  return NULL;
+  return farthest;
+}
+
+static Enemy *spawnEnemyAt(EnemyKind kind, int32_t x, int32_t y) {
+  Enemy *e = freeSlot(kind);
+  if (!e) return NULL;
+  memset(e, 0, sizeof(*e));
+  e->alive = true;
+  e->kind = kind;
+  e->flavour = rngRange(4);
+  e->x = x;
+  e->y = y;
+  e->hp = enemyHp(kind);
+  // stagger the first shot or charge, so a crowd doesn't act in unison
+  if (kind == ENEMY_CORN) e->timer = 90 + rngRange(90);
+  if (kind == ENEMY_BONBON) e->timer = 30 + rngRange(60);
+  return e;
 }
 
 /**
@@ -293,10 +334,22 @@ static void spawnTick(void) {
     int ring = 18 + s / 30;
     for (int i = 0; i < ring; i++) spawnEnemy(i % 3 == 0 && s >= 180 ? ENEMY_JELLY : ENEMY_GUMMY, i * 32768 / ring, 0);
   }
-  // every two minutes a cake, with more of them as the run goes on
-  if (s % 120 == 0) {
+  // a cake at 1:30 and every two minutes after, with more of them as the run goes on
+  if (s >= 90 && (s - 90) % 120 == 0) {
     sfxPlay(SFX_WARN);
     for (int i = 0; i < s / 240 + 1; i++) spawnEnemy(ENEMY_CAKE, rngRange(32768), 8);
+  }
+  // the gumdrop king every three minutes, unless the last one is still about
+  if (s % 180 == 0 && !gameBoss()) {
+    sfxPlay(SFX_WARN);
+    game.bossWarning = 150;
+    Enemy *king = spawnEnemyAt(ENEMY_KING, game.hero.x, game.hero.y);
+    if (king) {
+      // in from above, just off screen
+      king->y = game.hero.y - TO_FIX(VIEW_HALF_H + 30);
+      king->timer = 120;
+      game.bossMaxHp = king->hp;
+    }
   }
 }
 
@@ -327,6 +380,41 @@ static void dropGem(int32_t x, int32_t y, int16_t value) {
   g->size = g->value >= 10 ? 2 : g->value >= 4 ? 1 : 0;
 }
 
+const Enemy *gameBoss(void) {
+  for (int i = 0; i < MAX_ENEMIES; i++)
+    if (game.enemies[i].alive && game.enemies[i].kind == ENEMY_KING) return &game.enemies[i];
+  return NULL;
+}
+
+int32_t gameBossMaxHp(void) {
+  return game.bossMaxHp;
+}
+
+static void dropPickup(PickupKind kind, int32_t x, int32_t y) {
+  for (int i = 0; i < MAX_PICKUPS; i++) {
+    Pickup *p = &game.pickups[i];
+    if (p->alive) continue;
+    *p = (Pickup){ .alive = true, .kind = kind, .life = PICKUP_LIFE, .x = x, .y = y };
+    return;
+  }
+}
+
+static PickupKind randomPickup(void) {
+  // hearts are likelier when pip is hurt
+  int heart = game.hero.hp < game.hero.maxHp / 2 ? 40 : 15;
+  static const uint8_t weights[PICKUP_KINDS] = { 0, 16, 16, 14, 10, 10, 10 };
+  int total = heart;
+  for (int k = 1; k < PICKUP_KINDS; k++) total += weights[k];
+  int roll = rngRange(total);
+  if (roll < heart) return PICKUP_HEART;
+  roll -= heart;
+  for (int k = 1; k < PICKUP_KINDS; k++) {
+    if (roll < weights[k]) return (PickupKind)k;
+    roll -= weights[k];
+  }
+  return PICKUP_HEART;
+}
+
 static void addPop(int32_t x, int32_t y) {
   for (int i = 0; i < MAX_POPS; i++) {
     Pop *p = &game.pops[i];
@@ -335,6 +423,21 @@ static void addPop(int32_t x, int32_t y) {
     p->frame = 0;
     p->x = x;
     p->y = y;
+    return;
+  }
+}
+
+/** a pellet from an enemy in a fixed direction */
+static void fireShotAngle(const Enemy *from, int16_t angle) {
+  for (int i = 0; i < MAX_SHOTS; i++) {
+    Shot *s = &game.shots[i];
+    if (s->alive) continue;
+    s->alive = true;
+    s->life = SHOT_LIFE;
+    s->x = from->x;
+    s->y = from->y;
+    s->vx = (int16_t)(fixCos(angle) * SHOT_SPEED / 4096);
+    s->vy = (int16_t)(fixSin(angle) * SHOT_SPEED / 4096);
     return;
   }
 }
@@ -399,7 +502,7 @@ static void die(void) {
 
 /** hurts pip, after armour; false once pip has crashed */
 static bool hurtHero(int damage) {
-  if (game.hero.invincible || game.state != STATE_PLAY) return true;
+  if (game.hero.invincible || game.boosts[BOOST_STAR] || game.state != STATE_PLAY) return true;
   damage -= game.upgrades[UP_ARMOR];
   if (damage < 1) damage = 1;
   game.hero.hp -= damage;
@@ -426,14 +529,23 @@ static void popEnemy(Enemy *e, int depth) {
   game.hudDirty = true;
   addPop(e->x, e->y);
   sfxPlay(SFX_POP);
-  if (e->kind == ENEMY_CAKE) {
-    // a ring of big gems
-    for (int i = 0; i < 6; i++) {
-      int16_t a = (int16_t)(i * 32768 / 6);
-      dropGem(e->x + fixCos(a) * 14 / 16, e->y + fixSin(a) * 14 / 16, stats[ENEMY_CAKE].gem);
+  if (heavy(e)) {
+    // a ring of big gems, and always a pickup or two
+    int ring = e->kind == ENEMY_KING ? 12 : 6;
+    for (int i = 0; i < ring; i++) {
+      int16_t a = (int16_t)(i * 32768 / ring);
+      dropGem(e->x + fixCos(a) * 18 / 16, e->y + fixSin(a) * 18 / 16, stats[e->kind].gem);
+    }
+    if (e->kind == ENEMY_KING) {
+      dropPickup(PICKUP_STAR, e->x - TO_FIX(10), e->y);
+      dropPickup(PICKUP_HEART, e->x + TO_FIX(10), e->y);
+    } else {
+      dropPickup(randomPickup(), e->x, e->y);
     }
   } else {
     dropGem(e->x, e->y, stats[e->kind].gem);
+    // now and then a pickup: rarely from gummies, which come in crowds
+    if (rngRange(1000) < (e->kind == ENEMY_GUMMY ? 6 : 25)) dropPickup(randomPickup(), e->x, e->y);
   }
   if (e->kind == ENEMY_GUMBALL) {
     for (int i = 0; i < 3; i++) {
@@ -469,7 +581,7 @@ static void hitEnemy(Enemy *e, int16_t damage, int depth) {
 
 /** knocks an enemy away from pip, unless it's too heavy or mid-dash */
 static void knockBack(Enemy *e, int32_t dx, int32_t dy, int32_t d) {
-  if (d <= 0 || e->kind == ENEMY_CAKE || (e->kind == ENEMY_BONBON && e->mode == BONBON_DASH)) return;
+  if (d <= 0 || heavy(e) || (e->kind == ENEMY_BONBON && e->mode == BONBON_DASH)) return;
   e->x += dx * 6 / d;
   e->y += dy * 6 / d;
 }
@@ -575,7 +687,7 @@ static void updateLollies(void) {
       if (!e->alive || e->orbitCool) continue;
       int32_t dx = e->x - lx;
       int32_t dy = e->y - ly;
-      int32_t reach = 6 + stats[e->kind].radius;
+      int32_t reach = 9 + stats[e->kind].radius;
       if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach) || lengthPx(dx, dy) > reach) continue;
       e->orbitCool = LOLLY_COOLDOWN;
       int32_t hx = e->x - game.hero.x;
@@ -637,8 +749,9 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
         e->x += mx;
         e->y += my;
       } else if (d < CORN_NEAR) {
-        e->x -= mx;
-        e->y -= my;
+        // backing off is slower still, so pip can close in
+        e->x -= mx / 2;
+        e->y -= my / 2;
       } else {
         int side = (e->flavour & 1) ? 1 : -1;
         e->x += side * my / 2;
@@ -646,6 +759,23 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
       }
       return;
     }
+    case ENEMY_KING:
+      if (--e->timer == 0) {
+        e->timer = KING_ATTACK_FRAMES;
+        e->mode ^= 1;
+        if (e->mode) {
+          // a ring of pellets, turned a little each time
+          int16_t turn = (int16_t)rngRange(32768);
+          for (int i = 0; i < KING_RING; i++) fireShotAngle(e, (int16_t)(turn + i * 32768 / KING_RING));
+          if (game.state == STATE_PLAY) sfxPlay(SFX_SHOOT);
+        } else {
+          for (int i = 0; i < 5; i++) {
+            int16_t a = (int16_t)(i * 32768 / 5);
+            spawnEnemyAt(ENEMY_GUMMY, e->x + fixCos(a) * 24 / 16, e->y + fixSin(a) * 24 / 16);
+          }
+        }
+      }
+      break;
     default: break;
   }
   e->x += FROM_FIX(dx) * speed / d;
@@ -654,11 +784,14 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
 
 static void updateEnemies(void) {
   int m = minutes();
+  bool frozen = game.boosts[BOOST_FREEZE] > 0;
   for (int i = 0; i < MAX_ENEMIES; i++) {
     Enemy *e = &game.enemies[i];
     if (!e->alive) continue;
     if (e->flash) e->flash--;
     if (e->orbitCool) e->orbitCool--;
+    // frozen: no moving, no plans, no biting
+    if (frozen) continue;
     int32_t dx = game.hero.x - e->x;
     int32_t dy = game.hero.y - e->y;
     // stragglers far behind are moved ahead of pip, to 7/8 of the way across: still off screen
@@ -677,10 +810,11 @@ static void updateEnemies(void) {
     // touching pip
     if (d < 6 + stats[e->kind].radius && !hurtHero(stats[e->kind].bite + m / 2)) return;
   }
-  // keep them from stacking: pairs push apart, half the list each frame. cakes don't budge.
+  if (frozen) return;
+  // keep them from stacking: pairs push apart, half the list each frame. heavy ones don't budge.
   for (int i = game.frames & 1; i < MAX_ENEMIES; i += 2) {
     Enemy *a = &game.enemies[i];
-    if (!a->alive || a->kind == ENEMY_CAKE || (a->kind == ENEMY_BONBON && a->mode == BONBON_DASH)) continue;
+    if (!a->alive || heavy(a) || (a->kind == ENEMY_BONBON && a->mode == BONBON_DASH)) continue;
     for (int j = 0; j < MAX_ENEMIES; j++) {
       Enemy *b = &game.enemies[j];
       if (j == i || !b->alive) continue;
@@ -695,6 +829,7 @@ static void updateEnemies(void) {
 }
 
 static void updateShots(void) {
+  if (game.boosts[BOOST_FREEZE]) return;
   for (int i = 0; i < MAX_SHOTS; i++) {
     Shot *s = &game.shots[i];
     if (!s->alive) continue;
@@ -755,6 +890,71 @@ static void updatePops(void) {
   }
 }
 
+static void startBoost(Boost boost, uint16_t frames) {
+  game.boosts[boost] = frames;
+  game.boostLength[boost] = frames;
+}
+
+static void collect(const Pickup *p) {
+  sfxPlay(SFX_POWERUP);
+  game.hudDirty = true;
+  switch (p->kind) {
+    case PICKUP_HEART:
+      game.hero.hp += HEART_HEAL_PICKUP;
+      if (game.hero.hp > game.hero.maxHp) game.hero.hp = game.hero.maxHp;
+      break;
+    case PICKUP_SODA: startBoost(BOOST_SODA, SODA_FRAMES); break;
+    case PICKUP_FIREBALL: startBoost(BOOST_FIREBALL, FIREBALL_FRAMES); break;
+    case PICKUP_FREEZE: startBoost(BOOST_FREEZE, FREEZE_FRAMES); break;
+    case PICKUP_STAR: startBoost(BOOST_STAR, STAR_FRAMES); break;
+    case PICKUP_VACUUM:
+      for (int i = 0; i < MAX_GEMS; i++) game.gems[i].pulled = true;
+      break;
+    case PICKUP_FIREWORK: {
+      // everything on screen takes a big hit, and pellets are cleared
+      int16_t damage = swirlDamage() * 5;
+      if (damage < 80) damage = 80;
+      sfxPlay(SFX_BURST);
+      for (int i = 0; i < MAX_ENEMIES; i++) {
+        Enemy *e = &game.enemies[i];
+        if (!e->alive) continue;
+        int32_t dx = absi(e->x - game.hero.x);
+        int32_t dy = absi(e->y - game.hero.y);
+        int32_t r = stats[e->kind].radius;
+        if (dx > TO_FIX(VIEW_HALF_W + r) || dy > TO_FIX(VIEW_HALF_H + r)) continue;
+        hitEnemy(e, damage, BURST_DEPTH);
+      }
+      for (int i = 0; i < MAX_SHOTS; i++) game.shots[i].alive = false;
+      break;
+    }
+  }
+}
+
+static void updatePickups(void) {
+  for (int b = 0; b < BOOSTS; b++)
+    if (game.boosts[b] && --game.boosts[b] == 0) game.hudDirty = true;
+  // one turns up near pip now and then
+  if (++game.pickupTimer >= PICKUP_INTERVAL) {
+    game.pickupTimer = 0;
+    int16_t a = (int16_t)rngRange(32768);
+    int32_t r = 70 + rngRange(60);
+    dropPickup(randomPickup(), game.hero.x + fixCos(a) * r / 16, game.hero.y + fixSin(a) * r / 16);
+  }
+  for (int i = 0; i < MAX_PICKUPS; i++) {
+    Pickup *p = &game.pickups[i];
+    if (!p->alive) continue;
+    if (--p->life == 0) {
+      p->alive = false;
+      continue;
+    }
+    int32_t dx = p->x - game.hero.x;
+    int32_t dy = p->y - game.hero.y;
+    if (absi(dx) > TO_FIX(12) || absi(dy) > TO_FIX(12) || lengthPx(dx, dy) > 12) continue;
+    p->alive = false;
+    collect(p);
+  }
+}
+
 static void updateCocoa(void) {
   uint16_t interval = cocoaInterval();
   if (!interval || game.hero.hp >= game.hero.maxHp) return;
@@ -793,6 +993,8 @@ void gameUpdate(uint32_t held, uint32_t down) {
       updateShots();
       if (game.state != STATE_PLAY) break;
       updateCocoa();
+      updatePickups();
+      if (game.bossWarning) game.bossWarning--;
       updateGems();
       updatePops();
       if (game.pendingLevels > 0) {

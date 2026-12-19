@@ -427,6 +427,138 @@ export function cakeFrames(): Grid[] {
   });
 }
 
+/** the boss: a towering gumdrop in a crown, 32x32, two frames (it squashes as it walks) */
+export function gumdropKingFrames(): Grid[] {
+  return [0, 1].map((f) => {
+    const cells = blank(32, 32);
+    const squash = f;
+    // the gumdrop: a dome on a flat base, grape with a sugar sparkle
+    for (let y = 9 + squash; y <= 29; y++)
+      for (let x = 2; x <= 29; x++) {
+        const dx = (x + 0.5 - 16) / (13 + squash);
+        const dy = (y + 0.5 - 29) / (20 - squash);
+        if (dx * dx + dy * dy > 1) continue;
+        cells[y][x] = (x * 7 + y * 3) % 23 === 0 ? "g" : y > 25 ? "B" : "G";
+      }
+    for (let y = 12 + squash; y <= 16 + squash; y++) for (let x = 8; x <= 9; x++) cells[y][x] = "g";
+    cells[11 + squash][10] = "w";
+    // the crown, points and jewels
+    const crownY = 3 + squash;
+    for (let y = crownY + 3; y <= crownY + 6; y++) for (let x = 10; x <= 21; x++) cells[y][x] = "Y";
+    for (const px of [10, 15, 16, 21])
+      for (let y = crownY; y < crownY + 3; y++) cells[y][px] = "Y";
+    cells[crownY + 1][13] = cells[crownY + 1][18] = "Y";
+    cells[crownY + 4][12] = cells[crownY + 4][19] = "R";
+    cells[crownY + 4][15] = cells[crownY + 4][16] = "C";
+    for (let x = 10; x <= 21; x++) cells[crownY + 6][x] = "O";
+    // a stern face
+    const eyeY = 17 + squash;
+    for (const ex of [11, 19]) {
+      cells[eyeY][ex] = cells[eyeY][ex + 1] = cells[eyeY + 1][ex] = cells[eyeY + 1][ex + 1] = "k";
+      cells[eyeY][ex + (ex < 16 ? 1 : 0)] = "w";
+    }
+    for (let x = 10; x <= 13; x++) cells[eyeY - 2 + (x - 10 > 1 ? 1 : 0)][x] = "k";
+    for (let x = 18; x <= 21; x++) cells[eyeY - 2 + (21 - x > 1 ? 1 : 0)][x] = "k";
+    for (let x = 14; x <= 17; x++) cells[eyeY + 5][x] = "k";
+    cells[eyeY + 4][13] = cells[eyeY + 4][18] = "k";
+    return outlined(cells);
+  });
+}
+
+/** pickups that turn up on the floor, 16x16 */
+export const pickups: Record<string, Grid> = {
+  soda: [
+    "......kkkk......",
+    "......kwwk......",
+    "......kCCk......",
+    ".....kkCCkk.....",
+    "....kCcCCCCk....",
+    "....kCcCCCCk....",
+    "....kwwwwwwk....",
+    "....kPPPPPPk....",
+    "....kPwPPwPk....",
+    "....kPPwwPPk....",
+    "....kwwwwwwk....",
+    "....kCcCCCCk....",
+    "....kCcCCCCk....",
+    "....kCCCCCCk....",
+    ".....kkkkkk.....",
+    "................",
+  ],
+  fireball: [
+    "................",
+    "......kk..k.....",
+    ".....kOk.kOk....",
+    "....kOYOkOYk....",
+    "....kOYYOYOk....",
+    "...kkRRRRRRkk...",
+    "..kRRrrRRRRRRk..",
+    "..kRrwRRRRRRRk..",
+    "..kRrRRRRRRRRk..",
+    "..kRRRRRRRRRRk..",
+    "..kRRRRRRRRRRk..",
+    "..kRRRRRRRRRNk..",
+    "...kRRRRRRRNk...",
+    "....kkNNNNkk....",
+    "......kkkk......",
+    "................",
+  ],
+  freeze: [
+    "................",
+    ".....kkkkkk.....",
+    "....kcwccccck...",
+    "....kcwCcCCCk...",
+    "....kccCCCCCk...",
+    "....kcCCCCCBk...",
+    "....kcCCbCCBk...",
+    "....kcCCCCCBk...",
+    "....kcCCCCCBk...",
+    "....kcCCCCBBk...",
+    "....kkCCCBBkk...",
+    ".....kkkkkkk....",
+    "........knk.....",
+    "........knk.....",
+    "........knk.....",
+    "........kkk.....",
+  ],
+  firework: [
+    "........k.......",
+    ".......kYk......",
+    "......kYwYk.....",
+    "......kPPPk.....",
+    ".....kPwPPPk....",
+    ".....kPwPPPk....",
+    ".....kwwwwwk....",
+    ".....kPPPPPk....",
+    ".....kPPPPPk....",
+    ".....kwwwwwk....",
+    "....kkPPPPPkk...",
+    "...kGkkkkkkkGk..",
+    "...kk..kNk..kk..",
+    "......kOYk......",
+    ".......Yk.......",
+    "......Y.........",
+  ],
+  star: [
+    "................",
+    ".......kk.......",
+    "......kYYk......",
+    "......kYYk......",
+    ".....kYwYYk.....",
+    "kkkkkkYwYYkkkkkk",
+    "kYYYYYYYYYYYYYOk",
+    ".kYYYkYYYYkYYOk.",
+    "..kYYkYYYYkYOk..",
+    "...kYYYYYYYYk...",
+    "...kYYYYYYYOk...",
+    "..kYYYYkkYYYOk..",
+    "..kYYYkk.kkYOk..",
+    ".kYYkk.....kkOk.",
+    ".kkk.........kk.",
+    "................",
+  ],
+};
+
 /** a swirly lollipop on a stick, 16x16; it circles pip */
 export function lollipop(): Grid {
   const cells = blank(16, 16);

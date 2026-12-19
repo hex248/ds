@@ -28,7 +28,12 @@ typedef enum {
   GFX_CAKE_0,
   GFX_CAKE_1,
   GFX_CAKE_FLASH,
-  GFX_SHOT,
+  GFX_KING_0,
+  GFX_KING_1,
+  GFX_KING_FLASH,
+  /** one per PickupKind, in order */
+  GFX_PICKUP_0,
+  GFX_SHOT = GFX_PICKUP_0 + PICKUP_KINDS,
   GFX_LOLLY,
   GFX_GEM_0,
   GFX_SLASH_0 = GFX_GEM_0 + 3,
@@ -40,6 +45,15 @@ typedef enum {
 static const Gfx enemyGfx[ENEMY_KINDS] = {
   [ENEMY_GUMMY] = GFX_GUMMY_0, [ENEMY_JELLY] = GFX_JELLY_0,     [ENEMY_BONBON] = GFX_BONBON_0,
   [ENEMY_CORN] = GFX_CORN_0,   [ENEMY_GUMBALL] = GFX_GUMBALL_0, [ENEMY_CAKE] = GFX_CAKE_0,
+  [ENEMY_KING] = GFX_KING_0,
+};
+
+/** the pickup each boost came from, for its timer's icon */
+static const PickupKind boostPickup[BOOSTS] = {
+  [BOOST_SODA] = PICKUP_SODA,
+  [BOOST_FIREBALL] = PICKUP_FIREBALL,
+  [BOOST_FREEZE] = PICKUP_FREEZE,
+  [BOOST_STAR] = PICKUP_STAR,
 };
 
 static const Image8 *const gfxImages[GFX_COUNT] = {
@@ -52,6 +66,9 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_corn_0, &img_corn_1, &img_corn_flash,
   &img_gumball_0, &img_gumball_1, &img_gumball_flash,
   &img_cake_0, &img_cake_1, &img_cake_flash,
+  &img_king_0, &img_king_1, &img_king_flash,
+  &img_icon_heart, &img_pickup_soda, &img_pickup_fireball, &img_icon_magnet,
+  &img_pickup_freeze, &img_pickup_firework, &img_pickup_star,
   &img_shot, &img_lollipop,
   &img_gem_0, &img_gem_1, &img_gem_2,
   &img_slash_0, &img_slash_1, &img_slash_2,
@@ -77,8 +94,11 @@ static void floorLayer(int32_t camX, int32_t camY) {
   }
 }
 
-/** paints an image with its top-left corner at (x, y); index 0 is see-through */
-static void sprite(int x, int y, Gfx g, bool hflip) {
+/** how a sprite is coloured: as drawn, or every colour but its outline swapped for one */
+typedef enum { TINT_NONE, TINT_ICE, TINT_GOLD } Tint;
+
+/** paints an image with its top-left corner at (x, y), tinted; index 0 is see-through */
+static void spriteTinted(int x, int y, Gfx g, bool hflip, Tint tint) {
   const Image8 *img = gfxImages[g];
   int w = img->width;
   int h = img->height;
@@ -92,9 +112,32 @@ static void sprite(int x, int y, Gfx g, bool hflip) {
       int sx = x + ix;
       if (sx < 0 || sx >= TOP_W) continue;
       uint8_t p = row[hflip ? w - 1 - ix : ix];
-      if (p) out[sx] = game_palette_rgba[p];
+      if (!p) continue;
+      if (tint != TINT_NONE && p != COL_OUTLINE && p != COL_WHITE) p = tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
+      out[sx] = game_palette_rgba[p];
     }
   }
+}
+
+static void sprite(int x, int y, Gfx g, bool hflip) {
+  spriteTinted(x, y, g, hflip, TINT_NONE);
+}
+
+static void fillRect(int x, int y, int w, int h, int index) {
+  uint32_t c = game_palette_rgba[index];
+  for (int yy = y < 0 ? 0 : y; yy < y + h && yy < TOP_H; yy++)
+    for (int xx = x < 0 ? 0 : x; xx < x + w && xx < TOP_W; xx++) top[yy * SCREENS_STRIDE + xx] = c;
+}
+
+/** a small outlined bar, filled to value / max */
+static void bar(int x, int y, int w, int h, int32_t value, int32_t max, int fillIndex, int lightIndex) {
+  fillRect(x - 1, y - 1, w + 2, h + 2, COL_OUTLINE);
+  fillRect(x, y, w, h, COL_UI_PALE);
+  int inner = max > 0 ? (int)(w * value / max) : 0;
+  if (inner > w) inner = w;
+  if (inner <= 0) return;
+  fillRect(x, y, inner, h, fillIndex);
+  fillRect(x, y, inner, 1, lightIndex);
 }
 
 /** an image turned by `angle` and scaled by `scale` (8.8 fixed), centred on (cx, cy) */
@@ -158,10 +201,20 @@ void renderTop(void) {
     sprite(FROM_FIX(g->x) - camX - 4, FROM_FIX(g->y) - camY - 4 - bob, GFX_GEM_0 + g->size, false);
   }
 
+  for (int i = 0; i < MAX_PICKUPS; i++) {
+    const Pickup *p = &game.pickups[i];
+    if (!p->alive) continue;
+    // they bob, and blink in their last few seconds
+    if (p->life < 300 && (p->life & 8)) continue;
+    int bob = (game.frames >> 4) & 1;
+    sprite(FROM_FIX(p->x) - camX - 8, FROM_FIX(p->y) - camY - 8 - bob, GFX_PICKUP_0 + p->kind, false);
+  }
+
+  bool frozen = game.boosts[BOOST_FREEZE] > 0;
   for (int i = MAX_ENEMIES - 1; i >= 0; i--) {
     const Enemy *e = &game.enemies[i];
     if (!e->alive) continue;
-    int half = e->kind == ENEMY_CAKE ? 16 : 8;
+    int half = e->kind == ENEMY_CAKE || e->kind == ENEMY_KING ? 16 : 8;
     int x = FROM_FIX(e->x) - camX - half;
     int y = FROM_FIX(e->y) - camY - half;
     int frame = ((game.frames >> 4) + i) & 1;
@@ -175,7 +228,7 @@ void renderTop(void) {
     Gfx g;
     if (e->kind == ENEMY_GUMMY) g = flash ? GFX_GUMMY_FLASH : GFX_GUMMY_0 + e->flavour * 2 + frame;
     else g = enemyGfx[e->kind] + (flash ? 2 : frame);
-    sprite(x, y, g, FROM_FIX(e->x) > FROM_FIX(h->x));
+    spriteTinted(x, y, g, FROM_FIX(e->x) > FROM_FIX(h->x), frozen && !flash ? TINT_ICE : TINT_NONE);
   }
 
   if (game.state != STATE_GAMEOVER) {
@@ -209,12 +262,31 @@ void renderTop(void) {
     if (s->alive) sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, GFX_SHOT, false);
   }
 
-  // pip, blinking while invincible; gone once crashed
+  // pip, blinking while invincible and shimmering gold with a star; gone once crashed
   bool blink = h->invincible && (h->invincible & 4);
   if (game.state != STATE_GAMEOVER && !blink) {
     Gfx frame = h->moving && (h->walk & 8) ? GFX_HERO_1 : GFX_HERO_0;
-    sprite(HERO_X - 8, HERO_Y - 8, frame, h->facingLeft);
+    bool shimmer = game.boosts[BOOST_STAR] && (game.frames & 4);
+    spriteTinted(HERO_X - 8, HERO_Y - 8, frame, h->facingLeft, shimmer ? TINT_GOLD : TINT_NONE);
   }
+
+  // the boss's health across the top, and each running boost's time down the left
+  const Enemy *boss = gameBoss();
+  if (boss && game.state != STATE_GAMEOVER) {
+    bar(TOP_W / 2 - 100, 8, 200, 6, boss->hp, gameBossMaxHp(), COL_GRAPE, COL_GRAPE_LIGHT);
+  }
+  int row = 0;
+  for (int b = 0; b < BOOSTS; b++) {
+    uint16_t left = game.boosts[b];
+    if (!left || game.state == STATE_GAMEOVER) continue;
+    int y = 6 + row * 20;
+    row++;
+    // blink as it runs out
+    if (left < 120 && (left & 8)) continue;
+    sprite(6, y, GFX_PICKUP_0 + boostPickup[b], false);
+    bar(26, y + 6, 32, 4, left, game.boostLength[b], COL_LEMON, COL_LEMON_LIGHT);
+  }
+  if (game.bossWarning && (game.bossWarning & 16) && game.state == STATE_PLAY) text(&text_boss, 10);
 
   switch (game.state) {
     case STATE_TITLE: text(&text_logo, 3); break;

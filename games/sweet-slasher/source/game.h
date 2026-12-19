@@ -14,8 +14,9 @@
 #define MAX_GEMS 32
 #define MAX_POPS 8
 #define MAX_SLASHES 4
-#define MAX_SHOTS 16
+#define MAX_SHOTS 32
 #define MAX_LOLLIES 3
+#define MAX_PICKUPS 8
 
 #define SLASH_FRAMES 14
 
@@ -32,8 +33,31 @@ typedef enum {
   ENEMY_GUMBALL,
   /** the elite, every couple of minutes */
   ENEMY_CAKE,
+  /** the boss: fires rings of pellets and calls in gummies */
+  ENEMY_KING,
   ENEMY_KINDS,
 } EnemyKind;
+
+/** things on the floor to grab, besides gems */
+typedef enum {
+  PICKUP_HEART,
+  /** move faster for a while */
+  PICKUP_SODA,
+  /** double damage for a while */
+  PICKUP_FIREBALL,
+  /** every gem on the map flies to pip */
+  PICKUP_VACUUM,
+  /** every enemy stops for a while */
+  PICKUP_FREEZE,
+  /** blasts everything on screen */
+  PICKUP_FIREWORK,
+  /** can't be hurt for a while */
+  PICKUP_STAR,
+  PICKUP_KINDS,
+} PickupKind;
+
+/** the boosts that run on a timer, in the order they're shown */
+typedef enum { BOOST_SODA, BOOST_FIREBALL, BOOST_FREEZE, BOOST_STAR, BOOSTS } Boost;
 
 /** what a bonbon is doing */
 typedef enum { BONBON_STALK, BONBON_WINDUP, BONBON_DASH, BONBON_REST } BonbonMode;
@@ -81,6 +105,14 @@ typedef struct {
 
 typedef struct {
   bool alive;
+  uint8_t kind;
+  /** frames until it's gone */
+  uint16_t life;
+  int32_t x, y;
+} Pickup;
+
+typedef struct {
+  bool alive;
   uint8_t size;
   int16_t value;
   int32_t x, y;
@@ -122,6 +154,15 @@ typedef struct {
   Gem gems[MAX_GEMS];
   Pop pops[MAX_POPS];
   Shot shots[MAX_SHOTS];
+  Pickup pickups[MAX_PICKUPS];
+  /** frames left on each boost, and how long it lasted when it started */
+  uint16_t boosts[BOOSTS];
+  uint16_t boostLength[BOOSTS];
+  uint16_t pickupTimer;
+  /** frames left to show the boss warning */
+  uint8_t bossWarning;
+  /** the boss's hit points when it arrived, for its health bar */
+  int16_t bossMaxHp;
 
   /** the lollipops' turn about pip, in fixed.h angle units */
   uint16_t orbitAngle;
@@ -154,6 +195,10 @@ void gameRollChoices(void);
 uint8_t upgradeMax(Upgrade up);
 
 int swirlCount(void);
+/** the boss on the field, or NULL */
+const Enemy *gameBoss(void);
+/** its hit points when it arrived, for the health bar */
+int32_t gameBossMaxHp(void);
 int lollyCount(void);
 /** where lollipop i is, in world pixels (fixed point) */
 void lollyPosition(int i, int32_t *x, int32_t *y);
