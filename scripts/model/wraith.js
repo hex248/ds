@@ -371,101 +371,86 @@ const sleeveAlong = {};
   cloak.collision.thickness_outer = 0.006;
 }
 
-// the hood: a loose shell over the skull, gathered round the neck, with a deep cowl
-// whose hemmed rim holds its shape round the face
+// the hood, a reaper's, fitted to the skull (about 14 x 20 x 21 cm, centred near
+// [0, 0, 1.65]) with a few centimetres of slack: a cowl standing out past the face so it
+// sits back in the dark, its opening a tall pointed arch whose edges fall either side of
+// the face, a domed crown running back to a soft point, and its hem tucked under the
+// cloak's shoulders so the two hang as one robe. each row of the shell is an ellipse:
+// [height, half width, half depth, centre y], from the hem up to the crown's point
 {
-  const [hx, hy, hz] = [0, 0, 1.67];
-  const [a, b, c] = [0.15, 0.18, 0.18];
-  const segs = 96;
-  const rings = 44;
-  const skirt = 8;
-  const phi0 = 0.95;
-  const brow = 0.07;
-  const [nr, nz] = [0.1, 1.5];
-  const [ow, oh, oz] = [0.105, 0.13, 1.66];
+  const profile = [
+    [1.462, 0.165, 0.155, 0.02],
+    [1.52, 0.142, 0.15, 0.006],
+    [1.58, 0.13, 0.145, -0.002],
+    [1.64, 0.122, 0.142, -0.006],
+    [1.69, 0.116, 0.138, -0.006],
+    [1.735, 0.1, 0.126, 0],
+    [1.772, 0.076, 0.1, 0.022],
+    [1.8, 0.042, 0.064, 0.052],
+    [1.815, 0.012, 0.02, 0.09],
+  ];
+  const segs = 128;
+  const rings = 72;
+  const row = (z) => {
+    let i = 1;
+    while (i < profile.length - 1 && profile[i][0] < z) i++;
+    const [p, q] = [profile[i - 1], profile[i]];
+    const t = Math.min(1, Math.max(0, (z - p[0]) / (q[0] - p[0])));
+    const s = t * t * (3 - 2 * t);
+    return [1, 2, 3].map((k) => p[k] + (q[k] - p[k]) * s);
+  };
+  const z0 = profile[0][0];
+  const z1 = profile[profile.length - 1][0];
+  // the opening's half width at a height: straight sides, then a pointed arch
+  const [width, spring, apex] = [0.072, 1.665, 1.76];
+  const opening = (z) => (z <= spring ? width : z >= apex ? 0 : width * (1 - ((z - spring) / (apex - spring)) ** 1.6) ** 0.75);
+  // how far the front stands out past the face, most at the brow
+  const cowl = (z) => 0.045 * Math.exp(-(((z - 1.7) / 0.09) ** 2)) + 0.016;
   const positions = [];
-  const start = [a * Math.sin(phi0), b * Math.sin(phi0), hz - c * Math.cos(phi0)];
-  // from the neckline up to where the shell starts
-  for (let r = 0; r < skirt; r++) {
-    const t = r / skirt;
-    for (let i = 0; i < segs; i++) {
-      const u = (i / segs) * Math.PI * 2;
-      positions.push(hx + Math.cos(u) * (nr + (start[0] - nr) * t), hy + Math.sin(u) * (nr * 0.9 + (start[1] - nr * 0.9) * t), nz + (start[2] - nz) * t);
-    }
-  }
   for (let r = 0; r <= rings; r++) {
-    const phi = phi0 + (Math.PI - phi0) * (r / rings) * 0.999;
+    const z = z0 + ((z1 - z0) * r) / rings;
+    const [rx, ry, cy] = row(z);
     for (let i = 0; i < segs; i++) {
       const u = (i / segs) * Math.PI * 2;
-      const x = a * Math.sin(phi) * Math.cos(u);
-      let y = b * Math.sin(phi) * Math.sin(u);
-      let z = -c * Math.cos(phi);
-      // a peak drooping off the back of the crown
-      const back = Math.max(0, Math.sin(u)) ** 2 * Math.max(0, -Math.cos(phi) - 0.2) ** 2;
-      y += back * 0.14;
-      z -= back * 0.042;
-      // the brow juts out over the face
-      y -= Math.max(0, -Math.sin(u)) ** 3 * brow * Math.sin(phi);
-      positions.push(hx + x, hy + y, hz + z);
+      const front = Math.max(0, -Math.sin(u));
+      positions.push(Math.cos(u) * rx, cy + Math.sin(u) * ry - front ** 2 * cowl(z), z);
     }
   }
-  const total = skirt + rings + 1;
   const faces = [];
-  const sizes = [];
-  for (let r = 0; r < total - 1; r++)
+  for (let r = 0; r < rings; r++)
     for (let i = 0; i < segs; i++) {
       const q = [r * segs + i, r * segs + ((i + 1) % segs), (r + 1) * segs + ((i + 1) % segs), (r + 1) * segs + i];
       const [x, y, z] = [0, 1, 2].map((k) => q.reduce((sum, v) => sum + positions[v * 3 + k], 0) / 4);
-      // the opening for the face
-      if (y < hy - 0.02 && ((x - hx) / ow) ** 2 + ((z - oz) / oh) ** 2 < 1) continue;
+      if (y < row(z)[2] && Math.abs(x) < opening(z)) continue;
       faces.push(...q);
-      sizes.push(4);
     }
-  // the crown, closed with a fan
-  const last = (total - 1) * segs;
-  const pole = positions.length / 3;
-  positions.push(hx, positions[(last + segs / 4) * 3 + 1], positions[last * 3 + 2] + 0.003);
-  for (let i = 0; i < segs; i++) {
-    faces.push(last + i, last + ((i + 1) % segs), pole);
-    sizes.push(3);
-  }
-  // the cut's stepped edge pulled onto the opening's ellipse, and onto the shell's front
+  // the cut's stepped edge pulled onto the arch
   const edges = new Map();
-  let k = 0;
-  for (const n of sizes) {
-    for (let j = 0; j < n; j++) {
-      const v0 = faces[k + j];
-      const v1 = faces[k + ((j + 1) % n)];
+  for (let k = 0; k < faces.length; k += 4)
+    for (let j = 0; j < 4; j++) {
+      const [v0, v1] = [faces[k + j], faces[k + ((j + 1) % 4)]];
       const key = v0 < v1 ? `${v0},${v1}` : `${v1},${v0}`;
       edges.set(key, (edges.get(key) ?? 0) + 1);
     }
-    k += n;
+  const rim = new Set();
+  for (const [key, n] of edges) if (n === 1) for (const v of key.split(",")) if (+v >= segs && +v < rings * segs) rim.add(+v);
+  for (const v of rim) {
+    const z = positions[v * 3 + 2];
+    if (positions[v * 3 + 1] > row(z)[2]) continue;
+    positions[v * 3] = Math.sign(positions[v * 3]) * Math.max(opening(z), 0.004);
   }
-  const rimEdge = new Set();
-  for (const [key, n] of edges) if (n === 1) for (const v of key.split(",")) rimEdge.add(+v);
-  for (const v of rimEdge) {
-    if (v < segs || positions[v * 3 + 1] > hy) continue;
-    const x = positions[v * 3] - hx;
-    const z = positions[v * 3 + 2] - oz;
-    const d = Math.hypot(x / ow, z / oh);
-    const nx = x / d;
-    const ny = oz + z / d - hz;
-    positions[v * 3] = hx + nx;
-    positions[v * 3 + 2] = hz + ny;
-    positions[v * 3 + 1] = hy - b * Math.sqrt(Math.max(0, 1 - (nx / a) ** 2 - (ny / c) ** 2)) - brow * Math.sqrt(Math.max(0, 1 - (ny / c) ** 2));
-  }
-  const hood = await sheet("Hood", positions, faces, sizes);
+  const hood = await sheet("Hood", positions, faces, Array(faces.length / 4).fill(4));
   const pin = hood.vertex_groups.new({ name: "Pin" });
-  pin.add([...Array(segs).keys()], 1, "REPLACE");
-  // the hem: a band round the opening, mostly held
+  // the hem holds the arch, the crown's point holds a little, and the tucked hem stays put
   const used = new Set(faces);
-  const hem = [];
-  for (let v = 0; v < positions.length / 3; v++) {
-    const d = ((positions[v * 3] - hx) / ow) ** 2 + ((positions[v * 3 + 2] - oz) / oh) ** 2;
-    if (used.has(v) && positions[v * 3 + 1] < hy - 0.02 && d >= 0.99 && d < 1.6) hem.push(v);
-  }
-  pin.add(hem, 0.85, "REPLACE");
-  await drape([hood], { frames: 60, quality: 8, mass: 0.4, bend: 6, pinStiffness: 6, distance: 0.004 });
+  pin.add([...rim].filter((v) => used.has(v)), 0.8, "REPLACE");
+  const crown = [];
+  for (let v = 0; v < positions.length / 3; v++) if (used.has(v) && positions[v * 3 + 2] > 1.79) crown.push(v);
+  pin.add(crown, 0.6, "REPLACE");
+  pin.add([...Array(segs).keys()].filter((v) => used.has(v)), 1, "REPLACE");
+  // tucked under the cloak, so the cloak mustn't push it out
+  D.objects.Cloak.modifiers.remove(D.objects.Cloak.modifiers.get("Collision"));
+  await drape([hood], { frames: 70, quality: 8, mass: 0.4, bend: 6, pinStiffness: 6, distance: 0.004 });
 }
 
 D.objects.remove(body);
