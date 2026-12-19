@@ -41,7 +41,7 @@ void fixInit(void) {
 
 static void startRun(void) {
   gameReset(STATE_PLAY);
-  musicStart();
+  musicPlay(MUSIC_CANDY);
   musicVolume(60);
   sfxPlay(SFX_START);
 }
@@ -244,13 +244,15 @@ void ss_init(int sampleRate) {
 void ss_boot(void) {
   gameReset(STATE_TITLE);
   game.best = loadSave();
+  musicPlay(MUSIC_TITLE);
   hudInvalidate();
   renderTop();
   hudDraw();
 }
 
 void ss_reset(void) {
-  musicStop();
+  musicPlay(MUSIC_TITLE);
+  musicVolume(60);
   uint32_t best = game.best;
   gameReset(STATE_TITLE);
   game.best = best;
@@ -332,9 +334,10 @@ int ss_state_load(int size) {
   game = state.game;
   game.best = best;
   gameSetRngState(state.rng);
-  if (game.state == STATE_TITLE || game.state == STATE_GAMEOVER || game.state == STATE_WIN) musicStop();
-  else {
-    musicPlay(game.phase == 2 ? MUSIC_NIGHTMARE : MUSIC_CANDY);
+  if (game.state == STATE_GAMEOVER || game.state == STATE_WIN) {
+    musicStop();
+  } else {
+    musicPlay(game.state == STATE_TITLE || game.state == STATE_DEX ? MUSIC_TITLE : gameMusic());
     musicVolume(game.state == STATE_PAUSE ? 20 : 60);
   }
   hudInvalidate();

@@ -6,6 +6,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "music.h"
+
 #define FIX 8
 #define TO_FIX(px) ((int32_t)(px) * (1 << FIX))
 #define FROM_FIX(v) ((v) >> FIX)
@@ -403,6 +405,8 @@ int shadowSwirl(void);
 const Enemy *gameBoss(void);
 /** its hit points when it arrived, for the health bar */
 int32_t gameBossMaxHp(void);
+/** the music a run should have on: a boss's while one is about, otherwise its phase's */
+MusicTrack gameMusic(void);
 int lollyCount(void);
 /** where lollipop i is, in world pixels (fixed point) */
 void lollyPosition(int i, int32_t *x, int32_t *y);

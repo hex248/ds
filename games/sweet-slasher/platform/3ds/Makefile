@@ -17,7 +17,7 @@ CFLAGS  := -O2 -Wall -std=gnu11 -mword-relocations -ffunction-sections $(ARCH) -
 LDFLAGS := -specs=3dsx.specs $(ARCH) -L$(CTRULIB)/lib
 LIBS    := -lctru -lm
 
-SOURCES := $(wildcard source/*.c) gen/assets.c gen/sounds.c platform/3ds/main.c
+SOURCES := $(wildcard source/*.c) gen/assets.c gen/sounds.c gen/music.c platform/3ds/main.c
 OBJECTS := $(patsubst %.c,$(OUT)/%.o,$(SOURCES))
 
 $(OUT)/$(NAME).3dsx: $(OUT)/$(NAME).elf $(OUT)/$(NAME).smdh
@@ -29,7 +29,7 @@ $(OUT)/$(NAME).smdh: gen/icon.png
 $(OUT)/$(NAME).elf: $(OBJECTS)
 	$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
 
-$(OUT)/%.o: %.c $(wildcard source/*.h) gen/assets.h gen/sounds.h
+$(OUT)/%.o: %.c $(wildcard source/*.h) gen/assets.h gen/sounds.h gen/music.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
