@@ -174,11 +174,11 @@ typedef struct {
 } DexInfo;
 
 static const DexInfo dexInfo[ENEMY_KINDS] = {
-  [ENEMY_GUMMY] = { &img_gummy_cherry_0, "GUMMY", { "A HUNGRY GUMDROP IN FOUR FLAVOURS.", "IT ONLY WANTS A HUG. A BITEY HUG." } },
-  [ENEMY_JELLY] = { &img_jelly_0, "JELLY", { "WOBBLY AND QUICK, ON ITS OWN PLATE.", "TOUGHER THAN IT LOOKS." } },
-  [ENEMY_BONBON] = { &img_bonbon_0, "BONBON", { "A CHOCOLATE TRUFFLE WITH A TEMPER.", "IT SHAKES, THEN CHARGES. SIDESTEP!" } },
-  [ENEMY_FIZZ] = { &img_fizz_0, "FIZZ BOMB", { "A SODA BOMB WITH A SPARKLER FUSE.", "POP IT BEFORE IT POPS, OR RUN!" } },
-  [ENEMY_GUMBALL] = { &img_gumball_0, "GUMBALL", { "A SPECKLED GUMBALL, FULL OF GUMMIES.", "POP IT AND THREE SPILL OUT." } },
+  [ENEMY_GUMMY] = { &img_gummy_cherry_0, "GUMMY", { "A HUNGRY GUMMY BEAR, FOUR FLAVOURS.", "IT ONLY WANTS A HUG. A BITEY HUG." } },
+  [ENEMY_JELLY] = { &img_jelly_0, "JELLY", { "A WOBBLY JELLY, FRESH OUT THE MOULD.", "TOUGHER THAN IT LOOKS." } },
+  [ENEMY_BONBON] = { &img_bonbon_0, "BONBON", { "A FOIL-WRAPPED BONBON WITH A TEMPER.", "IT SHAKES, THEN CHARGES. SIDESTEP!" } },
+  [ENEMY_FIZZ] = { &img_fizz_0, "FIZZ BOMB", { "A COLA BOTTLE, FIZZING OVER.", "POP IT BEFORE IT POPS, OR RUN!" } },
+  [ENEMY_GUMBALL] = { &img_gumball_0, "GUMBALL", { "A GLASS JAR, FULL OF GUMMIES.", "POP IT AND THREE SPILL OUT." } },
   [ENEMY_CORN] = { &img_corn_0, "CANDY CORN", { "KEEPS ITS DISTANCE AND SPITS PELLETS.", "YOUR SWIRL CAN SWAT THEM AWAY." } },
   [ENEMY_SPRINKLE] = { &img_sprinkle_0, "SPRINKLES", { "THEY COME IN A STAMPEDE, ALL AT ONCE.", "WATCH THE ARROWS. FIND THE GAP!" } },
   [ENEMY_MACARON] = { &img_macaron_0, "MACARON", { "HOPS ABOUT ON A WHIM. MIND THE RING:", "THAT'S WHERE IT LANDS." } },
@@ -186,7 +186,7 @@ static const DexInfo dexInfo[ENEMY_KINDS] = {
   [ENEMY_KING] = { &img_king_0, "GUMDROP KING", { "RULER OF THE CANDY FLOOR. RINGS OF", "PELLETS, AND GUMMY GUARDS ON CALL." } },
   [ENEMY_FLOSS] = { &img_floss_0, "FLOSS PUFF", { "A SLEEPY COTTON CANDY CLOUD.", "ITS STICKY TRAIL SLOWS YOU DOWN." } },
   [ENEMY_JAWBREAKER] = { &img_jawbreaker_0, "JAWBREAKER", { "THREE HARD SHELLS ROUND A SOFT CORE.", "CRACK THEM ALL AND IT GETS ANGRY." } },
-  [ENEMY_LICORICE] = { &img_licorice_0, "LICORICE", { "A LONG BLACK ROPE THAT SNAKES ABOUT.", "ONLY ITS HEAD CAN BE HURT." } },
+  [ENEMY_LICORICE] = { &img_licorice_0, "LICORICE", { "A LONG RED ROPE THAT SNAKES ABOUT.", "ONLY ITS HEAD CAN BE HURT." } },
   [ENEMY_BLOWER] = { &img_blower_0, "GUM BLOWER", { "BLOWS BUBBLES THAT FOLLOW YOU ABOUT.", "POP THEM WITH YOUR SWIRL." } },
   [ENEMY_HUSK] = { &img_husk_0, "HUSK", { "WHAT'S LEFT OF A GUMMY. HOLLOW.", "IT STILL REMEMBERS BEING HUNGRY." } },
   [ENEMY_CRAWLER] = { &img_crawler_0, "CRAWLER", { "IT DRAGS ITSELF ALONG BY WHAT'S", "LEFT. DON'T STEP IN THE TRAIL." } },
@@ -423,8 +423,10 @@ static void drawDex(void) {
     } else {
       int scale = w == 16 ? 2 : 1;
       int ix = x + (DEX_CELL_W - w * scale) / 2;
-      if (seen(kind)) image(info->image, ix, y + 2, scale);
-      else silhouette(info->image, ix, y + 2, scale, COL_UI_PALE);
+      // centred in the 32 px above the count
+      int iy = y + 2 + (32 - info->image->height * scale) / 2;
+      if (seen(kind)) image(info->image, ix, iy, scale);
+      else silhouette(info->image, ix, iy, scale, COL_UI_PALE);
     }
     uint32_t popped = registry.popped[kind];
     if (!seen(kind)) strcpy(buf, "?");

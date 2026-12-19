@@ -1,31 +1,7 @@
 // the art of sweet slasher's second phase, where pip's world falls apart.
 // same rules as art.ts: one character per pixel, "." is see-through.
 
-import { type Grid, blank, bob, hero, outlined, popFrames, toGrid } from "./art";
-
-// --- pip, crying -------------------------------------------------------------------
-
-/** pip's walk frames with a frown and tears running down, the tears a pixel further on each frame */
-export const heroCrying: Grid[] = hero.map((frame, f) => {
-  const cells = frame.map((row) => [...row]);
-  // the top of the face is a row lower on the second walk frame
-  const face = f === 0 ? 5 : 6;
-  // a sad brow over each eye
-  cells[face][4] = "k";
-  cells[face][11] = "k";
-  // cheeks go wet instead of rosy
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (cells[y][x] === "r") cells[y][x] = "w";
-  // a frown: the mouth's corners turn down
-  const mouth = face + 4;
-  cells[mouth + 1][6] = "k";
-  cells[mouth + 1][9] = "k";
-  // tears from both eyes
-  for (const ex of [5, 10]) {
-    for (let y = face + 3; y < face + 8; y++) if ((y + f) % 2 === 0 && cells[y][ex] === "w") cells[y][ex] = "c";
-    cells[face + 3][ex] = "c";
-  }
-  return toGrid(cells);
-});
+import { type Grid, blank, bob, outlined, popFrames, toGrid } from "./art";
 
 // --- the nightmare roster ------------------------------------------------------------
 

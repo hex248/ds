@@ -97,39 +97,39 @@ typedef struct {
   int16_t speed;
   /** damage on touching pip, before armour and the per-minute rise */
   uint8_t bite;
-  /** body radius in pixels, for hits and touches */
+  /** body radius in pixels, for hits and touches; about two thirds of its sprite's half width */
   uint8_t radius;
   /** xp dropped when popped */
   uint8_t gem;
 } EnemyStats;
 
 static const EnemyStats stats[ENEMY_KINDS] = {
-  [ENEMY_GUMMY] = { 8, 6, 108, 6, 5, 1 },
-  [ENEMY_JELLY] = { 26, 12, 158, 10, 5, 4 },
-  [ENEMY_BONBON] = { 22, 9, 92, 12, 5, 3 },
+  [ENEMY_GUMMY] = { 8, 6, 108, 6, 8, 1 },
+  [ENEMY_JELLY] = { 26, 12, 158, 10, 8, 4 },
+  [ENEMY_BONBON] = { 22, 9, 92, 12, 8, 3 },
   // slow, so a crowd of them can still be caught
-  [ENEMY_CORN] = { 14, 6, 70, 6, 5, 3 },
-  [ENEMY_GUMBALL] = { 34, 12, 84, 8, 6, 2 },
-  [ENEMY_FIZZ] = { 12, 6, 125, 4, 5, 2 },
-  [ENEMY_MACARON] = { 20, 9, 0, 8, 5, 3 },
-  [ENEMY_FLOSS] = { 16, 7, 45, 4, 6, 3 },
-  [ENEMY_JAWBREAKER] = { 30, 12, 60, 12, 6, 5 },
-  [ENEMY_LICORICE] = { 40, 16, 115, 10, 5, 6 },
-  [ENEMY_LICORICE_BODY] = { 1, 0, 0, 8, 5, 1 },
-  [ENEMY_BLOWER] = { 18, 8, 60, 6, 5, 3 },
-  [ENEMY_SPRINKLE] = { 6, 3, 0, 8, 5, 1 },
-  [ENEMY_CAKE] = { 320, 160, 70, 20, 14, 10 },
-  [ENEMY_KING] = { 600, 200, 105, 25, 14, 10 },
+  [ENEMY_CORN] = { 14, 6, 70, 6, 8, 3 },
+  [ENEMY_GUMBALL] = { 34, 12, 84, 8, 9, 2 },
+  [ENEMY_FIZZ] = { 12, 6, 125, 4, 8, 2 },
+  [ENEMY_MACARON] = { 20, 9, 0, 8, 8, 3 },
+  [ENEMY_FLOSS] = { 16, 7, 45, 4, 9, 3 },
+  [ENEMY_JAWBREAKER] = { 30, 12, 60, 12, 9, 5 },
+  [ENEMY_LICORICE] = { 40, 16, 115, 10, 8, 6 },
+  [ENEMY_LICORICE_BODY] = { 1, 0, 0, 8, 8, 1 },
+  [ENEMY_BLOWER] = { 18, 8, 60, 6, 8, 3 },
+  [ENEMY_SPRINKLE] = { 6, 3, 0, 8, 8, 1 },
+  [ENEMY_CAKE] = { 320, 160, 70, 20, 21, 10 },
+  [ENEMY_KING] = { 600, 200, 105, 25, 21, 10 },
   // the nightmare's: they grow on its own clock, from its start, and tougher than the candy
-  [ENEMY_HUSK] = { 8, 10, 160, 10, 5, 2 },
-  [ENEMY_CRAWLER] = { 18, 16, 80, 12, 6, 3 },
-  [ENEMY_LURCHER] = { 20, 16, 100, 16, 5, 4 },
-  [ENEMY_WEEPER] = { 10, 10, 60, 8, 5, 4 },
-  [ENEMY_BROOD] = { 20, 16, 62, 10, 6, 3 },
-  [ENEMY_MITE] = { 4, 3, 225, 6, 4, 1 },
-  [ENEMY_STALKER] = { 16, 14, 105, 18, 5, 5 },
-  [ENEMY_BUTCHER] = { 420, 210, 95, 28, 14, 10 },
-  [ENEMY_SWEETTOOTH] = { 800, 260, 78, 35, 22, 10 },
+  [ENEMY_HUSK] = { 8, 10, 160, 10, 8, 2 },
+  [ENEMY_CRAWLER] = { 18, 16, 80, 12, 9, 3 },
+  [ENEMY_LURCHER] = { 20, 16, 100, 16, 8, 4 },
+  [ENEMY_WEEPER] = { 10, 10, 60, 8, 8, 4 },
+  [ENEMY_BROOD] = { 20, 16, 62, 10, 9, 3 },
+  [ENEMY_MITE] = { 4, 3, 225, 6, 6, 1 },
+  [ENEMY_STALKER] = { 16, 14, 105, 18, 8, 5 },
+  [ENEMY_BUTCHER] = { 420, 210, 95, 28, 21, 10 },
+  [ENEMY_SWEETTOOTH] = { 800, 260, 78, 35, 33, 10 },
 };
 
 /** heavy enemies: no knockback, and the crowd parts around them */
@@ -171,6 +171,8 @@ static bool onRails(const Enemy *e) {
 #define SHOT_LIFE 200
 #define SHOT_BITE 8
 /** half the top screen, which is centred on pip */
+/** pip's body radius in pixels, for touches */
+#define HERO_RADIUS 9
 #define VIEW_HALF_W (TOP_W / 2)
 #define VIEW_HALF_H (TOP_H / 2)
 /** past these distances from pip an enemy counts as left behind */
@@ -213,11 +215,11 @@ static bool onRails(const Enemy *e) {
 /** floss drops a sticky patch this often; patches last this long and slow pip this much */
 #define FLOSS_DROP 40
 #define STICKY_LIFE 360
-#define STICKY_RADIUS 9
+#define STICKY_RADIUS 13
 #define STICKY_LINGER 30
 #define JAWBREAKER_SHELLS 3
 /** licorice segments trail this far apart */
-#define LICORICE_GAP 8
+#define LICORICE_GAP 12
 /** gum bubbles: speed, how hard they steer after pip, life, and the pop */
 #define BUBBLE_SPEED 150
 #define BUBBLE_TURN 8
@@ -529,7 +531,7 @@ static void spawnLicorice(int32_t x, int32_t y, int32_t c, int32_t s) {
 }
 
 static void spawnEnemy(EnemyKind kind, int16_t angle, int32_t beyond) {
-  int32_t margin = (kind == ENEMY_SWEETTOOTH ? 24 : heavyKind(kind) ? 16 : 8) + 4;
+  int32_t margin = (heavyKind(kind) ? 24 : 12) + 4;
   int32_t c = fixCos(angle);
   int32_t s = fixSin(angle);
   // distance along the ray to the hidden rectangle's edge, whichever side it crosses first
@@ -1115,7 +1117,7 @@ static void updateSwirl(void) {
     // the arc connects for most of its sweep
     int elapsed = SLASH_FRAMES - game.swirlTime;
     if (elapsed < 2 || elapsed > 10) return;
-    int32_t reach = (18 * swirlScale() >> 8) + 7;
+    int32_t reach = (27 * swirlScale() >> 8) + 10;
     int16_t damage = swirlDamage();
     int count = swirlCount();
     for (int i = 0; i < MAX_ENEMIES; i++) {
@@ -1124,11 +1126,11 @@ static void updateSwirl(void) {
       int32_t dx = e->x - game.hero.x;
       int32_t dy = e->y - game.hero.y;
       // big bodies are hit at their edge, not their middle
-      int32_t bodyReach = reach + stats[e->kind].radius - 5;
+      int32_t bodyReach = reach + stats[e->kind].radius - 8;
       if (absi(dx) > TO_FIX(bodyReach) || absi(dy) > TO_FIX(bodyReach)) continue;
       int32_t d = lengthPx(dx, dy);
       if (d > bodyReach) continue;
-      bool hit = d < 6 + stats[e->kind].radius - 5;
+      bool hit = d < HERO_RADIUS + stats[e->kind].radius - 8;
       for (int s = 0; s < count && !hit; s++) {
         int16_t a = (int16_t)(game.hero.facing + s * 32768 / count);
         // inside +-85 degrees of this swirl's direction
@@ -1175,7 +1177,7 @@ static void updateLollies(void) {
       if (!e->alive || e->orbitCool) continue;
       int32_t dx = e->x - lx;
       int32_t dy = e->y - ly;
-      int32_t reach = 9 + stats[e->kind].radius;
+      int32_t reach = 13 + stats[e->kind].radius;
       if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach) || lengthPx(dx, dy) > reach) continue;
       e->orbitCool = LOLLY_COOLDOWN;
       int32_t hx = e->x - game.hero.x;
@@ -1417,7 +1419,7 @@ static void updateShadow(void) {
   if (elapsed < 2 || elapsed > 10) return;
   int32_t sx, sy;
   shadowPip(&sx, &sy);
-  int32_t reach = (18 * swirlScale() >> 8) + 7;
+  int32_t reach = (27 * swirlScale() >> 8) + 10;
   int16_t damage = (int16_t)(swirlDamage() * shadowShare[level] / 100);
   int count = swirlCount();
   for (int i = 0; i < MAX_ENEMIES; i++) {
@@ -1425,11 +1427,11 @@ static void updateShadow(void) {
     if (!e->alive || marked(game.shadowHit, i)) continue;
     int32_t dx = e->x - sx;
     int32_t dy = e->y - sy;
-    int32_t bodyReach = reach + stats[e->kind].radius - 5;
+    int32_t bodyReach = reach + stats[e->kind].radius - 8;
     if (absi(dx) > TO_FIX(bodyReach) || absi(dy) > TO_FIX(bodyReach)) continue;
     int32_t d = lengthPx(dx, dy);
     if (d > bodyReach) continue;
-    bool hit = d < 6 + stats[e->kind].radius - 5;
+    bool hit = d < HERO_RADIUS + stats[e->kind].radius - 8;
     for (int k = 0; k < count && !hit; k++) {
       int16_t a = (int16_t)(game.hero.facing + k * 32768 / count);
       hit = FROM_FIX(dx) * fixCos(a) + FROM_FIX(dy) * fixSin(a) > d * 357;
@@ -1981,7 +1983,7 @@ static void updateEnemies(void) {
     steer(e, dx, dy, d, speed);
     if (!e->alive || airborne(e)) continue;
     // touching pip
-    if (d < 6 + stats[e->kind].radius && !hurtHero(stats[e->kind].bite + biteBonus())) return;
+    if (d < HERO_RADIUS + stats[e->kind].radius && !hurtHero(stats[e->kind].bite + biteBonus())) return;
     if (game.state == STATE_GAMEOVER) return;
   }
   if (frozen) return;
@@ -1994,7 +1996,7 @@ static void updateEnemies(void) {
       if (j == i || !b->alive) continue;
       int32_t dx = a->x - b->x;
       int32_t dy = a->y - b->y;
-      int32_t room = TO_FIX(6 + stats[b->kind].radius);
+      int32_t room = TO_FIX(9 + stats[b->kind].radius);
       if (absi(dx) >= room || absi(dy) >= room) continue;
       a->x += dx > 0 ? 96 : -96;
       a->y += dy > 0 ? 96 : -96;
@@ -2020,7 +2022,7 @@ static void updateShots(void) {
       }
       s->x += s->vx;
       s->y += s->vy;
-      bool close = d < 10;
+      bool close = d < 15;
       if (--s->life && !close) continue;
       s->alive = false;
       addPop(s->x, s->y);
@@ -2036,7 +2038,7 @@ static void updateShots(void) {
     }
     dx = s->x - game.hero.x;
     dy = s->y - game.hero.y;
-    if (absi(dx) > TO_FIX(7) || absi(dy) > TO_FIX(7) || lengthPx(dx, dy) > 7) continue;
+    if (absi(dx) > TO_FIX(10) || absi(dy) > TO_FIX(10) || lengthPx(dx, dy) > 10) continue;
     if (game.hero.invincible || game.state != STATE_PLAY) continue;
     s->alive = false;
     if (!hurtHero((s->kind == SHOT_TOOTH ? SHOT_BITE + 4 : SHOT_BITE) + biteBonus())) return;
@@ -2144,7 +2146,7 @@ static void updatePickups(void) {
     }
     int32_t dx = p->x - game.hero.x;
     int32_t dy = p->y - game.hero.y;
-    if (absi(dx) > TO_FIX(12) || absi(dy) > TO_FIX(12) || lengthPx(dx, dy) > 12) continue;
+    if (absi(dx) > TO_FIX(18) || absi(dy) > TO_FIX(18) || lengthPx(dx, dy) > 18) continue;
     p->alive = false;
     collect(p);
   }

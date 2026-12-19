@@ -164,7 +164,7 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_bloodpop_0, &img_bloodpop_1, &img_bloodpop_2, &img_bloodpop_3,
   &img_cake_0, &img_cake_1, &img_cake_flash,
   &img_king_0, &img_king_1, &img_king_flash,
-  &img_icon_heart, &img_pickup_soda, &img_pickup_fireball, &img_icon_magnet,
+  &img_pickup_heart, &img_pickup_soda, &img_pickup_fireball, &img_pickup_magnet,
   &img_pickup_freeze, &img_pickup_firework, &img_pickup_star,
   &img_shot, &img_lollipop,
   &img_gem_0, &img_gem_1, &img_gem_2,
@@ -197,14 +197,15 @@ static void floorLayer(const uint16_t *map, int32_t camX, int32_t camY) {
 /** how a sprite is coloured: as drawn, or every colour but its outline swapped for one */
 typedef enum { TINT_NONE, TINT_ICE, TINT_GOLD, TINT_DRIED, TINT_SHADOW } Tint;
 
-/** a palette index as a tint shows it */
+/** a palette index as a tint shows it (see game_tints in tools/assets.ts) */
 static uint8_t tinted(uint8_t p, Tint tint) {
-  if (tint == TINT_NONE) return p;
-  if (tint == TINT_DRIED) return COL_BLOOD_DARK;
-  // shadow pip: a void, its outline and eyes a dull red, the rest ash
-  if (tint == TINT_SHADOW) return p == COL_OUTLINE ? COL_OUTLINE_RED : p == COL_WHITE ? COL_VOID : COL_ASH;
-  if (p == COL_OUTLINE || p == COL_OUTLINE_RED || p == COL_WHITE) return p;
-  return tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
+  switch (tint) {
+    case TINT_ICE: return game_tints[0][p];
+    case TINT_GOLD: return game_tints[1][p];
+    case TINT_SHADOW: return game_tints[2][p];
+    case TINT_DRIED: return COL_BLOOD_DARK;
+    default: return p;
+  }
 }
 
 /** paints an image with its top-left corner at (x, y), tinted; index 0 is see-through */
@@ -232,15 +233,26 @@ static void sprite(int x, int y, Gfx g, bool hflip) {
   spriteTinted(x, y, g, hflip, TINT_NONE);
 }
 
+/** an image centred on (cx, cy), whatever its size */
+static void centredTinted(int cx, int cy, Gfx g, bool hflip, Tint tint) {
+  const Image8 *img = gfxImages[g];
+  spriteTinted(cx - img->width / 2, cy - img->height / 2, g, hflip, tint);
+}
+
+static void centred(int cx, int cy, Gfx g, bool hflip) {
+  centredTinted(cx, cy, g, hflip, TINT_NONE);
+}
+
 /** the warning arrow, turned to point right (0), left (1), down (2) or up (3) */
 static void arrow(int x, int y, int facing) {
   const Image8 *img = gfxImages[GFX_ARROW];
-  for (int iy = 0; iy < 16; iy++)
-    for (int ix = 0; ix < 16; ix++) {
+  int n = img->width;
+  for (int iy = 0; iy < n; iy++)
+    for (int ix = 0; ix < n; ix++) {
       // sample the right-pointing arrow, turned
-      int u = facing == 0 ? ix : facing == 1 ? 15 - ix : facing == 2 ? iy : 15 - iy;
+      int u = facing == 0 ? ix : facing == 1 ? n - 1 - ix : facing == 2 ? iy : n - 1 - iy;
       int v = facing < 2 ? iy : ix;
-      uint8_t p = img->pixels[v * 16 + u];
+      uint8_t p = img->pixels[v * n + u];
       int sx = x + ix;
       int sy = y + iy;
       if (p && sx >= 0 && sx < TOP_W && sy >= 0 && sy < TOP_H) top[sy * SCREENS_STRIDE + sx] = game_palette_rgba[p];
@@ -364,7 +376,8 @@ static void renderDex(void) {
   };
   EnemyKind kind = (game.dexPage ? DEX_NIGHTMARE_ORDER : DEX_ORDER)[game.dexChoice];
   const Image8 *img = images[kind];
-  int scale = img->width == 16 ? 6 : img->width == 32 ? 3 : 2;
+  // about 96 px across, whatever its size
+  int scale = 96 / img->width;
   int bob = (int)((fixSin((int16_t)(ticks * 300)) * 4) >> 12);
   // a soft shadow under it
   for (int y = -5; y <= 5; y++)
@@ -440,7 +453,7 @@ void renderTop(void) {
     Tint age = game.transition ? TINT_NONE : TINT_DRIED;
     for (int i = 0; i < MAX_DECALS; i++) {
       const Decal *d = &game.decals[i];
-      if (d->alive) spriteTinted(FROM_FIX(d->x) - camX - 8, FROM_FIX(d->y) - camY - 8, GFX_SPLAT_0 + d->variant, false, age);
+      if (d->alive) centredTinted(FROM_FIX(d->x) - camX, FROM_FIX(d->y) - camY, GFX_SPLAT_0 + d->variant, false, age);
     }
   }
 
@@ -448,28 +461,28 @@ void renderTop(void) {
   for (int i = 0; i < MAX_HAZARDS; i++) {
     const Hazard *z = &game.hazards[i];
     if (!z->alive) continue;
-    int zx = FROM_FIX(z->x) - camX - 8;
-    int zy = FROM_FIX(z->y) - camY - 8;
+    int zx = FROM_FIX(z->x) - camX;
+    int zy = FROM_FIX(z->y) - camY;
     if (z->kind == HAZARD_HANDS) {
       // a shadow while they're coming, then the hands, up and back down
       if (z->life > 30) {
-        if (z->life & 4) sprite(zx, zy, GFX_MARK, false);
+        if (z->life & 4) centred(zx, zy, GFX_MARK, false);
       } else {
         int f = z->life > 24 ? 0 : z->life > 18 ? 1 : z->life > 10 ? 2 : 0;
-        sprite(zx, zy - 4, GFX_HANDS_0 + f, false);
+        centred(zx, zy - 4, GFX_HANDS_0 + f, false);
       }
       continue;
     }
     // they fade out by blinking in their last second
     if (z->life < 60 && (z->life & 4)) continue;
-    sprite(zx, zy, z->kind == HAZARD_BLOOD ? GFX_SPLAT_0 + i % 3 : GFX_STICKY, false);
+    centred(zx, zy, z->kind == HAZARD_BLOOD ? GFX_SPLAT_0 + i % 3 : GFX_STICKY, false);
   }
 
   // pip's burning blood, shimmering, and blinking as it dries
   for (int i = 0; i < MAX_PUDDLES; i++) {
     const Puddle *pd = &game.puddles[i];
     if (!pd->alive || (pd->life < 30 && (pd->life & 4))) continue;
-    sprite(FROM_FIX(pd->x) - camX - 8, FROM_FIX(pd->y) - camY - 8, GFX_POOL_0 + (((game.frames >> 3) + i) & 1), false);
+    centred(FROM_FIX(pd->x) - camX, FROM_FIX(pd->y) - camY, GFX_POOL_0 + (((game.frames >> 3) + i) & 1), false);
   }
 
   for (int i = 0; i < MAX_GEMS; i++) {
@@ -477,7 +490,7 @@ void renderTop(void) {
     if (!g->alive) continue;
     // gems bob gently
     int bob = ((game.frames + i * 7) >> 3) & 1;
-    sprite(FROM_FIX(g->x) - camX - 4, FROM_FIX(g->y) - camY - 4 - bob, GFX_GEM_0 + g->size, false);
+    centred(FROM_FIX(g->x) - camX, FROM_FIX(g->y) - camY - bob, GFX_GEM_0 + g->size, false);
   }
 
   for (int i = 0; i < MAX_PICKUPS; i++) {
@@ -486,19 +499,19 @@ void renderTop(void) {
     // they bob, and blink in their last few seconds
     if (p->life < 300 && (p->life & 8)) continue;
     int bob = (game.frames >> 4) & 1;
-    sprite(FROM_FIX(p->x) - camX - 8, FROM_FIX(p->y) - camY - 8 - bob, GFX_PICKUP_0 + p->kind, false);
+    centred(FROM_FIX(p->x) - camX, FROM_FIX(p->y) - camY - bob, GFX_PICKUP_0 + p->kind, false);
   }
 
   bool frozen = game.boosts[BOOST_FREEZE] > 0;
   for (int i = MAX_ENEMIES - 1; i >= 0; i--) {
     const Enemy *e = &game.enemies[i];
     if (!e->alive) continue;
-    int half = e->kind == ENEMY_SWEETTOOTH ? 24 : e->kind == ENEMY_CAKE || e->kind == ENEMY_KING || e->kind == ENEMY_BUTCHER ? 16 : 8;
-    int x = FROM_FIX(e->x) - camX - half;
-    int y = FROM_FIX(e->y) - camY - half;
+    // where it's drawn from, its middle; warnings nudge it
+    int x = FROM_FIX(e->x) - camX;
+    int y = FROM_FIX(e->y) - camY;
     // a stalker that's vanished shows only the shadow of where it'll be
     if (e->kind == ENEMY_STALKER && e->mode == LUNGE_GONE) {
-      if (e->timer & 4) sprite(FROM_FIX(e->tx) - camX - 8, FROM_FIX(e->ty) - camY - 2, GFX_MARK, false);
+      if (e->timer & 4) centred(FROM_FIX(e->tx) - camX, FROM_FIX(e->ty) - camY + 6, GFX_MARK, false);
       continue;
     }
     int frame = ((game.frames >> 4) + i) & 1;
@@ -516,23 +529,23 @@ void renderTop(void) {
       x += (e->timer >> 1) & 1 ? 1 : -1;
       flash = flash || (e->timer & 4);
       // the butcher's cleave: the reach of its blade
-      if (e->kind == ENEMY_BUTCHER && !e->aux) ring(x + half, y + half, 50, e->timer & 4 ? COL_BLOOD_FRESH : COL_BONE);
+      if (e->kind == ENEMY_BUTCHER && !e->aux) ring(x, y, 50, e->timer & 4 ? COL_BLOOD_FRESH : COL_BONE);
     }
     // the sweet tooth rearing up to stomp: it trembles, and the ring is where the shockwave reaches
     if (e->kind == ENEMY_SWEETTOOTH && e->mode == LUNGE_STOMP) {
       x += (e->timer >> 1) & 1 ? 2 : -2;
       y -= 3;
       flash = flash || (e->timer & 4);
-      ring(x + half, y + half + 3, e->flavour ? STOMP_RADIUS_WILD : STOMP_RADIUS, e->timer & 4 ? COL_BLOOD_FRESH : COL_GLOW);
+      ring(x, y + 3, e->flavour ? STOMP_RADIUS_WILD : STOMP_RADIUS, e->timer & 4 ? COL_BLOOD_FRESH : COL_GLOW);
     }
     if (e->kind == ENEMY_FIZZ && e->mode == FIZZ_ARMED) {
       // the fuse burns faster as it runs down
       flash = flash || (e->timer & (e->timer < 30 ? 2 : 8));
-      ring(x + half, y + half, 34, e->timer & 4 ? COL_CHERRY : COL_LEMON);
+      ring(x, y, 34, e->timer & 4 ? COL_CHERRY : COL_LEMON);
     }
     if (e->kind == ENEMY_MACARON && e->mode == MACARON_AIR) {
       // the landing spot, and the macaron up in the air on its way there
-      ring(FROM_FIX(e->tx) - camX, FROM_FIX(e->ty) - camY, 18, COL_GRAPE);
+      ring(FROM_FIX(e->tx) - camX, FROM_FIX(e->ty) - camY, 24, COL_GRAPE);
       int t = 40 - e->timer;
       y -= t * (40 - t) / 16;
     }
@@ -542,7 +555,7 @@ void renderTop(void) {
     else if (e->kind == ENEMY_LICORICE_BODY) g = GFX_LICORICE_BODY;
     else if (e->kind == ENEMY_SWEETTOOTH) g = flash ? GFX_TOOTH_FLASH : e->flavour ? GFX_TOOTH_WILD : GFX_TOOTH_0 + frame;
     else g = enemyGfx[e->kind] + (flash ? 2 : frame);
-    spriteTinted(x, y, g, FROM_FIX(e->x) > FROM_FIX(h->x), frozen && !flash ? TINT_ICE : TINT_NONE);
+    centredTinted(x, y, g, FROM_FIX(e->x) > FROM_FIX(h->x), frozen && !flash ? TINT_ICE : TINT_NONE);
   }
 
   if (game.state != STATE_GAMEOVER) {
@@ -550,7 +563,7 @@ void renderTop(void) {
       int32_t lx, ly;
       lollyPosition(l, &lx, &ly);
       // a flip now and then reads as a twirl
-      sprite(FROM_FIX(lx) - camX - 8, FROM_FIX(ly) - camY - 8, GFX_LOLLY, (game.frames >> 3) & 1);
+      centred(FROM_FIX(lx) - camX, FROM_FIX(ly) - camY, GFX_LOLLY, (game.frames >> 3) & 1);
     }
   }
 
@@ -589,26 +602,23 @@ void renderTop(void) {
   // the haunted teeth, out hunting
   for (int i = 0; i < MAX_BOLTS; i++) {
     const Bolt *t = &game.bolts[i];
-    if (t->alive) sprite(FROM_FIX(t->x) - camX - 4, FROM_FIX(t->y) - camY - 4, GFX_GHOST_TOOTH, t->vx < 0);
+    if (t->alive) centred(FROM_FIX(t->x) - camX, FROM_FIX(t->y) - camY, GFX_GHOST_TOOTH, t->vx < 0);
   }
 
   for (int i = 0; i < MAX_POPS; i++) {
     const Pop *p = &game.pops[i];
     if (!p->alive) continue;
-    sprite(FROM_FIX(p->x) - camX - 8, FROM_FIX(p->y) - camY - 8, (p->blood ? GFX_BLOODPOP_0 : GFX_POP_0) + p->frame / 4, false);
+    centred(FROM_FIX(p->x) - camX, FROM_FIX(p->y) - camY, (p->blood ? GFX_BLOODPOP_0 : GFX_POP_0) + p->frame / 4, false);
   }
 
   for (int i = 0; i < MAX_SHOTS; i++) {
     const Shot *s = &game.shots[i];
     if (!s->alive) continue;
-    if (s->kind == SHOT_BUBBLE) sprite(FROM_FIX(s->x) - camX - 8, FROM_FIX(s->y) - camY - 8, GFX_BUBBLE, false);
-    else {
-      Gfx g = s->kind == SHOT_BLOOD ? GFX_BLOOD_DROP : s->kind == SHOT_TOOTH ? GFX_TOOTH_SHOT : GFX_SHOT;
-      sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, g, false);
-    }
+    Gfx g = s->kind == SHOT_BUBBLE ? GFX_BUBBLE : s->kind == SHOT_BLOOD ? GFX_BLOOD_DROP : s->kind == SHOT_TOOTH ? GFX_TOOTH_SHOT : GFX_SHOT;
+    centred(FROM_FIX(s->x) - camX, FROM_FIX(s->y) - camY, g, false);
   }
 
-  if (shadow) spriteTinted(FROM_FIX(shx) - camX - 8, FROM_FIX(shy) - camY - 8, h->moving && (h->walk & 8) ? GFX_HERO_1 : GFX_HERO_0, h->facingLeft, TINT_SHADOW);
+  if (shadow) centredTinted(FROM_FIX(shx) - camX, FROM_FIX(shy) - camY, h->moving && (h->walk & 8) ? GFX_HERO_1 : GFX_HERO_0, h->facingLeft, TINT_SHADOW);
 
   // pip, blinking while invincible and shimmering gold with a star; gone once crashed
   bool blink = h->invincible && (h->invincible & 4);
@@ -618,7 +628,7 @@ void renderTop(void) {
     if (heroCrying() && game.state != STATE_WIN)
       frame = (h->moving ? (h->walk & 8) : ((game.frames + game.transition) & 16)) ? GFX_HERO_CRY_1 : GFX_HERO_CRY_0;
     bool shimmer = game.boosts[BOOST_STAR] && (game.frames & 4);
-    spriteTinted(HERO_X - 8, HERO_Y - 8, frame, h->facingLeft, shimmer ? TINT_GOLD : TINT_NONE);
+    centredTinted(HERO_X, HERO_Y, frame, h->facingLeft, shimmer ? TINT_GOLD : TINT_NONE);
   }
 
   // the boss's health across the top, and each running boost's time down the left
@@ -630,12 +640,12 @@ void renderTop(void) {
   for (int b = 0; b < BOOSTS; b++) {
     uint16_t left = game.boosts[b];
     if (!left || game.state == STATE_GAMEOVER) continue;
-    int y = 6 + row * 20;
+    int y = 4 + row * 26;
     row++;
     // blink as it runs out
     if (left < 120 && (left & 8)) continue;
-    sprite(6, y, GFX_PICKUP_0 + boostPickup[b], false);
-    bar(26, y + 6, 32, 4, left, game.boostLength[b], COL_LEMON, COL_LEMON_LIGHT);
+    sprite(4, y, GFX_PICKUP_0 + boostPickup[b], false);
+    bar(30, y + 10, 32, 4, left, game.boostLength[b], COL_LEMON, COL_LEMON_LIGHT);
   }
   if (game.bossWarning && (game.bossWarning & 16) && game.state == STATE_PLAY) text(&text_boss, 10);
   // a stampede's warning: arrows along the edge it'll charge in from
@@ -644,8 +654,8 @@ void renderTop(void) {
     // arrows point the way the stampede runs: in from its side
     static const int facing[4] = { 0, 1, 2, 3 };
     for (int i = 0; i < 5; i++) {
-      if (side < 2) arrow(side == 0 ? 4 : TOP_W - 20, 24 + i * 44, facing[side]);
-      else arrow(40 + i * 76, side == 2 ? 4 : TOP_H - 20, facing[side]);
+      if (side < 2) arrow(side == 0 ? 4 : TOP_W - 28, 20 + i * 44, facing[side]);
+      else arrow(36 + i * 76, side == 2 ? 4 : TOP_H - 28, facing[side]);
     }
   }
 
