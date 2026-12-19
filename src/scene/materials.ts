@@ -5,8 +5,14 @@ import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
 const surfaceVertex = /* glsl */ `
 varying vec3 vNormal;
 varying vec3 vViewPosition;
+#ifdef USE_DETAIL
+varying vec2 vUv;
+#endif
 
 void main() {
+#ifdef USE_DETAIL
+  vUv = uv;
+#endif
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   vViewPosition = -mvPosition.xyz;
   vNormal = normalize(normalMatrix * normal);
@@ -39,6 +45,24 @@ vec3 finish(vec3 color, vec3 viewPosition) {
 }
 `;
 
+// a glossy surface's highlights: a lamp's, a broad soft light reflected across
+// it and a sheen towards grazing angles, all tighter and brighter as it gets
+// glossier. matte surfaces keep only a dim, wide highlight. the lamp hangs
+// close above the device, a little to the left (the camera is about 4 units
+// back), so its highlight sweeps across the closed lid rather than filling it.
+const specularGlsl = /* glsl */ `
+vec3 specular(float gloss, vec3 normal, vec3 viewPosition) {
+  vec3 n = normalize(normal);
+  vec3 v = normalize(viewPosition);
+  vec3 l = normalize(vec3(-0.4, 2.4, -3.4) + viewPosition);
+  float highlight = pow(max(dot(n, normalize(l + v)), 0.0), mix(6.0, 60.0, gloss)) * mix(0.04, 0.6, gloss);
+  float facing = dot(reflect(-v, n), normalize(vec3(-0.55, 0.62, 0.56)));
+  float softbox = smoothstep(0.45, 0.85, facing) * gloss * 0.22;
+  float fresnel = pow(1.0 - max(dot(n, v), 0.0), 5.0) * gloss * 0.35;
+  return vec3(1.0, 0.86, 0.9) * (highlight + softbox + fresnel);
+}
+`;
+
 const surfaceFragment = /* glsl */ `
 ${sharedUniformsGlsl}
 uniform vec3 uColor;
@@ -46,28 +70,61 @@ uniform vec3 uEmissive;
 /** 0..1, light leaking out of a pressed button or a lit LED. */
 uniform float uGlow;
 uniform vec3 uGlowColor;
+#ifdef USE_DETAIL
+/** Baked detail (scripts/model/detail.js): r occlusion, g gloss, b share of the tone colour. */
+uniform sampler2D uDetail;
+uniform vec3 uToneColor;
+uniform vec3 uToneEmissive;
+varying vec2 vUv;
+#endif
 
 varying vec3 vNormal;
 varying vec3 vViewPosition;
 ${shadeGlsl}
+${specularGlsl}
 
 void main() {
-  vec3 color = shade(uColor, uEmissive, vNormal, vViewPosition) + uGlowColor * uGlow;
+#ifdef USE_DETAIL
+  vec3 detail = texture2D(uDetail, vUv).rgb;
+  vec3 base = mix(uColor, uToneColor, detail.b);
+  vec3 emissive = mix(uEmissive, uToneEmissive, detail.b);
+  vec3 color = (shade(base, emissive, vNormal, vViewPosition) + specular(detail.g, vNormal, vViewPosition)) * detail.r;
+#else
+  vec3 color = shade(uColor, uEmissive, vNormal, vViewPosition);
+#endif
+  color += uGlowColor * uGlow;
   gl_FragColor = vec4(finish(color, vViewPosition), 1.0);
 }
 `;
 
-/** Shell, buttons and trim: wrapped diffuse, rim and silhouette emission. */
-export function createSurfaceMaterial(color: Color, emission: number, glowColor: Color = PALETTE.hot) {
+export interface SurfaceOptions {
+  /** Colour of the light leaking out (`uGlow`). */
+  glowColor?: Color;
+  /**
+   * The handheld's baked detail atlas, read with the mesh's first uvs. Its tone
+   * channel blends towards `toneColor`, self-lit by `toneEmission`.
+   */
+  detail?: Texture | null;
+  toneColor?: Color;
+  toneEmission?: number;
+}
+
+/** Shell, buttons and trim: wrapped diffuse, rim and silhouette emission, plus gloss and occlusion with a detail atlas. */
+export function createSurfaceMaterial(color: Color, emission: number, options: SurfaceOptions = {}) {
+  const { glowColor = PALETTE.hot, detail = null, toneColor = PALETTE.trim, toneEmission = 0.12 } = options;
   return new ShaderMaterial({
     vertexShader: surfaceVertex,
     fragmentShader: surfaceFragment,
+    defines: detail ? { USE_DETAIL: "" } : {},
     uniforms: {
       ...sharedUniforms,
       uColor: { value: color.clone() },
       uEmissive: { value: color.clone().multiplyScalar(emission) },
       uGlow: { value: 0 },
       uGlowColor: { value: glowColor.clone() },
+      uDetail: { value: detail },
+      uToneColor: { value: toneColor.clone() },
+      uToneEmissive: { value: toneColor.clone().multiplyScalar(toneEmission) },
     },
   });
 }
