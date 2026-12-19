@@ -1,7 +1,9 @@
 #pragma once
 
 void hudInit(void);
-/** redraws the touch screen when something on it changed */
+/** redraws the touch screen into ss_screens if anything on it changed */
 void hudDraw(void);
-/** which upgrade card is under a touch point, or -1 */
+/** forces the next hudDraw to redraw, after the game state was replaced */
+void hudInvalidate(void);
+/** the upgrade card at a touch screen point, or -1 */
 int hudCardAt(int x, int y);

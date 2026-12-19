@@ -1,17 +1,25 @@
 // sweet slasher: the simulation. no drawing happens here.
 #include "game.h"
 
-#include <nds.h>
 #include <string.h>
 
 #include "audio.h"
-#include "save.h"
+#include "core.h"
+#include "fixed.h"
 
 Game game;
 
 // --- small helpers ----------------------------------------------------------------
 
 static uint32_t rngState = 0x2f6b1c3d;
+
+uint32_t gameRngState(void) {
+  return rngState;
+}
+
+void gameSetRngState(uint32_t state) {
+  rngState = state ? state : 0x2f6b1c3d;
+}
 
 static uint32_t rng(void) {
   rngState ^= rngState << 13;
@@ -36,7 +44,7 @@ static int mini(int a, int b) {
 static int32_t lengthPx(int32_t dx, int32_t dy) {
   int32_t x = FROM_FIX(dx);
   int32_t y = FROM_FIX(dy);
-  return (int32_t)sqrt32((uint32_t)(x * x + y * y));
+  return (int32_t)isqrt((uint32_t)(x * x + y * y));
 }
 
 uint32_t seconds(void) {
@@ -81,6 +89,12 @@ static const EnemyStats stats[ENEMY_KINDS] = {
 #define SHOT_SPEED 400
 #define SHOT_LIFE 200
 #define SHOT_BITE 8
+/** half the top screen, which is centred on pip */
+#define VIEW_HALF_W (TOP_W / 2)
+#define VIEW_HALF_H (TOP_H / 2)
+/** past these distances from pip an enemy counts as left behind */
+#define STRAGGLER_X (VIEW_HALF_W + 90)
+#define STRAGGLER_Y (VIEW_HALF_H + 70)
 /** frames pip can't be hurt after being hit */
 #define HURT_GRACE 40
 /** health back from extra sweet; a full heal made every late level-up a free reset */
@@ -141,8 +155,8 @@ int lollyCount(void) {
 
 void lollyPosition(int i, int32_t *x, int32_t *y) {
   int16_t a = (int16_t)(game.orbitAngle + i * 32768 / lollyCount());
-  *x = game.hero.x + cosLerp(a) * LOLLY_RADIUS / 16;
-  *y = game.hero.y + sinLerp(a) * LOLLY_RADIUS / 16;
+  *x = game.hero.x + fixCos(a) * LOLLY_RADIUS / 16;
+  *y = game.hero.y + fixSin(a) * LOLLY_RADIUS / 16;
 }
 
 static int16_t lollyDamage(void) {
@@ -210,10 +224,6 @@ static Enemy *spawnEnemyAt(EnemyKind kind, int32_t x, int32_t y) {
   return NULL;
 }
 
-/** half the top screen, which is centred on pip */
-#define VIEW_HALF_W 128
-#define VIEW_HALF_H 96
-
 /**
  * spawns an enemy off screen in the direction `angle`, `beyond` pixels past
  * the point where it would first be hidden: the screen's edge, pushed out by
@@ -221,8 +231,8 @@ static Enemy *spawnEnemyAt(EnemyKind kind, int32_t x, int32_t y) {
  */
 static void spawnEnemy(EnemyKind kind, int16_t angle, int32_t beyond) {
   int32_t margin = (kind == ENEMY_CAKE ? 16 : 8) + 4;
-  int32_t c = cosLerp(angle);
-  int32_t s = sinLerp(angle);
+  int32_t c = fixCos(angle);
+  int32_t s = fixSin(angle);
   // distance along the ray to the hidden rectangle's edge, whichever side it crosses first
   int32_t distance = 0x7fffffff;
   if (c != 0) distance = (VIEW_HALF_W + margin) * 4096 / absi(c);
@@ -380,7 +390,7 @@ static void die(void) {
   game.newBest = seconds() > game.best;
   if (game.newBest) {
     game.best = seconds();
-    saveStoreBest(game.best);
+    gameBestChanged();
   }
   musicStop();
   sfxPlay(SFX_CRASH);
@@ -420,7 +430,7 @@ static void popEnemy(Enemy *e, int depth) {
     // a ring of big gems
     for (int i = 0; i < 6; i++) {
       int16_t a = (int16_t)(i * 32768 / 6);
-      dropGem(e->x + cosLerp(a) * 14 / 16, e->y + sinLerp(a) * 14 / 16, stats[ENEMY_CAKE].gem);
+      dropGem(e->x + fixCos(a) * 14 / 16, e->y + fixSin(a) * 14 / 16, stats[ENEMY_CAKE].gem);
     }
   } else {
     dropGem(e->x, e->y, stats[e->kind].gem);
@@ -428,7 +438,7 @@ static void popEnemy(Enemy *e, int depth) {
   if (e->kind == ENEMY_GUMBALL) {
     for (int i = 0; i < 3; i++) {
       int16_t a = (int16_t)(rngRange(32768));
-      Enemy *g = spawnEnemyAt(ENEMY_GUMMY, e->x + cosLerp(a) * 6 / 16, e->y + sinLerp(a) * 6 / 16);
+      Enemy *g = spawnEnemyAt(ENEMY_GUMMY, e->x + fixCos(a) * 6 / 16, e->y + fixSin(a) * 6 / 16);
       // they scatter rather than land on pip at once
       if (g) g->flash = 10;
     }
@@ -473,13 +483,13 @@ static void moveHero(uint32_t held) {
   if (game.state == STATE_TITLE) {
     // attract mode: pip wanders a slow loop
     int16_t a = (int16_t)(game.frames * 40);
-    dx = cosLerp(a) > 1500 ? 1 : cosLerp(a) < -1500 ? -1 : 0;
-    dy = sinLerp(a) > 1500 ? 1 : sinLerp(a) < -1500 ? -1 : 0;
+    dx = fixCos(a) > 1500 ? 1 : fixCos(a) < -1500 ? -1 : 0;
+    dy = fixSin(a) > 1500 ? 1 : fixSin(a) < -1500 ? -1 : 0;
   } else {
-    if (held & KEY_LEFT) dx--;
-    if (held & KEY_RIGHT) dx++;
-    if (held & KEY_UP) dy--;
-    if (held & KEY_DOWN) dy++;
+    if (held & SS_KEY_LEFT) dx--;
+    if (held & SS_KEY_RIGHT) dx++;
+    if (held & SS_KEY_UP) dy--;
+    if (held & SS_KEY_DOWN) dy++;
   }
   h->moving = dx || dy;
   if (!h->moving) return;
@@ -489,7 +499,7 @@ static void moveHero(uint32_t held) {
   h->x += dx * speed;
   h->y += dy * speed;
   h->walk++;
-  // libnds angle units with y down: right 0, down 8192, left 16384, up 24576
+  // angles with y down: right 0, down 8192, left 16384, up 24576
   static const int16_t facings[3][3] = {
     { 20480, 24576, 28672 },
     { 16384, 0, 0 },
@@ -522,7 +532,7 @@ static void updateSwirl(void) {
       for (int s = 0; s < count && !hit; s++) {
         int16_t a = (int16_t)(game.hero.facing + s * 32768 / count);
         // inside +-85 degrees of this swirl's direction
-        int32_t dot = FROM_FIX(dx) * cosLerp(a) + FROM_FIX(dy) * sinLerp(a);
+        int32_t dot = FROM_FIX(dx) * fixCos(a) + FROM_FIX(dy) * fixSin(a);
         hit = dot > d * 357;
       }
       if (!hit) continue;
@@ -651,8 +661,8 @@ static void updateEnemies(void) {
     if (e->orbitCool) e->orbitCool--;
     int32_t dx = game.hero.x - e->x;
     int32_t dy = game.hero.y - e->y;
-    // stragglers far behind are moved ahead of pip
-    if (absi(dx) > TO_FIX(200) || absi(dy) > TO_FIX(160)) {
+    // stragglers far behind are moved ahead of pip, to 7/8 of the way across: still off screen
+    if (absi(dx) > TO_FIX(STRAGGLER_X) || absi(dy) > TO_FIX(STRAGGLER_Y)) {
       e->x += dx * 2 - dx / 8;
       e->y += dy * 2 - dy / 8;
       if (e->kind == ENEMY_BONBON) e->mode = BONBON_STALK;

@@ -1,5 +1,6 @@
 // sweet slasher: shared game state.
-// positions are world pixels in 24.8 fixed point; the camera keeps the hero centred.
+// positions are world pixels in 24.8 fixed point; the camera keeps the hero centred
+// on the 400x240 top screen.
 #pragma once
 
 #include <stdbool.h>
@@ -95,7 +96,7 @@ typedef struct {
 typedef struct {
   int32_t x, y;
   int16_t hp, maxHp;
-  /** facing angle in libnds units (32768 per turn), screen y down */
+  /** facing angle in fixed.h units (32768 per turn), screen y down */
   int16_t facing;
   bool facingLeft;
   bool moving;
@@ -122,7 +123,7 @@ typedef struct {
   Pop pops[MAX_POPS];
   Shot shots[MAX_SHOTS];
 
-  /** the lollipops' turn about pip, in libnds angle units */
+  /** the lollipops' turn about pip, in fixed.h angle units */
   uint16_t orbitAngle;
   uint16_t cocoaTimer;
 
@@ -142,6 +143,11 @@ typedef struct {
 extern Game game;
 
 void gameReset(GameState state);
+/** the random number generator's state, kept with save states */
+uint32_t gameRngState(void);
+void gameSetRngState(uint32_t state);
+/** called by the game when a run beats the best time; the platform stores it */
+void gameBestChanged(void);
 void gameUpdate(uint32_t held, uint32_t down);
 void gameApplyUpgrade(Upgrade up);
 void gameRollChoices(void);

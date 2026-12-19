@@ -1,5 +1,5 @@
 import type { TouchInput } from "../emu/protocol";
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from "../emu/protocol";
+import { DS_LAYOUT, type ScreenSize } from "../emu/protocol";
 import {
   ACTION_BINDINGS,
   type Action,
@@ -53,7 +53,9 @@ export class Input {
   private held = new Set<string>();
   private padPrevious = new Set<number>();
   private stickPrevious: Navigation | null = null;
-  private cursor = { x: SCREEN_WIDTH / 2, y: SCREEN_HEIGHT / 2, idle: Infinity };
+  /** The touch screen's size in pixels, for the controller stylus. */
+  private touchArea: ScreenSize = DS_LAYOUT.bottom;
+  private cursor = { x: DS_LAYOUT.bottom.width / 2, y: DS_LAYOUT.bottom.height / 2, idle: Infinity };
 
   constructor(private events: InputEvents) {
     window.addEventListener("keydown", (event) => this.onKey(event, true));
@@ -150,6 +152,13 @@ export class Input {
     this.stickPrevious = stick;
   }
 
+  /** Sizes the controller stylus's range to the running game's touch screen, and centres it. */
+  setTouchArea(area: ScreenSize) {
+    this.touchArea = area;
+    this.cursor.x = area.width / 2;
+    this.cursor.y = area.height / 2;
+  }
+
   /** Moves the controller stylus; returns whether it is touching. */
   private moveCursor(x: number, y: number, trigger: boolean, dt: number): boolean {
     const magnitude = Math.hypot(x, y);
@@ -157,8 +166,9 @@ export class Input {
     if (magnitude > CURSOR_DEADZONE) {
       // rescale past the deadzone so slow aiming is possible
       const speed = ((magnitude - CURSOR_DEADZONE) / (1 - CURSOR_DEADZONE)) * CURSOR_SPEED * dt;
-      this.cursor.x = Math.min(SCREEN_WIDTH - 1, Math.max(0, this.cursor.x + (x / magnitude) * speed));
-      this.cursor.y = Math.min(SCREEN_HEIGHT - 1, Math.max(0, this.cursor.y + (y / magnitude) * speed));
+      const { width, height } = this.touchArea;
+      this.cursor.x = Math.min(width - 1, Math.max(0, this.cursor.x + (x / magnitude) * speed));
+      this.cursor.y = Math.min(height - 1, Math.max(0, this.cursor.y + (y / magnitude) * speed));
       this.cursor.idle = 0;
     }
     if (trigger) this.cursor.idle = 0;

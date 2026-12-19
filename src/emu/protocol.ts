@@ -2,8 +2,32 @@
 
 export type TouchInput = { x: number; y: number } | null;
 
+export interface ScreenSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The size of each screen. Frames hold the top screen, then the bottom screen
+ * left-aligned under it, in a buffer as wide as the wider of the two.
+ */
+export interface ScreenLayout {
+  top: ScreenSize;
+  bottom: ScreenSize;
+}
+
+export const DS_LAYOUT: ScreenLayout = { top: { width: 256, height: 192 }, bottom: { width: 256, height: 192 } };
+
+export function frameSize(layout: ScreenLayout): ScreenSize {
+  return {
+    width: Math.max(layout.top.width, layout.bottom.width),
+    height: layout.top.height + layout.bottom.height,
+  };
+}
+
 export type ToWorker =
   | { type: "init"; sampleRate: number }
+  /** `rom` is the program: a ds rom, or a native game's WebAssembly. */
   | { type: "load"; rom: ArrayBuffer; save: ArrayBuffer | null }
   | { type: "input"; keys: number; touch: TouchInput }
   | { type: "pause"; paused: boolean }
@@ -15,17 +39,14 @@ export type ToWorker =
 
 export type FromWorker =
   | { type: "ready" }
-  | { type: "loaded" }
+  | { type: "loaded"; layout: ScreenLayout }
   | { type: "error"; code: number }
-  /** Both screens stacked, top first, 256x384 RGBA, plus the audio made with it. */
+  /** Both screens as RGBA, laid out as the layout sent with "loaded", plus the audio made with them. */
   | { type: "frame"; pixels: ArrayBuffer; audio: ArrayBuffer | null }
   | { type: "save"; data: ArrayBuffer }
   | { type: "state-saved"; id: number; data: ArrayBuffer | null }
   | { type: "state-loaded"; id: number; ok: boolean }
   | { type: "flushed"; id: number };
-
-export const SCREEN_WIDTH = 256;
-export const SCREEN_HEIGHT = 192;
 
 /** Load errors reported by the core (see core/bridge.cpp). */
 export const ERROR_ENCRYPTED_ROM = -1001;

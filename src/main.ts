@@ -1,7 +1,7 @@
 import "./styles.css";
 import { Ambience } from "./audio/ambience";
-import { BootError, Emulator } from "./emu/emulator";
-import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./emu/protocol";
+import { BootError, type BootSource, Emulator } from "./emu/emulator";
+import { DS_LAYOUT, frameSize } from "./emu/protocol";
 import type { Action } from "./input/bindings";
 import { DS } from "./input/bindings";
 import { Input } from "./input/input";
@@ -20,8 +20,9 @@ const BUILT_IN: CartSpec[] = [
   {
     id: "sweet-slasher",
     title: "sweet slasher",
-    rom: `${BASE}carts/sweet-slasher.nds`,
+    rom: `${BASE}carts/sweet-slasher.wasm`,
     label: `${BASE}carts/sweet-slasher.png`,
+    native: true,
   },
 ];
 /** The see-through cartridge that takes the player's own rom. */
@@ -151,9 +152,13 @@ async function choose(cart: Cart) {
   const url = cart.spec.rom;
   if (!url) return;
   try {
+    if (cart.spec.native) {
+      await play(cart, { kind: "native", id: `native:${cart.spec.id}`, title: cart.spec.title, url });
+      return;
+    }
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${response.status}`);
-    await play(cart, new File([await response.blob()], `${cart.spec.id}.nds`));
+    await play(cart, { kind: "rom", file: new File([await response.blob()], `${cart.spec.id}.nds`) });
   } catch (error) {
     console.error(error);
     ui.message("couldn't read that cartridge");
@@ -164,14 +169,14 @@ async function choose(cart: Cart) {
 async function insertFile(file: File) {
   if (busy) return;
   const title = romTitle(await file.arrayBuffer()) ?? file.name.replace(/\.nds$/i, "").toLowerCase();
-  await play(ghost, file, title);
+  await play(ghost, { kind: "rom", file }, title);
 }
 
 /**
  * Puts a cartridge in and starts its game: out with the old one first, then
  * the insert sequence, with the game booting while the device turns round.
  */
-async function play(cart: Cart, file: File, ghostTitle?: string) {
+async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
   if (busy) return;
   busy = true;
   ui.closePanels();
@@ -187,8 +192,10 @@ async function play(cart: Cart, file: File, ghostTitle?: string) {
       seated: impact,
       boot() {
         booting = emulator
-          .boot(file)
+          .boot(source)
           .then(() => {
+            stage.setLayout(emulator.layout);
+            input.setTouchArea(emulator.layout.bottom);
             // hold the game until the lid opens, so it starts where it can be seen
             if (!opened) emulator.setPaused(true);
           })
@@ -232,6 +239,8 @@ async function ejectCart() {
   await emulator.eject();
   updateDuck();
   await stage.director.eject();
+  stage.setLayout(DS_LAYOUT);
+  input.setTouchArea(DS_LAYOUT.bottom);
   if (cart === ghost) await ghost.setGhostTitle(null);
 }
 
@@ -306,17 +315,18 @@ async function showStates() {
 
 /** The top screen as a PNG data URL, for a slot's picture. */
 function thumbnail(): string {
+  const { top } = emulator.layout;
+  const stride = frameSize(emulator.layout).width;
   const thumb = document.createElement("canvas");
-  thumb.width = SCREEN_WIDTH;
-  thumb.height = SCREEN_HEIGHT;
+  thumb.width = top.width;
+  thumb.height = top.height;
   const ctx = thumb.getContext("2d") as CanvasRenderingContext2D;
-  if (lastFrame) {
-    const top = new ImageData(
-      new Uint8ClampedArray(lastFrame.subarray(0, SCREEN_WIDTH * SCREEN_HEIGHT * 4)),
-      SCREEN_WIDTH,
-      SCREEN_HEIGHT,
-    );
-    ctx.putImageData(top, 0, 0);
+  if (lastFrame && lastFrame.length >= stride * top.height * 4) {
+    const pixels = new Uint8ClampedArray(top.width * top.height * 4);
+    for (let y = 0; y < top.height; y++) {
+      pixels.set(lastFrame.subarray(y * stride * 4, (y * stride + top.width) * 4), y * top.width * 4);
+    }
+    ctx.putImageData(new ImageData(pixels, top.width, top.height), 0, 0);
   }
   return thumb.toDataURL("image/png");
 }

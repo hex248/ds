@@ -1,5 +1,6 @@
 import { type Material, type Mesh, Object3D, type ShaderMaterial, type Texture } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { frameSize, type ScreenLayout } from "../emu/protocol";
 import { DS, type DsButton } from "../input/bindings";
 import { PALETTE } from "./look";
 import { createGlassMaterial, createScreenMaterial, createSurfaceMaterial } from "./materials";
@@ -19,6 +20,8 @@ const BUTTON_RATE = 30;
 const BODY_EMISSION = 0.06;
 /** Height of the hinge above the base's underside, in model units (see scripts/model/ds.js). */
 const HINGE_HEIGHT = 0.115;
+/** Shape of the screen quads in the model: a DS picture, 4:3. The top LCD runs wider, to 5:3. */
+const QUAD_ASPECT = 4 / 3;
 
 export interface Pose {
   /** Tilt of the whole device towards the camera, in radians. */
@@ -141,6 +144,29 @@ export class Device {
   static async load(url: string, frame: Texture, idle: Texture) {
     const gltf = await new GLTFLoader().loadAsync(url);
     return new Device(gltf.scene, frame, idle);
+  }
+
+  /**
+   * Points the screens at their part of a frame laid out as `layout`. A wide
+   * top screen (a native 3DS game's) fills the whole top LCD, where a DS
+   * picture sits in its middle.
+   */
+  setLayout(layout: ScreenLayout, frame: Texture) {
+    const size = frameSize(layout);
+    const screens = [layout.top, layout.bottom];
+    screens.forEach((screen, index) => {
+      const uniforms = this.screenMaterials[index].uniforms;
+      uniforms.uFrame.value = frame;
+      uniforms.uFrameSize.value = [size.width, size.height];
+      uniforms.uRect.value.set(
+        0,
+        index === 0 ? 0 : layout.top.height / size.height,
+        screen.width / size.width,
+        screen.height / size.height,
+      );
+      uniforms.uPicture.value = [screen.width, screen.height];
+    });
+    this.screens.top.scale.x = layout.top.width / layout.top.height / QUAD_ASPECT;
   }
 
   /** Briefly flickers the LED, as when the game writes its save. */

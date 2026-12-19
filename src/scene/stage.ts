@@ -13,7 +13,7 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
-import { SCREEN_HEIGHT, SCREEN_WIDTH, type TouchInput } from "../emu/protocol";
+import { DS_LAYOUT, frameSize, type ScreenLayout, type TouchInput } from "../emu/protocol";
 import { Cart, type CartSpec } from "./carts";
 import { Device, SCREEN_LAYER } from "./device";
 import { Director } from "./director";
@@ -25,6 +25,16 @@ import { sharedUniforms } from "./shared-uniforms";
 import { TRACKING_WIDTH, trackingPosition } from "./tracking";
 
 const FOV = 30;
+
+function createFrameTexture(layout: ScreenLayout) {
+  const { width, height } = frameSize(layout);
+  const texture = new DataTexture(new Uint8Array(width * height * 4), width, height, RGBAFormat);
+  texture.colorSpace = SRGBColorSpace;
+  texture.minFilter = LinearFilter;
+  texture.magFilter = LinearFilter;
+  texture.generateMipmaps = false;
+  return texture;
+}
 /** Model units kept in view around the open device (it is 1.4 wide, about 1.7 tall). */
 const FRAME_WIDTH = 1.75;
 const FRAME_HEIGHT = 2.15;
@@ -58,6 +68,7 @@ export class Stage {
   private camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
   private post = createPost();
   private frameTexture: DataTexture;
+  private layout: ScreenLayout = DS_LAYOUT;
   private low = offscreenTarget(HalfFloatType);
   private tape = offscreenTarget(HalfFloatType);
   private screens = offscreenTarget(HalfFloatType);
@@ -102,16 +113,7 @@ export class Stage {
   }
 
   static async create(canvas: HTMLCanvasElement, events: StageEvents, carts: CartSpec[], ghost: CartSpec) {
-    const frameTexture = new DataTexture(
-      new Uint8Array(SCREEN_WIDTH * SCREEN_HEIGHT * 2 * 4),
-      SCREEN_WIDTH,
-      SCREEN_HEIGHT * 2,
-      RGBAFormat,
-    );
-    frameTexture.colorSpace = SRGBColorSpace;
-    frameTexture.minFilter = LinearFilter;
-    frameTexture.magFilter = LinearFilter;
-    frameTexture.generateMipmaps = false;
+    const frameTexture = createFrameTexture(DS_LAYOUT);
     const idle = createIdleCard();
     const base = import.meta.env.BASE_URL;
     const [device, loaded] = await Promise.all([
@@ -122,8 +124,23 @@ export class Stage {
   }
 
   setFrame(pixels: Uint8Array) {
-    (this.frameTexture.image.data as Uint8Array).set(pixels);
+    const data = this.frameTexture.image.data as Uint8Array;
+    // a frame from before a change of layout doesn't fit; the next one will
+    if (pixels.length !== data.length) return;
+    data.set(pixels);
     this.frameTexture.needsUpdate = true;
+  }
+
+  /** Sizes the screens for the running game. */
+  setLayout(layout: ScreenLayout) {
+    const size = frameSize(layout);
+    const image = this.frameTexture.image as { width: number; height: number };
+    if (image.width !== size.width || image.height !== size.height) {
+      this.frameTexture.dispose();
+      this.frameTexture = createFrameTexture(layout);
+    }
+    this.layout = layout;
+    this.device.setLayout(layout, this.frameTexture);
   }
 
   set playing(playing: boolean) {
@@ -184,13 +201,14 @@ export class Stage {
     return hit ? this.director.cartFor(hit.object) : null;
   }
 
-  /** Lower screen position under the pointer in DS pixels, clamped to the screen when `clamp` is set. */
+  /** Lower screen position under the pointer in screen pixels, clamped to the screen when `clamp` is set. */
   private screenPoint(event: PointerEvent, clamp: boolean): TouchInput {
     this.aim(event);
     const screen = this.device.screens.bottom;
+    const { width, height } = this.layout.bottom;
     const hit = this.raycaster.intersectObject(screen, false)[0];
-    // glTF uvs run top down, matching DS pixel rows
-    if (hit?.uv) return { x: Math.floor(hit.uv.x * SCREEN_WIDTH), y: Math.floor(hit.uv.y * SCREEN_HEIGHT) };
+    // glTF uvs run top down, matching pixel rows
+    if (hit?.uv) return { x: Math.floor(hit.uv.x * width), y: Math.floor(hit.uv.y * height) };
     if (!clamp) return null;
 
     // dragged off the screen: meet the screen's plane and clamp. glTF is y-up,
@@ -207,8 +225,8 @@ export class Stage {
     const u = (point.x - box.min.x) / (box.max.x - box.min.x);
     const v = (box.max.z - point.z) / (box.max.z - box.min.z);
     return {
-      x: Math.min(SCREEN_WIDTH - 1, Math.max(0, Math.floor(u * SCREEN_WIDTH))),
-      y: Math.min(SCREEN_HEIGHT - 1, Math.max(0, Math.floor((1 - v) * SCREEN_HEIGHT))),
+      x: Math.min(width - 1, Math.max(0, Math.floor(u * width))),
+      y: Math.min(height - 1, Math.max(0, Math.floor((1 - v) * height))),
     };
   }
 

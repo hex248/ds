@@ -5,7 +5,7 @@
  * audio it produced.
  */
 import createDesmume, { type DesmumeCore as Core } from "../../core/dist/desmume.js";
-import { type FromWorker, SCREEN_HEIGHT, SCREEN_WIDTH, type TouchInput, type ToWorker } from "./protocol";
+import { DS_LAYOUT, type FromWorker, frameSize, type TouchInput, type ToWorker } from "./protocol";
 
 /** DS refresh rate, in frames per second. */
 const DS_FPS = 59.8261;
@@ -18,7 +18,7 @@ const AUDIO_REQUEST = 4096;
 const SAVE_CHECK_FRAMES = 30;
 /** Checks with no further writes before a changed save is posted. */
 const SAVE_QUIET_CHECKS = 2;
-const FRAME_BYTES = SCREEN_WIDTH * SCREEN_HEIGHT * 2 * 4;
+const FRAME_BYTES = frameSize(DS_LAYOUT).width * frameSize(DS_LAYOUT).height * 4;
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -64,7 +64,7 @@ function load(rom: ArrayBuffer, save: ArrayBuffer | null) {
   c._ds_save_changed();
   running = true;
   nextFrameAt = performance.now();
-  post({ type: "loaded" });
+  post({ type: "loaded", layout: DS_LAYOUT });
   schedule();
 }
 

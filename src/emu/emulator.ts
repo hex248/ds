@@ -1,14 +1,33 @@
 import { hashRom, romTitle, storage } from "../storage/db";
 import { Audio } from "./audio";
-import { ERROR_ENCRYPTED_ROM, type FromWorker, type TouchInput, type ToWorker } from "./protocol";
+import {
+  DS_LAYOUT,
+  ERROR_ENCRYPTED_ROM,
+  type FromWorker,
+  type ScreenLayout,
+  type TouchInput,
+  type ToWorker,
+} from "./protocol";
 
 export interface Game {
   id: string;
   title: string;
 }
 
+/** What to boot: a DS ROM from the player, or a native game built for this site's device. */
+export type BootSource =
+  | { kind: "rom"; file: File }
+  | {
+      kind: "native";
+      /** Saves and states are kept under this, so they survive rebuilds of the game. */
+      id: string;
+      title: string;
+      /** URL of the game's WebAssembly. */
+      url: string;
+    };
+
 export interface EmulatorEvents {
-  /** Both screens, top first, 256x384 RGBA. */
+  /** Both screens as RGBA, laid out as `Emulator.layout`. */
   frame(pixels: Uint8Array): void;
   /** The battery save was written to storage. */
   saved(): void;
@@ -28,6 +47,8 @@ export class Emulator {
   readonly audio = new Audio();
   game: Game | null = null;
   paused = false;
+  /** The running game's screens. */
+  layout: ScreenLayout = DS_LAYOUT;
 
   private worker: Worker | null = null;
   private nextRequest = 0;
@@ -35,16 +56,15 @@ export class Emulator {
 
   constructor(private events: EmulatorEvents) {}
 
-  async boot(file: File) {
-    const rom = await file.arrayBuffer();
-    if (rom.byteLength < 0x200) throw new BootError("that file is too small to be a ds rom");
-    const id = await hashRom(rom);
-    // read before the rom is handed to the worker, which detaches it
-    const title = romTitle(rom) ?? file.name.replace(/\.nds$/i, "").toLowerCase();
+  async boot(source: BootSource) {
+    const { rom, id, title } = await this.read(source);
     const save = (await storage.getSave(id)) ?? null;
 
     this.stop();
-    const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    const worker =
+      source.kind === "native"
+        ? new Worker(new URL("./native-worker.ts", import.meta.url), { type: "module" })
+        : new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     this.worker = worker;
     this.paused = false;
 
@@ -55,6 +75,7 @@ export class Emulator {
         if (message.type === "ready") {
           this.send({ type: "load", rom, save }, save ? [rom, save] : [rom]);
         } else if (message.type === "loaded") {
+          this.layout = message.layout;
           resolve();
         } else if (message.type === "error") {
           reject(
@@ -77,6 +98,19 @@ export class Emulator {
     this.audio.clear();
   }
 
+  private async read(source: BootSource) {
+    if (source.kind === "native") {
+      const response = await fetch(source.url);
+      if (!response.ok) throw new BootError("couldn't read that cartridge");
+      return { rom: await response.arrayBuffer(), id: source.id, title: source.title };
+    }
+    const rom = await source.file.arrayBuffer();
+    if (rom.byteLength < 0x200) throw new BootError("that file is too small to be a ds rom");
+    // read before the rom is handed to the worker, which detaches it
+    const title = romTitle(rom) ?? source.file.name.replace(/\.nds$/i, "").toLowerCase();
+    return { rom, id: await hashRom(rom), title };
+  }
+
   /** Stores any unsaved battery save, then stops the game. */
   async eject() {
     await this.request((id) => ({ type: "flush", id }));
@@ -87,6 +121,7 @@ export class Emulator {
     this.worker?.terminate();
     this.worker = null;
     this.game = null;
+    this.layout = DS_LAYOUT;
     for (const resolve of this.pending.values()) resolve({ type: "error", code: 0 });
     this.pending.clear();
   }

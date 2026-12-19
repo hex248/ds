@@ -23,8 +23,10 @@ import { createLabelMaterial, createSurfaceMaterial } from "./materials";
 export interface CartSpec {
   id: string;
   title: string;
-  /** URL of the rom, for built-in games. */
+  /** URL of the rom, for built-in games: a ds rom, or a native game's WebAssembly. */
   rom?: string;
+  /** Built for this site's 3DS XL (WebAssembly with its own screens), rather than a DS ROM. */
+  native?: boolean;
   /** URL of the label art (128x112 pixel art, any scale), for built-in games. */
   label?: string;
 }

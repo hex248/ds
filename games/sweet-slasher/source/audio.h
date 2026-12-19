@@ -1,4 +1,8 @@
+// sweet slasher's sound: effects and music mixed in software, so any platform
+// only has to play a stream of 16-bit stereo samples.
 #pragma once
+
+#include <stdint.h>
 
 typedef enum {
   SFX_SLASH,
@@ -17,7 +21,9 @@ typedef enum {
   SFX_COUNT,
 } Sfx;
 
-void audioInit(void);
+void audioInit(int sampleRate);
+/** mixes `frames` stereo frames into out (interleaved left, right) */
+void audioMix(int16_t *out, int frames);
 /** plays an effect; repeats of one effect within the same frame are dropped */
 void sfxPlay(Sfx sfx);
 void audioFrame(void);

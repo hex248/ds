@@ -169,7 +169,11 @@ ${sharedUniformsGlsl}
 uniform sampler2D uFrame;
 uniform sampler2D uIdle;
 uniform vec2 uFrameSize;
-/** 0 = top screen, 1 = bottom screen (each is half of the stacked textures). */
+/** This screen's picture in the frame texture: u, v of its corner, then its width and height in uv. */
+uniform vec4 uRect;
+/** This screen's size in pixels. */
+uniform vec2 uPicture;
+/** 0 = top screen, 1 = bottom screen (each is half of the stacked idle card). */
 uniform float uHalf;
 /** 0 = game frame, 1 = the idle card (no cartridge). */
 uniform float uIdleMix;
@@ -177,7 +181,7 @@ uniform float uIdleMix;
 uniform float uPower;
 /** 1 in the full resolution legible pass, 0 in the low resolution scene. */
 uniform float uSharp;
-/** Controller stylus: x, y in DS pixels, z = touching, w = visible. */
+/** Controller stylus: x, y in screen pixels, z = touching, w = visible. */
 uniform vec4 uCursor;
 
 varying vec2 vUv;
@@ -201,16 +205,16 @@ float lcdGrid(vec2 uv, vec2 size) {
 }
 
 void main() {
-  // the textures hold both screens stacked, top first, row 0 at v = 0.
-  // glTF uvs run top down too, so v = 0 is the top of the picture.
-  vec2 uv = vec2(vUv.x, (vUv.y + uHalf) * 0.5);
+  // the frame holds both screens, top first, row 0 at v = 0. glTF uvs run
+  // top down too, so v = 0 is the top of the picture.
+  vec2 uv = uRect.xy + vUv * uRect.zw;
   vec3 game = texture2D(uFrame, sharpUv(uv, uFrameSize)).rgb * lcdGrid(uv, uFrameSize);
-  vec3 idle = texture2D(uIdle, uv).rgb;
+  vec3 idle = texture2D(uIdle, vec2(vUv.x, (vUv.y + uHalf) * 0.5)).rgb;
   vec3 color = mix(game, idle, uIdleMix) * uPower;
 
   // controller stylus: a ring with a dark halo, so it reads on any picture,
   // and a dot in the middle while it touches
-  vec2 px = vUv * vec2(uFrameSize.x, uFrameSize.y * 0.5);
+  vec2 px = vUv * uPicture;
   float d = length(px - uCursor.xy);
   float halo = smoothstep(7.5, 6.5, d) * smoothstep(3.0, 4.0, d);
   float ring = smoothstep(6.5, 5.5, d) * smoothstep(4.0, 5.0, d);
@@ -223,7 +227,7 @@ void main() {
     color = finish(color, vViewPosition);
   } else {
     // the LCD sits a little below the glass: its edges fall into shadow
-    vec2 edge = min(vUv, 1.0 - vUv) * vec2(4.0 / 3.0, 1.0);
+    vec2 edge = min(vUv, 1.0 - vUv) * vec2(uPicture.x / uPicture.y, 1.0);
     float inset = smoothstep(0.0, ${LCD_EDGE_WIDTH.toFixed(3)}, min(edge.x, edge.y));
     color *= mix(1.0 - ${LCD_EDGE_SHADOW.toFixed(2)}, 1.0, inset);
     color += glassReflection(vNormal, vViewPosition);
@@ -241,6 +245,8 @@ export function createScreenMaterial(frame: Texture, idle: Texture, half: 0 | 1)
       uFrame: { value: frame },
       uIdle: { value: idle },
       uFrameSize: { value: [256, 384] },
+      uRect: { value: new Vector4(0, half * 0.5, 1, 0.5) },
+      uPicture: { value: [256, 192] },
       uHalf: { value: half },
       uIdleMix: { value: 1 },
       uPower: { value: 0 },

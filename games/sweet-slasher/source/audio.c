@@ -1,6 +1,6 @@
 #include "audio.h"
 
-#include <nds.h>
+#include <stdbool.h>
 
 #include "sounds.h"
 
@@ -28,25 +28,64 @@ static const Sample samples[SFX_COUNT] = {
   [SFX_WARN] = SAMPLE(warn, 110),
 };
 
-static bool playedThisFrame[SFX_COUNT];
-static int musicChannel = -1;
-static int gemPitch;
+/** effects can overlap this much; the oldest is cut off when they run out */
+#define VOICES 12
+/** sample positions are 20.12 fixed point: room for the music's half a million samples */
+#define POS_SHIFT 12
 
-void audioInit(void) {
-  soundEnable();
+typedef struct {
+  const int8_t *data;
+  uint32_t length;
+  uint32_t position;
+  uint32_t step;
+  int volume;
+  bool loop;
+  bool active;
+  uint32_t started;
+} Voice;
+
+static Voice voices[VOICES];
+static Voice music;
+static bool playedThisFrame[SFX_COUNT];
+static int outputRate = 32000;
+static int gemPitch;
+static uint32_t starts;
+
+static uint32_t stepFor(int rate) {
+  return (uint32_t)(((uint64_t)rate << POS_SHIFT) / (uint32_t)outputRate);
+}
+
+void audioInit(int sampleRate) {
+  outputRate = sampleRate > 0 ? sampleRate : 32000;
+  for (int i = 0; i < VOICES; i++) voices[i].active = false;
+  music.active = false;
 }
 
 void sfxPlay(Sfx sfx) {
   if (playedThisFrame[sfx]) return;
   playedThisFrame[sfx] = true;
-  const Sample *s = &samples[sfx];
-  uint16_t freq = SOUND_RATE;
+  int rate = SOUND_RATE;
   // gems climb in pitch while you hoover them up
   if (sfx == SFX_GEM) {
     gemPitch = (gemPitch + 1) % 6;
-    freq += gemPitch * 1200;
+    rate += gemPitch * 1200;
   }
-  soundPlaySample(s->data, SoundFormat_8Bit, s->length, freq, s->volume, 64, false, 0);
+  Voice *voice = &voices[0];
+  for (int i = 0; i < VOICES; i++) {
+    if (!voices[i].active) {
+      voice = &voices[i];
+      break;
+    }
+    if (voices[i].started < voice->started) voice = &voices[i];
+  }
+  *voice = (Voice){
+    .data = samples[sfx].data,
+    .length = samples[sfx].length,
+    .step = stepFor(rate),
+    .volume = samples[sfx].volume,
+    .active = true,
+    .started = ++starts,
+  };
 }
 
 void audioFrame(void) {
@@ -54,16 +93,49 @@ void audioFrame(void) {
 }
 
 void musicStart(void) {
-  if (musicChannel >= 0) return;
-  musicChannel = soundPlaySample(snd_music, SoundFormat_8Bit, sizeof(snd_music), SOUND_RATE, 60, 64, true, 0);
+  if (music.active) return;
+  music = (Voice){
+    .data = snd_music,
+    .length = sizeof(snd_music),
+    .step = stepFor(SOUND_RATE),
+    .volume = 60,
+    .loop = true,
+    .active = true,
+  };
 }
 
 void musicStop(void) {
-  if (musicChannel < 0) return;
-  soundKill(musicChannel);
-  musicChannel = -1;
+  music.active = false;
 }
 
 void musicVolume(int volume) {
-  if (musicChannel >= 0) soundSetVolume(musicChannel, volume);
+  music.volume = volume;
+}
+
+static int32_t next(Voice *v) {
+  if (!v->active) return 0;
+  uint32_t index = v->position >> POS_SHIFT;
+  if (index >= v->length) {
+    if (!v->loop) {
+      v->active = false;
+      return 0;
+    }
+    v->position -= v->length << POS_SHIFT;
+    index = v->position >> POS_SHIFT;
+  }
+  int32_t sample = v->data[index] * v->volume;
+  v->position += v->step;
+  return sample;
+}
+
+void audioMix(int16_t *out, int frames) {
+  for (int f = 0; f < frames; f++) {
+    // 8-bit samples times 0..127 volume: a loud voice peaks near 15000
+    int32_t mix = next(&music);
+    for (int i = 0; i < VOICES; i++) mix += next(&voices[i]);
+    if (mix > 32767) mix = 32767;
+    if (mix < -32768) mix = -32768;
+    out[f * 2] = (int16_t)mix;
+    out[f * 2 + 1] = (int16_t)mix;
+  }
 }
