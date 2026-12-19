@@ -1,4 +1,4 @@
-import { type Object3D, Quaternion, Vector3 } from "three";
+import { Matrix4, type Object3D, Quaternion, Vector3 } from "three";
 import type { Ambience } from "../audio/ambience";
 import { DS } from "../input/bindings";
 import type { Cart } from "./carts";
@@ -70,11 +70,15 @@ const HINT_AFTER = 5;
 const GRIP = {
   /**
    * The middle knuckle's path: from hidden low behind the lid, up clear of its
-   * back until the fingers are over the edge, then in against it to hook over.
+   * back until the fingers are over the edge, then in against it to hook over. The
+   * knuckles slant back towards the little finger's, so the middle one stands well past
+   * the far edge (z -0.86) to keep the little one past it too.
    */
   from: new Vector3(-0.12, -0.45, 0.32),
-  crest: new Vector3(-0.12, -0.38, -0.96),
-  hold: new Vector3(-0.12, -0.2, -0.96),
+  crest: new Vector3(-0.12, -0.38, -1.07),
+  hold: new Vector3(-0.12, -0.215, -1.07),
+  /** The wrist tipped away from the lid, in radians, so the palm's thick heel clears its back. */
+  tilt: 0.2,
   /** Bent back a little while they rise, so they clear the lid. */
   rising: -0.22,
   /** Each finger's curl once hooked (knuckle, middle joint, last joint), and when it starts. */
@@ -89,6 +93,25 @@ const GRIP = {
   elbow: new Vector3(-2.2, -1.6, -0.4),
 };
 
+/**
+ * The lid's shell (scripts/model/ds.js), in the lid's space: a slab with rounded corners
+ * and bevelled edges. The fingers keep their bones' thickness, and a little more for the
+ * glass and bezels standing proud of the screen, clear of it.
+ */
+const LID = { halfWidth: 0.7, near: 0.05, far: 0.86, thickness: 0.085, corner: 0.13, bevel: 0.034 };
+const FINGER_CLEARANCE = 0.06;
+
+/** How far a point (in the lid's space) is outside the lid's shell; negative inside it. */
+function lidDistance(p: Vector3) {
+  const { halfWidth, near, far, thickness, corner, bevel } = LID;
+  const round = corner - bevel;
+  const qx = Math.abs(p.x) - (halfWidth - bevel - round);
+  const qz = Math.abs(p.z + (near + far) / 2) - ((far - near) / 2 - bevel - round);
+  const across = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - round;
+  const through = Math.abs(p.y + thickness / 2) - (thickness / 2 - bevel);
+  return Math.hypot(Math.max(across, 0), Math.max(through, 0)) + Math.min(Math.max(across, through), 0) - bevel;
+}
+
 const ease = (t: number) => {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);
@@ -99,6 +122,7 @@ const easeBack = (t: number) => {
   return 1 + 2.4 * x * x * x + 1.4 * x * x;
 };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const scratchMatrix = new Matrix4();
 
 interface Piece {
   object: Object3D;
@@ -175,9 +199,9 @@ export class Scare {
     this.lid.updateWorldMatrix(true, false);
     const lidTurn = this.lid.getWorldQuaternion(new Quaternion());
     // fingers towards the far edge, the back of the hand away from the lid, the knuckles' hinge across it
-    const rotation = lidTurn.multiply(
-      Wraith.basis(new Vector3(-1, 0, 0), new Vector3(0, 0, -1), new Vector3(0, -1, 0)),
-    );
+    const rotation = lidTurn
+      .multiply(Wraith.basis(new Vector3(-1, 0, 0), new Vector3(0, 0, -1), new Vector3(0, -1, 0)))
+      .multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -GRIP.tilt));
     const palm = wraith.jointPosition("Proximal_middle_R").distanceTo(wraith.jointPosition("Hand_R"));
     const knuckleWorld = this.lid.localToWorld(knuckle.clone());
     const wrist = knuckleWorld.addScaledVector(new Vector3(0, 1, 0).applyQuaternion(rotation), -palm);
@@ -213,13 +237,20 @@ export class Scare {
       wraith.root.visible = true;
       wraith.setFade({ body: 0, right: 0 });
     });
+    // the strain: the fingers dig in, the lid trembles and is pulled back a little before
+    // the yank. the lid's placed now, so the hand holds it where it is this frame
+    const strain = t >= BEAT.grip ? ease((t - BEAT.grip) / (BEAT.slam - BEAT.grip)) : 0;
+    if (t >= BEAT.reach && t < BEAT.slam) {
+      const shudder = Math.sin(t * 57) * 0.006 + Math.sin(t * 31) * 0.004;
+      device.pose = { ...device.pose, lid: this.startPose.lid - (0.07 * strain + shudder * strain) };
+    }
+    // the yank
+    if (t >= BEAT.slam && t < BEAT.shatter) {
+      const shut = ease((t - BEAT.slam) / SLAM_TIME);
+      device.pose = { ...device.pose, lid: lerp(this.startPose.lid - 0.07, Math.PI, shut) };
+    }
     if (t >= BEAT.reach && t < BEAT.shatter) {
-      // the strain: the fingers dig in, the lid trembles and is pulled back a little before the yank
-      const strain = t >= BEAT.grip ? ease((t - BEAT.grip) / (BEAT.slam - BEAT.grip)) : 0;
-      if (t < BEAT.slam) {
-        const shudder = Math.sin(t * 57) * 0.006 + Math.sin(t * 31) * 0.004;
-        device.pose = { ...device.pose, lid: this.startPose.lid - (0.07 * strain + shudder * strain) };
-      }
+      device.applyPose();
       const rise = ease((t - BEAT.reach) / (BEAT.curl - BEAT.reach));
       const closeIn = ease((t - BEAT.curl) / 0.9);
       const knuckle = GRIP.from.clone().lerp(GRIP.crest, rise).lerp(GRIP.hold, closeIn);
@@ -232,8 +263,7 @@ export class Scare {
         const hook = ease((t - BEAT.curl - i * GRIP.stagger) / 0.55);
         const twitch = Math.sin(t * 9 + i * 2.1) * 0.05 * (1 - strain);
         const extra = strain * GRIP.strain + strain * Math.sin(t * 43 + i) * 0.02;
-        wraith.curl(
-          "R",
+        this.curlOnLid(
           finger,
           GRIP.hooked.map((c) => lerp(GRIP.rising, c, hook) + twitch + extra),
         );
@@ -243,12 +273,6 @@ export class Scare {
       wraith.setFade({ body: 0, right: ease((t - BEAT.reach) / 0.8) });
     }
     this.once("creak", BEAT.grip, () => ambience.effect("creak", { volume: 0.9 }));
-
-    // the yank
-    if (t >= BEAT.slam && t < BEAT.shatter) {
-      const shut = ease((t - BEAT.slam) / SLAM_TIME);
-      device.pose = { ...device.pose, lid: lerp(this.startPose.lid - 0.07, Math.PI, shut) };
-    }
     this.once("slam", BEAT.slam + SLAM_TIME, () => {
       device.pose = { ...device.pose, lid: Math.PI };
       stage.powerOff();
@@ -312,6 +336,40 @@ export class Scare {
     });
 
     if (t >= BEAT.repair) this.updateRepair(dt);
+  }
+
+  /**
+   * Curls a finger of the right hand as asked, then opens it a step at a time until no part
+   * of it is inside the lid: it presses on the screen rather than through. Where its first
+   * bone catches the edge the knuckle opens; past that, the last two joints.
+   */
+  private curlOnLid(finger: Finger, amounts: number[]) {
+    const wraith = this.stage.wraith;
+    this.lid.updateWorldMatrix(true, false);
+    const toLid = scratchMatrix.copy(this.lid.matrixWorld).invert();
+    // the joints, the tip, and halfway along each bone between them; the first bone's
+    // points are the first two
+    const clearOf = (point: Vector3) => lidDistance(point.applyMatrix4(toLid)) >= FINGER_CLEARANCE;
+    const curl = [...amounts];
+    for (let step = 0; step < 20; step++) {
+      wraith.curl("R", finger, curl);
+      const joints = [`Proximal_${finger}_R`, `Middle_${finger}_R`, `Distal_${finger}_R`].map((name) =>
+        wraith.jointPosition(name),
+      );
+      joints.push(wraith.fingertip("R", finger));
+      const first = [joints[0].clone().lerp(joints[1], 0.5), joints[1]];
+      const rest = [
+        joints[1].clone().lerp(joints[2], 0.5),
+        joints[2],
+        joints[2].clone().lerp(joints[3], 0.5),
+        joints[3],
+      ];
+      if (!first.every(clearOf)) curl[0] -= 0.06;
+      else if (!rest.every(clearOf)) {
+        curl[1] -= 0.06;
+        curl[2] -= 0.06;
+      } else return;
+    }
   }
 
   /** The right hand letting go of the lid and drawing back to hang at its side. */
