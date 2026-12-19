@@ -9,7 +9,9 @@ export type ToWorker =
   | { type: "pause"; paused: boolean }
   | { type: "reset" }
   | { type: "state-save"; id: number }
-  | { type: "state-load"; id: number; data: ArrayBuffer };
+  | { type: "state-load"; id: number; data: ArrayBuffer }
+  /** Post any battery save not yet sent, then answer. */
+  | { type: "flush"; id: number };
 
 export type FromWorker =
   | { type: "ready" }
@@ -19,7 +21,8 @@ export type FromWorker =
   | { type: "frame"; pixels: ArrayBuffer; audio: ArrayBuffer | null }
   | { type: "save"; data: ArrayBuffer }
   | { type: "state-saved"; id: number; data: ArrayBuffer | null }
-  | { type: "state-loaded"; id: number; ok: boolean };
+  | { type: "state-loaded"; id: number; ok: boolean }
+  | { type: "flushed"; id: number };
 
 export const SCREEN_WIDTH = 256;
 export const SCREEN_HEIGHT = 192;

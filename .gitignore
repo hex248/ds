@@ -5,3 +5,5 @@ core/build
 scripts/model/preview.png
 core/build-debug
 scripts/model/preview.cells.json
+scripts/model/cart-preview.png
+scripts/model/cart-preview.cells.json

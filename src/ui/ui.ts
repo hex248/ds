@@ -2,7 +2,7 @@ import type { Navigation } from "../input/input";
 import type { SaveState } from "../storage/db";
 import { renderControls } from "./controls-table";
 
-export type Command = "load" | "states" | "controls" | "reset" | "tape" | "sound";
+export type Command = "load" | "eject" | "states" | "controls" | "reset" | "tape" | "sound";
 export type Panel = "menu" | "states" | "controls";
 
 export interface UiEvents {
@@ -151,6 +151,10 @@ export class Ui {
     }
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-command="reset"]')) {
       button.disabled = title === null;
+    }
+    // eject only makes sense with a cartridge in
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-command="eject"]')) {
+      button.hidden = title === null;
     }
   }
 

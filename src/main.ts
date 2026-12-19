@@ -3,21 +3,38 @@ import { Ambience } from "./audio/ambience";
 import { BootError, Emulator } from "./emu/emulator";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./emu/protocol";
 import type { Action } from "./input/bindings";
+import { DS } from "./input/bindings";
 import { Input } from "./input/input";
+import type { Cart, CartSpec } from "./scene/carts";
 import { Stage } from "./scene/stage";
-import { type SaveState, storage } from "./storage/db";
+import { romTitle, type SaveState, storage } from "./storage/db";
 import { type Command, SLOT_COUNT, Ui } from "./ui/ui";
 
 const TAPE_KEY = "ds:tape";
 /** Slot used by the quick save and quick load keys. */
 const QUICK_SLOT = 1;
 
+const BASE = import.meta.env.BASE_URL;
+/** Games on the shelf, built from games/ in this repo. */
+const BUILT_IN: CartSpec[] = [
+  {
+    id: "sweet-slasher",
+    title: "sweet slasher",
+    rom: `${BASE}carts/sweet-slasher.nds`,
+    label: `${BASE}carts/sweet-slasher.png`,
+  },
+];
+/** The see-through cartridge that takes the player's own rom. */
+const GHOST: CartSpec = { id: "your-rom", title: "your rom" };
+
 const canvas = document.querySelector<HTMLCanvasElement>(".scene") as HTMLCanvasElement;
 
 let lastFrame: Uint8Array | null = null;
-let booting = false;
+/** True while a cartridge goes in or comes out; other requests wait their turn. */
+let busy = false;
 let sentKeys = -1;
 let sentTouch = "";
+let shelfKeys = 0;
 
 const emulator = new Emulator({
   frame(pixels) {
@@ -33,7 +50,7 @@ const ambience = new Ambience(emulator.audio.context, emulator.audio.master);
 
 const ui = new Ui({
   command: runCommand,
-  file: (file) => void insert(file),
+  file: (file) => void insertFile(file),
   panelChange(open) {
     input.menuOpen = open;
     emulator.setPaused(open || document.hidden);
@@ -48,29 +65,37 @@ const input = new Input({
   navigate: (direction) => ui.navigate(direction),
 });
 
-const stage = await Stage.create(canvas, {
-  touch(touch) {
-    input.pointerTouch = touch;
+const stage = await Stage.create(
+  canvas,
+  {
+    touch(touch) {
+      input.pointerTouch = touch;
+    },
+    pick(cart) {
+      void choose(cart);
+    },
+    trackingPass() {
+      ambience.trackingPass();
+    },
+    frame(dt) {
+      const state = input.poll(dt);
+      browseShelf(state.keys);
+      stage.director.update(dt);
+      stage.device.update(dt, emulator.paused ? 0 : state.keys);
+      stage.device.setCursor(emulator.game && !input.menuOpen ? state.cursor : null);
+      if (!emulator.game) return;
+      const touch = state.touch ? `${state.touch.x},${state.touch.y}` : "";
+      if (state.keys !== sentKeys || touch !== sentTouch) {
+        emulator.setInput(state.keys, state.touch);
+        sentKeys = state.keys;
+        sentTouch = touch;
+      }
+    },
   },
-  idleTap() {
-    if (!booting) ui.pickFile();
-  },
-  trackingPass() {
-    ambience.trackingPass();
-  },
-  frame(dt) {
-    const state = input.poll(dt);
-    stage.device.update(dt, emulator.paused ? 0 : state.keys);
-    stage.device.setCursor(emulator.game && !input.menuOpen ? state.cursor : null);
-    if (!emulator.game) return;
-    const touch = state.touch ? `${state.touch.x},${state.touch.y}` : "";
-    if (state.keys !== sentKeys || touch !== sentTouch) {
-      emulator.setInput(state.keys, state.touch);
-      sentKeys = state.keys;
-      sentTouch = touch;
-    }
-  },
-});
+  BUILT_IN,
+  GHOST,
+);
+const ghost = stage.director.carts.find((cart) => cart.spec === GHOST) as Cart;
 
 let tape = localStorage.getItem(TAPE_KEY) !== "0";
 stage.cleanScreens = !tape;
@@ -87,6 +112,7 @@ document.addEventListener("visibilitychange", () => {
 await ui.gate();
 await emulator.audio.resume();
 void ambience.start();
+ui.message("pick a cartridge");
 
 /** The bed sits under the game while it runs, and comes back up when it stops or pauses. */
 function updateDuck() {
@@ -99,30 +125,123 @@ function impact() {
   ambience.thump();
 }
 
-async function insert(file: File) {
-  if (booting) return;
-  booting = true;
-  ui.closePanels();
-  ui.message("reading cartridge");
+/** The d-pad and a (or start) pick a cartridge from the shelf too. */
+function browseShelf(keys: number) {
+  const pressed = keys & ~shelfKeys;
+  shelfKeys = keys;
+  const { director } = stage;
+  if (director.phase !== "shelf" || busy || input.menuOpen || !pressed) return;
+  const carts = director.carts;
+  const index = director.hovered ? carts.indexOf(director.hovered) : -1;
+  if (pressed & (DS.left | DS.right)) {
+    const step = pressed & DS.left ? -1 : 1;
+    director.hovered = carts[index < 0 ? 0 : Math.min(carts.length - 1, Math.max(0, index + step))];
+  } else if (pressed & (DS.a | DS.start) && director.hovered) {
+    void choose(director.hovered);
+  }
+}
+
+/** A cartridge on the shelf was picked: built-in games go straight in, the ghost asks for a rom. */
+async function choose(cart: Cart) {
+  if (busy) return;
+  if (cart === ghost) {
+    ui.pickFile();
+    return;
+  }
+  const url = cart.spec.rom;
+  if (!url) return;
   try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${response.status}`);
+    await play(cart, new File([await response.blob()], `${cart.spec.id}.nds`));
+  } catch (error) {
+    console.error(error);
+    ui.message("couldn't read that cartridge");
+  }
+}
+
+/** A rom picked or dropped by the player goes in on the ghost cartridge. */
+async function insertFile(file: File) {
+  if (busy) return;
+  const title = romTitle(await file.arrayBuffer()) ?? file.name.replace(/\.nds$/i, "").toLowerCase();
+  await play(ghost, file, title);
+}
+
+/**
+ * Puts a cartridge in and starts its game: out with the old one first, then
+ * the insert sequence, with the game booting while the device turns round.
+ */
+async function play(cart: Cart, file: File, ghostTitle?: string) {
+  if (busy) return;
+  busy = true;
+  ui.closePanels();
+  try {
+    if (stage.director.phase === "playing") await ejectCart();
+    if (ghostTitle) await cart.setGhostTitle(ghostTitle);
     await emulator.audio.resume();
-    await emulator.boot(file);
+
+    let booting: Promise<void> = Promise.resolve();
+    let bootError: unknown = null;
+    let opened = false;
+    await stage.director.insert(cart, {
+      seated: impact,
+      boot() {
+        booting = emulator
+          .boot(file)
+          .then(() => {
+            // hold the game until the lid opens, so it starts where it can be seen
+            if (!opened) emulator.setPaused(true);
+          })
+          .catch((error) => {
+            bootError = error;
+          });
+      },
+      open() {
+        opened = true;
+        stage.playing = true;
+        if (emulator.game) emulator.setPaused(ui.openPanel() !== null || document.hidden);
+      },
+    });
+    await booting;
+    if (bootError) throw bootError;
+    emulator.setPaused(ui.openPanel() !== null || document.hidden);
     const game = emulator.game;
-    if (!game) return;
+    if (!game) throw new BootError("the emulator failed to start");
     sentKeys = -1;
-    stage.playing = true;
     ui.playing = true;
-    impact();
     ui.setGameTitle(game.title);
     ui.message(game.title);
   } catch (error) {
-    stage.playing = false;
-    ui.playing = false;
-    ui.setGameTitle(null);
     ui.message(error instanceof BootError ? error.message : "something went wrong loading that rom");
     if (!(error instanceof BootError)) console.error(error);
+    if (stage.director.phase !== "shelf") await ejectCart();
   } finally {
-    booting = false;
+    busy = false;
+    updateDuck();
+  }
+}
+
+/** Stops the game, keeping its save, and takes the cartridge back out to the shelf. */
+async function ejectCart() {
+  const cart = stage.director.inserted;
+  stage.playing = false;
+  ui.playing = false;
+  ui.setGameTitle(null);
+  // the sequence can't run backwards from the middle; let an insert finish first
+  while (stage.director.phase === "inserting") await new Promise((resolve) => requestAnimationFrame(resolve));
+  await emulator.eject();
+  updateDuck();
+  await stage.director.eject();
+  if (cart === ghost) await ghost.setGhostTitle(null);
+}
+
+async function eject() {
+  if (busy || stage.director.phase !== "playing") return;
+  busy = true;
+  try {
+    await ejectCart();
+  } finally {
+    busy = false;
     updateDuck();
   }
 }
@@ -131,6 +250,9 @@ function runCommand(command: Command) {
   switch (command) {
     case "load":
       ui.pickFile();
+      break;
+    case "eject":
+      void eject();
       break;
     case "states":
       void showStates();

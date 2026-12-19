@@ -12,14 +12,15 @@
 
     <h1 class="sr-only">ds, a nintendo ds emulator</h1>
     <p class="sr-only">
-      Load a .nds ROM to play it in the browser with a keyboard, a controller or the mouse on the lower screen. Saves
-      and save states are kept in this browser.
+      Pick a cartridge to play it in the browser with a keyboard, a controller or the mouse on the lower screen: Sweet
+      Slasher comes built in, or load your own .nds ROM. Saves and save states are kept in this browser.
     </p>
 
     <input class="rom-input" type="file" accept=".nds,application/octet-stream" hidden />
 
     <nav class="bar" aria-label="emulator">
       <button class="text-button" type="button" data-command="load">load rom</button>
+      <button class="text-button" type="button" data-command="eject" hidden>eject</button>
       <button class="text-button" type="button" data-command="states">states</button>
       <button class="text-button" type="button" data-command="controls">controls</button>
       <button class="text-button" type="button" data-command="tape" aria-pressed="true">tape on</button>
@@ -37,6 +38,7 @@
           <ul class="menu-list">
             <li><button class="text-button" type="button" data-close>resume</button></li>
             <li><button class="text-button" type="button" data-command="load">load rom</button></li>
+            <li><button class="text-button" type="button" data-command="eject" hidden>eject</button></li>
             <li><button class="text-button" type="button" data-command="states">save states</button></li>
             <li><button class="text-button" type="button" data-command="controls">controls</button></li>
             <li><button class="text-button" type="button" data-command="reset">reset game</button></li>

@@ -1,15 +1,14 @@
 import { CanvasTexture, LinearFilter, SRGBColorSpace } from "three";
 
-/** Canvas pixels per DS pixel; text is drawn finer than the LCD so it reads cleanly. */
-const SCALE = 4;
-const WIDTH = 256 * SCALE;
-const SCREEN_HEIGHT = 192 * SCALE;
+const WIDTH = 256;
+const SCREEN_HEIGHT = 192;
 
 /**
- * What the screens show with no cartridge in: both screens stacked, top
- * first, matching the layout of the emulator's frames.
+ * What the screens show before a game draws its first frame: both screens
+ * stacked, top first, matching the layout of the emulator's frames. Just the
+ * unlit panel, with a faint glow in the middle.
  */
-export async function createIdleCard() {
+export function createIdleCard() {
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = SCREEN_HEIGHT * 2;
@@ -19,10 +18,8 @@ export async function createIdleCard() {
   texture.generateMipmaps = false;
   texture.flipY = false;
 
-  await document.fonts.load(`500 ${12 * SCALE}px "Geist Mono"`);
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
-
-  const screen = (top: number) => {
+  for (const top of [0, SCREEN_HEIGHT]) {
     const gradient = ctx.createRadialGradient(
       WIDTH / 2,
       top + SCREEN_HEIGHT / 2,
@@ -35,24 +32,7 @@ export async function createIdleCard() {
     gradient.addColorStop(1, "#060204");
     ctx.fillStyle = gradient;
     ctx.fillRect(0, top, WIDTH, SCREEN_HEIGHT);
-  };
-
-  const text = (value: string, y: number, size: number, color: string, spacing: number) => {
-    ctx.font = `500 ${size * SCALE}px "Geist Mono", ui-monospace, monospace`;
-    ctx.letterSpacing = `${spacing * size * SCALE}px`;
-    ctx.fillStyle = color;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    // letter spacing trails the last glyph; shift back by half of it to centre
-    ctx.fillText(value, WIDTH / 2 + (spacing * size * SCALE) / 2, y);
-  };
-
-  screen(0);
-  text("no cartridge", SCREEN_HEIGHT * 0.46, 15, "#ffb3c8", 0.3);
-  text("drop a .nds file anywhere", SCREEN_HEIGHT * 0.6, 8, "#ffb3c880", 0.2);
-
-  screen(SCREEN_HEIGHT);
-  text("tap to load a rom", SCREEN_HEIGHT * 1.5, 11, "#ffb3c8", 0.3);
+  }
 
   texture.needsUpdate = true;
   return texture;

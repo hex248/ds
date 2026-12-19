@@ -14,7 +14,9 @@ import {
   WebGLRenderTarget,
 } from "three";
 import { SCREEN_HEIGHT, SCREEN_WIDTH, type TouchInput } from "../emu/protocol";
+import { Cart, type CartSpec } from "./carts";
 import { Device, SCREEN_LAYER } from "./device";
+import { Director } from "./director";
 import { createIdleCard } from "./idle-card";
 import { MAX_DPR, RENDER_SCALE } from "./look";
 import { screenSharp } from "./materials";
@@ -37,8 +39,8 @@ const POWER_RATE = 3;
 export interface StageEvents {
   /** Mouse or finger on the lower screen, in DS pixels, or null when lifted. */
   touch(touch: TouchInput): void;
-  /** Lower screen tapped with no cartridge in. */
-  idleTap(): void;
+  /** A cartridge on the shelf was clicked or tapped. */
+  pick(cart: Cart): void;
   /** Called every animation frame before drawing; dt in seconds. */
   frame(dt: number): void;
   /** The tracking band has started to pass the middle of the frame. */
@@ -51,6 +53,7 @@ const offscreenTarget = (type?: typeof HalfFloatType) =>
 export class Stage {
   readonly renderer: WebGLRenderer;
   readonly device: Device;
+  readonly director: Director;
   private scene = new Scene();
   private camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
   private post = createPost();
@@ -70,14 +73,17 @@ export class Stage {
   private constructor(
     canvas: HTMLCanvasElement,
     device: Device,
+    carts: Cart[],
     frameTexture: DataTexture,
     private events: StageEvents,
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     this.renderer.setClearColor(0x000000, 1);
     this.device = device;
+    this.director = new Director(device, carts);
     this.frameTexture = frameTexture;
     this.scene.add(device.root);
+    for (const cart of carts) this.scene.add(cart.root);
 
     this.tape.texture.minFilter = NearestFilter;
     this.tape.texture.magFilter = NearestFilter;
@@ -95,7 +101,7 @@ export class Stage {
     this.renderer.setAnimationLoop(() => this.render());
   }
 
-  static async create(canvas: HTMLCanvasElement, events: StageEvents) {
+  static async create(canvas: HTMLCanvasElement, events: StageEvents, carts: CartSpec[], ghost: CartSpec) {
     const frameTexture = new DataTexture(
       new Uint8Array(SCREEN_WIDTH * SCREEN_HEIGHT * 2 * 4),
       SCREEN_WIDTH,
@@ -106,9 +112,13 @@ export class Stage {
     frameTexture.minFilter = LinearFilter;
     frameTexture.magFilter = LinearFilter;
     frameTexture.generateMipmaps = false;
-    const idle = await createIdleCard();
-    const device = await Device.load(`${import.meta.env.BASE_URL}models/ds.glb`, frameTexture, idle);
-    return new Stage(canvas, device, frameTexture, events);
+    const idle = createIdleCard();
+    const base = import.meta.env.BASE_URL;
+    const [device, loaded] = await Promise.all([
+      Device.load(`${base}models/ds.glb`, frameTexture, idle),
+      Cart.loadAll(`${base}models/cart.glb`, carts, ghost),
+    ]);
+    return new Stage(canvas, device, loaded, frameTexture, events);
   }
 
   setFrame(pixels: Uint8Array) {
@@ -156,14 +166,27 @@ export class Stage {
     sharedUniforms.uFogFar.value = distance + 3;
   }
 
-  /** Lower screen position under the pointer in DS pixels, clamped to the screen when `clamp` is set. */
-  private screenPoint(event: PointerEvent, clamp: boolean): TouchInput {
+  private aim(event: PointerEvent) {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new Vector2(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
       -((event.clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(ndc, this.camera);
+  }
+
+  /** The shelf cartridge under the pointer, if the shelf is up. */
+  private cartAt(event: PointerEvent): Cart | null {
+    const targets = this.director.targets;
+    if (targets.length === 0) return null;
+    this.aim(event);
+    const hit = this.raycaster.intersectObjects(targets, false)[0];
+    return hit ? this.director.cartFor(hit.object) : null;
+  }
+
+  /** Lower screen position under the pointer in DS pixels, clamped to the screen when `clamp` is set. */
+  private screenPoint(event: PointerEvent, clamp: boolean): TouchInput {
+    this.aim(event);
     const screen = this.device.screens.bottom;
     const hit = this.raycaster.intersectObject(screen, false)[0];
     // glTF uvs run top down, matching DS pixel rows
@@ -191,12 +214,14 @@ export class Stage {
 
   private bindPointer(canvas: HTMLCanvasElement) {
     canvas.addEventListener("pointerdown", (event) => {
-      const point = this.screenPoint(event, false);
-      if (!point) return;
-      if (!this.device.playing) {
-        this.events.idleTap();
+      const cart = this.cartAt(event);
+      if (cart) {
+        this.events.pick(cart);
         return;
       }
+      if (!this.device.playing) return;
+      const point = this.screenPoint(event, false);
+      if (!point) return;
       this.touching = true;
       canvas.setPointerCapture(event.pointerId);
       this.events.touch(point);
@@ -208,7 +233,13 @@ export class Stage {
         this.events.touch(this.screenPoint(event, true));
         return;
       }
-      canvas.style.cursor = this.screenPoint(event, false) ? (this.device.playing ? "crosshair" : "pointer") : "";
+      if (this.director.phase === "shelf") {
+        const cart = this.cartAt(event);
+        this.director.hovered = cart;
+        canvas.style.cursor = cart ? "pointer" : "";
+        return;
+      }
+      canvas.style.cursor = this.device.playing && this.screenPoint(event, false) ? "crosshair" : "";
     });
     const release = () => {
       if (!this.touching) return;

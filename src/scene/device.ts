@@ -11,8 +11,6 @@ export const SCREEN_LAYER = 1;
 const PRESS_DEPTH = 0.012;
 /** D-pad tilt towards the pressed direction, in radians. */
 const DPAD_TILT = 0.12;
-/** Rate the device eases between poses, per second. */
-const POSE_RATE = 2.2;
 /** Rate buttons move, per second. */
 const BUTTON_RATE = 30;
 /** Self-lit share of the shell's colour. */
@@ -20,17 +18,16 @@ const BODY_EMISSION = 0.06;
 /** Height of the hinge above the base's underside, in model units (see scripts/model/ds.js). */
 const HINGE_HEIGHT = 0.115;
 
-interface Pose {
+export interface Pose {
   /** Tilt of the whole device towards the camera, in radians. */
   tilt: number;
-  /** Lid lifted from lying flat open, in radians. */
+  /** Turn about the vertical axis, in radians; 0 faces the camera. */
+  spin: number;
+  /** Lid lifted from lying flat open, in radians; pi is closed. */
   lid: number;
+  /** Height of the hinge in the frame. */
+  y: number;
 }
-
-/** Playing: both screens about 15 degrees off facing the camera. */
-const PLAY_POSE: Pose = { tilt: (75 * Math.PI) / 180, lid: (30 * Math.PI) / 180 };
-/** No cartridge: half closed, turning slowly. */
-const IDLE_POSE: Pose = { tilt: (52 * Math.PI) / 180, lid: (66 * Math.PI) / 180 };
 
 const BUTTON_OBJECTS: Partial<Record<DsButton, string>> = {
   a: "Btn_A",
@@ -59,14 +56,17 @@ export class Device {
   readonly screens: { top: Mesh; bottom: Mesh };
   readonly screenMaterials: ShaderMaterial[];
 
+  /** The model as loaded; cartridges are placed in its space. */
+  readonly model: Object3D;
+  /** Set by the director every frame. */
+  pose: Pose = { tilt: 0, spin: 0, lid: Math.PI, y: 0 };
+
   private lid: Object3D;
   private dpad: Object3D;
   private led: ShaderMaterial;
   private buttons: Button[] = [];
-  private pose: Pose = { ...IDLE_POSE };
-  private spin = 0;
-  private time = 0;
   private ledFlicker = 0;
+  private time = 0;
 
   playing = false;
   /** -1..1 pointer position, for a little parallax. */
@@ -76,6 +76,7 @@ export class Device {
     // the device turns about its hinge
     model.position.y = -HINGE_HEIGHT;
     this.root.add(model);
+    this.model = model;
 
     const surfaces: Record<string, Material> = {
       Body: createSurfaceMaterial(PALETTE.body, BODY_EMISSION),
@@ -144,19 +145,18 @@ export class Device {
     else value.w = 0;
   }
 
+  /** Places the device from its pose, with a little parallax from the pointer. */
+  applyPose() {
+    const parallax = this.playing ? 0.02 : 0.06;
+    const { tilt, spin, lid, y } = this.pose;
+    this.root.rotation.set(tilt + this.pointer.y * parallax, spin + this.pointer.x * parallax, 0, "YXZ");
+    this.root.position.y = y;
+    this.lid.rotation.x = lid;
+  }
+
   update(dt: number, keys: number) {
     this.time += dt;
-    const target = this.playing ? PLAY_POSE : IDLE_POSE;
-    this.pose.tilt = damp(this.pose.tilt, target.tilt, POSE_RATE, dt);
-    this.pose.lid = damp(this.pose.lid, target.lid, POSE_RATE, dt);
-
-    // idle: turn slowly; playing: settle square to the camera
-    const sway = this.playing ? 0 : Math.sin(this.time * 0.25) * 0.55;
-    this.spin = damp(this.spin, sway, POSE_RATE, dt);
-    const parallax = this.playing ? 0.02 : 0.08;
-    this.root.rotation.set(this.pose.tilt + this.pointer.y * parallax, this.spin + this.pointer.x * parallax, 0, "YXZ");
-    this.root.position.y = this.playing ? 0 : Math.sin(this.time * 0.6) * 0.03;
-    this.lid.rotation.x = this.pose.lid;
+    this.applyPose();
 
     for (const button of this.buttons) {
       const pressed = (keys & button.mask) !== 0;

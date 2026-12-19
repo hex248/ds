@@ -77,6 +77,12 @@ export class Emulator {
     this.audio.clear();
   }
 
+  /** Stores any unsaved battery save, then stops the game. */
+  async eject() {
+    await this.request((id) => ({ type: "flush", id }));
+    this.stop();
+  }
+
   stop() {
     this.worker?.terminate();
     this.worker = null;
@@ -146,6 +152,7 @@ export class Emulator {
         break;
       case "state-saved":
       case "state-loaded":
+      case "flushed":
         this.pending.get(message.id)?.(message);
         this.pending.delete(message.id);
         break;

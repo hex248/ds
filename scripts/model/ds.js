@@ -7,6 +7,7 @@
 // the site finds parts by object name and styles them by material name.
 
 import { renderFavicon } from "./favicon.js";
+import { circle, createBuilder, roundedRect } from "./shapes.js";
 
 const BODY_WIDTH = 1.4;
 const BASE_DEPTH = 0.76;
@@ -22,6 +23,11 @@ const SCREEN_H = 0.45;
 /** black glass around each screen, as on the real thing: a thin margin, not a frame */
 const GLASS_MARGIN = 0.022;
 const GLASS_CORNER = 0.018;
+/** the game card slot: a 33 x 3.8 mm card at this model's scale (1.4 units = 133 mm), with a little play */
+const SLOT_WIDTH = 0.37;
+const SLOT_HEIGHT = 0.046;
+/** height of the slot's centre above the base's underside, clear of the hinge above it */
+const SLOT_CENTRE_Z = 0.047;
 
 await ba.session.reset({});
 
@@ -39,31 +45,6 @@ material("Button", [1.0, 0.75, 0.82]);
 material("Screen", [0.05, 0.05, 0.06]);
 material("Led", [1.0, 0.85, 0.9]);
 
-// rounded rectangle outline, counter-clockwise
-function roundedRect(w, h, r, segments = 8) {
-  const points = [];
-  const corners = [
-    [w / 2 - r, h / 2 - r, 0],
-    [-w / 2 + r, h / 2 - r, Math.PI / 2],
-    [-w / 2 + r, -h / 2 + r, Math.PI],
-    [w / 2 - r, -h / 2 + r, (3 * Math.PI) / 2],
-  ];
-  for (const [cx, cy, start] of corners) {
-    for (let i = 0; i <= segments; i++) {
-      const a = start + (i / segments) * (Math.PI / 2);
-      points.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-    }
-  }
-  return points;
-}
-
-function circle(r, segments = 24) {
-  return Array.from({ length: segments }, (_, i) => {
-    const a = (i / segments) * Math.PI * 2;
-    return [Math.cos(a) * r, Math.sin(a) * r];
-  });
-}
-
 // plus-shaped outline for the d-pad
 function cross(length, width) {
   const l = length / 2;
@@ -74,50 +55,7 @@ function cross(length, width) {
   ];
 }
 
-function link(ob, parent, location) {
-  C.scene.collection.objects.link(ob);
-  if (parent) ob.parent = parent;
-  ob.location = location;
-  return ob;
-}
-
-// extrudes an outline between z0 and z1, with rounded top and bottom edges
-async function prism(name, outline, z0, z1, mat, { parent = null, at = [0, 0, 0], bevel = 0 } = {}) {
-  const n = outline.length;
-  const positions = new Float32Array(n * 2 * 3);
-  outline.forEach(([x, y], i) => {
-    positions.set([x, y, z0], i * 3);
-    positions.set([x, y, z1], (n + i) * 3);
-  });
-  const faces = [];
-  const sizes = [];
-  // bottom (reversed so it faces down), top, then sides
-  faces.push(...outline.map((_, i) => n - 1 - i));
-  sizes.push(n);
-  faces.push(...outline.map((_, i) => n + i));
-  sizes.push(n);
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    faces.push(i, j, n + j, n + i);
-    sizes.push(4);
-  }
-  const ob = link(D.objects.new(name, D.meshes.new(name)), parent, at);
-  await bulk.mesh_upload({
-    object: ob.name,
-    positions,
-    face_vertices: new Int32Array(faces),
-    face_sizes: new Int32Array(sizes),
-  });
-  ob.data.materials.append(materials[mat]);
-  if (bevel > 0) {
-    const mod = ob.modifiers.new("Bevel", "BEVEL");
-    mod.width = bevel;
-    mod.segments = 3;
-    mod.limit_method = "ANGLE";
-    mod.angle_limit = (40 * Math.PI) / 180;
-  }
-  return ob;
-}
+const { link, prism, quad } = createBuilder({ D, C, bulk, materials });
 
 async function cylinderX(name, radius, length, mat, { parent = null, at = [0, 0, 0] } = {}) {
   const ob = await prism(name, circle(radius, 24), -length / 2, length / 2, mat, { parent, at, bevel: 0.008 });
@@ -130,19 +68,8 @@ function glass() {
   return roundedRect(SCREEN_W + GLASS_MARGIN * 2, SCREEN_H + GLASS_MARGIN * 2, GLASS_CORNER);
 }
 
-async function screen(name, parent, at) {
-  const ob = link(D.objects.new(name, D.meshes.new(name)), parent, at);
-  const w = SCREEN_W / 2;
-  const h = SCREEN_H / 2;
-  await bulk.mesh_upload({
-    object: ob.name,
-    positions: new Float32Array([-w, -h, 0, w, -h, 0, w, h, 0, -w, h, 0]),
-    face_vertices: new Int32Array([0, 1, 2, 3]),
-    face_sizes: new Int32Array([4]),
-    uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
-  });
-  ob.data.materials.append(materials.Screen);
-  return ob;
+function screen(name, parent, at) {
+  return quad(name, SCREEN_W, SCREEN_H, "Screen", { parent, at });
 }
 
 // --- base -------------------------------------------------------------------
@@ -189,6 +116,15 @@ for (const [name, side] of [["Btn_L", -1], ["Btn_R", 1]]) {
     bevel: 0.015,
   });
 }
+
+// game card slot in the back edge, under the hinge. it's a dark recess painted
+// just proud of the back face: a card sliding in disappears into the base.
+const slot = await prism("Slot", roundedRect(SLOT_WIDTH, SLOT_HEIGHT, 0.006, 3), -0.002, 0.0015, "Bezel", {
+  parent: base,
+  at: [0, -baseCentreY, SLOT_CENTRE_Z],
+});
+// the outline is drawn flat; stand it up against the back face
+slot.data.transform(Matrix.Rotation(Math.PI / 2, 4, "X"));
 
 // --- lid --------------------------------------------------------------------
 

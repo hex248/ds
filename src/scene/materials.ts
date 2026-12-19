@@ -152,6 +152,18 @@ export function createGlassMaterial(color: Color, shellColor: Color, shellEmissi
   });
 }
 
+// sharp bilinear: nearest-neighbour texels with a one-pixel blend at their
+// edges, so magnified pixels stay square without shimmering at an angle.
+const sharpUvGlsl = /* glsl */ `
+vec2 sharpUv(vec2 uv, vec2 size) {
+  vec2 texel = uv * size;
+  vec2 width = max(fwidth(texel), vec2(1e-4));
+  vec2 f = fract(texel) - 0.5;
+  texel = floor(texel) + 0.5 + clamp(f / width, -0.5, 0.5);
+  return texel / size;
+}
+`;
+
 const screenFragment = /* glsl */ `
 ${sharedUniformsGlsl}
 uniform sampler2D uFrame;
@@ -174,15 +186,7 @@ varying vec3 vViewPosition;
 ${shadeGlsl}
 ${glassGlsl}
 
-// sharp bilinear: nearest-neighbour texels with a one-pixel blend at their
-// edges, so magnified pixels stay square without shimmering at an angle.
-vec2 sharpUv(vec2 uv, vec2 size) {
-  vec2 texel = uv * size;
-  vec2 width = max(fwidth(texel), vec2(1e-4));
-  vec2 f = fract(texel) - 0.5;
-  texel = floor(texel) + 0.5 + clamp(f / width, -0.5, 0.5);
-  return texel / size;
-}
+${sharpUvGlsl}
 
 // thin dark lines between LCD pixels, faded in only once a DS pixel covers
 // several display pixels, so they never alias
@@ -243,5 +247,49 @@ export function createScreenMaterial(frame: Texture, idle: Texture, half: 0 | 1)
       uSharp: screenSharp,
       uCursor: { value: new Vector4() },
     },
+  });
+}
+
+const labelFragment = /* glsl */ `
+${sharedUniformsGlsl}
+uniform sampler2D uLabel;
+uniform vec2 uLabelSize;
+/** 0..1, lift and light while the cartridge is under the pointer. */
+uniform float uGlow;
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewPosition;
+${shadeGlsl}
+${glassGlsl}
+${sharpUvGlsl}
+
+void main() {
+  vec4 label = texture2D(uLabel, sharpUv(vUv, uLabelSize));
+  vec3 color = shade(label.rgb, label.rgb * (0.08 + uGlow * 0.25), vNormal, vViewPosition);
+  // printed paper with a faint gloss
+  color += glassReflection(vNormal, vViewPosition) * 0.5;
+  color = finish(color, vViewPosition);
+  // premultiplied, so the legible pass composites a see-through label cleanly
+  gl_FragColor = vec4(color * label.a, label.a);
+}
+`;
+
+/**
+ * A cartridge's printed label, drawn in both passes: lit like the shell, with
+ * its pixel art kept square. `texture` should be nearest filtered, with flipY off.
+ */
+export function createLabelMaterial(texture: Texture) {
+  const image = texture.image as { width: number; height: number };
+  return new ShaderMaterial({
+    vertexShader: glassVertex,
+    fragmentShader: labelFragment,
+    uniforms: {
+      ...sharedUniforms,
+      uLabel: { value: texture },
+      uLabelSize: { value: [image.width, image.height] },
+      uGlow: { value: 0 },
+    },
+    transparent: true,
+    premultipliedAlpha: true,
   });
 }

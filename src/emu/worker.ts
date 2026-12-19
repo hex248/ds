@@ -78,6 +78,13 @@ function readAudio(): ArrayBuffer | null {
   return samples.buffer;
 }
 
+function postSave() {
+  const c = core as Core;
+  saveDirty = false;
+  const data = copyOut(c._ds_save_pointer(), c._ds_save_size());
+  post({ type: "save", data }, [data]);
+}
+
 function checkSave() {
   const c = core as Core;
   if (c._ds_save_changed()) {
@@ -86,9 +93,12 @@ function checkSave() {
     return;
   }
   if (!saveDirty || ++quietChecks < SAVE_QUIET_CHECKS) return;
-  saveDirty = false;
-  const data = copyOut(c._ds_save_pointer(), c._ds_save_size());
-  post({ type: "save", data }, [data]);
+  postSave();
+}
+
+function flush(id: number) {
+  if (running && ((core as Core)._ds_save_changed() || saveDirty)) postSave();
+  post({ type: "flushed", id });
 }
 
 function runFrame() {
@@ -168,6 +178,9 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
       break;
     case "state-load":
       loadState(message.id, message.data);
+      break;
+    case "flush":
+      flush(message.id);
       break;
   }
 };

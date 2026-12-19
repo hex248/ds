@@ -1,6 +1,6 @@
 # ds
 
-A Nintendo DS emulator for the browser, presented on a 3D handheld in the VHS style of the other ob248 sites. Load a `.nds` file and play it with a keyboard, a controller, or the mouse on the lower screen.
+A Nintendo DS emulator for the browser, presented on a 3D handheld in the VHS style of the other ob248 sites. Pick a cartridge from the shelf (the built-in Sweet Slasher, or your own `.nds` file) and play it with a keyboard, a controller, or the mouse on the lower screen.
 
 - **Emulation:** DeSmuME (the [44670/desmume-wasm](https://github.com/44670/desmume-wasm) port), compiled to WebAssembly and run in a worker. No BIOS or firmware files needed.
 - **Saves:** in-game saves are written to IndexedDB automatically, keyed by a hash of the ROM. Four save-state slots per game.
@@ -13,7 +13,7 @@ bun install
 bun run dev
 ```
 
-The compiled core (`core/dist`) and the model (`public/models/ds.glb`) are kept in the repo, so neither toolchain is needed to work on the site.
+The compiled core (`core/dist`), the models (`public/models`) and the built-in games (`public/carts`) are kept in the repo, so none of the toolchains are needed to work on the site.
 
 ## Rebuilding the core
 
@@ -32,11 +32,21 @@ DEBUG=1 bun run build:core  # symbols and runtime assertions, for stack traces
 Needs Baku (`ba`, headless Blender).
 
 ```sh
-bun run build:model                        # public/models/ds.glb and public/favicon.png
-./scripts/model/build.sh --preview         # also scripts/model/preview.png
+bun run build:model                        # public/models/{ds,cart}.glb and public/favicon.png
+./scripts/model/build.sh --preview         # also scripts/model/preview.png and cart-preview.png
 ```
 
-The site finds parts of the model by object name (`Lid`, `ScreenTop`, `Btn_A`, ...) and styles them by material name, so keep both when editing `scripts/model/ds.js`.
+The site finds parts of the model by object name (`Lid`, `ScreenTop`, `Btn_A`, ...) and styles them by material name, so keep both when editing `scripts/model/ds.js` or `scripts/model/cart.js`. Each cartridge's art goes on the `CartLabel` quad.
+
+## Rebuilding the games
+
+Needs Docker (for the [BlocksDS](https://blocksds.skylyrac.net/) image `skylyrac/blocksds:slim-latest`) and bun.
+
+```sh
+./games/sweet-slasher/build.sh   # public/carts/sweet-slasher.{nds,png}
+```
+
+The scripts in `games/sweet-slasher/tools` generate the art, label and sounds into `gen/`, which is then compiled with the C sources in `source/`.
 
 ## Rebuilding the audio
 
