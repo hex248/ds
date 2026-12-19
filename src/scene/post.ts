@@ -8,6 +8,7 @@ import {
   Vector2,
 } from "three";
 import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
+import { TRACKING_SPEED, TRACKING_WIDTH } from "./tracking";
 
 /**
  * The post pass, split where the legible layer goes in:
@@ -50,7 +51,7 @@ float lineOffset(float y, float t, out float band) {
   float row = floor(y * uLowResolution.y);
   float offset = wobble(y, t);
   offset += (hash(vec2(row, floor(t * 24.0))) - 0.5) * 0.0025;
-  band = smoothstep(0.05, 0.0, abs(y - fract(t * 0.06)));
+  band = smoothstep(${TRACKING_WIDTH.toFixed(4)}, 0.0, abs(y - fract(t * ${TRACKING_SPEED.toFixed(4)})));
   offset += band * (hash(vec2(row, fract(t))) - 0.5) * 0.012;
   return offset;
 }

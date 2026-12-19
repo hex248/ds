@@ -1,4 +1,5 @@
 import "./styles.css";
+import { Ambience } from "./audio/ambience";
 import { BootError, Emulator } from "./emu/emulator";
 import { SCREEN_HEIGHT, SCREEN_WIDTH } from "./emu/protocol";
 import type { Action } from "./input/bindings";
@@ -28,12 +29,15 @@ const emulator = new Emulator({
   },
 });
 
+const ambience = new Ambience(emulator.audio.context, emulator.audio.master);
+
 const ui = new Ui({
   command: runCommand,
   file: (file) => void insert(file),
   panelChange(open) {
     input.menuOpen = open;
     emulator.setPaused(open || document.hidden);
+    updateDuck();
   },
   slotSave: (slot) => void saveState(slot),
   slotLoad: (slot) => void loadState(slot),
@@ -50,6 +54,9 @@ const stage = await Stage.create(canvas, {
   },
   idleTap() {
     if (!booting) ui.pickFile();
+  },
+  trackingPass() {
+    ambience.trackingPass();
   },
   frame(dt) {
     const state = input.poll(dt);
@@ -73,10 +80,24 @@ ui.setGameTitle(null);
 
 document.addEventListener("visibilitychange", () => {
   emulator.setPaused(document.hidden || ui.openPanel() !== null);
+  emulator.audio.setSuspended(document.hidden);
+  updateDuck();
 });
 
 await ui.gate();
 await emulator.audio.resume();
+void ambience.start();
+
+/** The bed sits under the game while it runs, and comes back up when it stops or pauses. */
+function updateDuck() {
+  ambience.duck(emulator.game !== null && !emulator.paused);
+}
+
+/** A full-frame flash and a thump, for things the player does. */
+function impact() {
+  stage.flash();
+  ambience.thump();
+}
 
 async function insert(file: File) {
   if (booting) return;
@@ -91,7 +112,7 @@ async function insert(file: File) {
     sentKeys = -1;
     stage.playing = true;
     ui.playing = true;
-    stage.flash();
+    impact();
     ui.setGameTitle(game.title);
     ui.message(game.title);
   } catch (error) {
@@ -102,6 +123,7 @@ async function insert(file: File) {
     if (!(error instanceof BootError)) console.error(error);
   } finally {
     booting = false;
+    updateDuck();
   }
 }
 
@@ -120,7 +142,7 @@ function runCommand(command: Command) {
       if (!emulator.game) break;
       emulator.reset();
       ui.closePanels();
-      stage.flash();
+      impact();
       break;
     case "tape":
       tape = !tape;
@@ -186,7 +208,7 @@ async function saveState(slot: number) {
     return;
   }
   await storage.putState(game.id, slot, { data, thumbnail: thumbnail(), created: Date.now() });
-  stage.flash();
+  impact();
   ui.message(`saved to slot ${slot}`);
   if (ui.openPanel() === "states") ui.renderSlots(await readStates(), true);
 }
@@ -204,6 +226,6 @@ async function loadState(slot: number) {
     return;
   }
   ui.closePanels();
-  stage.flash();
+  impact();
   ui.message(`loaded slot ${slot}`);
 }

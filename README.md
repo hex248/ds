@@ -38,6 +38,16 @@ bun run build:model                        # public/models/ds.glb
 
 The site finds parts of the model by object name (`Lid`, `ScreenTop`, `Btn_A`, ...) and styles them by material name, so keep both when editing `scripts/model/ds.js`.
 
+## Rebuilding the audio
+
+Needs ffmpeg with libmp3lame.
+
+```sh
+bun run build:audio   # public/audio/{hum,crackle,thump}.mp3
+```
+
+The scripts in `scripts/audio` synthesise every sound, seeded so rebuilds are identical. The crackle lasts exactly as long as the tape's tracking band takes to pass a line, using the band's speed and width from `src/scene/tracking.ts`, which the post shader also reads.
+
 ## Controls
 
 Listed in the site's controls panel, which is generated from `src/input/bindings.ts`.

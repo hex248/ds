@@ -1,0 +1,113 @@
+import { TRACKING_PASS_SECONDS, TRACKING_WIDTH, trackingStrength } from "../scene/tracking";
+
+/**
+ * The tape deck around the game: a looping hum, a crackle as the tracking
+ * band passes, and a thump for flashes. The clips are synthesised by
+ * scripts/audio (bun run build:audio).
+ *
+ * The hum and crackle form the bed, which ducks under the game's own sound
+ * while it plays.
+ */
+
+const audioUrl = (name: string) => `${import.meta.env.BASE_URL}audio/${name}.mp3`;
+
+/** The hum clip repeats exactly over 1 s to 5 s; the padding absorbs MP3 encoder delay. */
+const HUM = { url: audioUrl("hum"), loopStart: 1, loopEnd: 5, volume: 0.22 };
+const CRACKLE = { url: audioUrl("crackle"), volume: 0.35 };
+const THUMP = { url: audioUrl("thump"), volume: 0.5 };
+/** Seconds the hum takes to fade in after the enter gate. */
+const HUM_FADE_IN = 3;
+/** Share of the bed's level left while a game plays. */
+const DUCKED_LEVEL = 0.3;
+/** Time constant of ducking and unducking, in seconds. */
+const DUCK_TIME = 0.4;
+/** How far the hum sags in pitch as the tracking band passes, in cents. */
+const TRACKING_DIP_CENTS = -35;
+/** Points in the pitch sag's curve. */
+const DIP_STEPS = 32;
+
+export class Ambience {
+  private bed: GainNode;
+  private hum: AudioBufferSourceNode | null = null;
+  private buffers = new Map<string, Promise<AudioBuffer>>();
+  private started = false;
+
+  constructor(
+    private context: AudioContext,
+    private output: AudioNode,
+  ) {
+    this.bed = context.createGain();
+    this.bed.connect(output);
+    for (const { url } of [HUM, CRACKLE, THUMP]) void this.load(url);
+  }
+
+  /** Starts the hum, fading in. Call after a user gesture has resumed the context. */
+  async start() {
+    if (this.started) return;
+    this.started = true;
+    const source = this.context.createBufferSource();
+    source.buffer = await this.load(HUM.url);
+    source.loop = true;
+    source.loopStart = HUM.loopStart;
+    source.loopEnd = HUM.loopEnd;
+
+    const gain = this.context.createGain();
+    const now = this.context.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(HUM.volume, now + HUM_FADE_IN);
+    source.connect(gain).connect(this.bed);
+    source.start(0, HUM.loopStart);
+    this.hum = source;
+  }
+
+  /** Sinks the bed under the game while it plays, and brings it back when it stops or pauses. */
+  duck(ducked: boolean) {
+    const gain = this.bed.gain;
+    const now = this.context.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.setTargetAtTime(ducked ? DUCKED_LEVEL : 1, now, DUCK_TIME);
+  }
+
+  /** The tracking band has reached the middle of the frame: crackle, and let the hum sag with it. */
+  trackingPass() {
+    if (!this.started) return;
+    void this.play(CRACKLE.url, CRACKLE.volume, this.bed);
+    if (!this.hum) return;
+
+    // follows the band's own strength as it climbs past: none, deepest midway, none
+    const curve = Float32Array.from({ length: DIP_STEPS }, (_, i) => {
+      const distance = (i / (DIP_STEPS - 1) - 0.5) * 2 * TRACKING_WIDTH;
+      return TRACKING_DIP_CENTS * trackingStrength(distance);
+    });
+    const detune = this.hum.detune;
+    const now = this.context.currentTime;
+    detune.cancelScheduledValues(now);
+    detune.setValueCurveAtTime(curve, now, TRACKING_PASS_SECONDS);
+  }
+
+  /** A soft thump to go with a full-frame flash. Not ducked, as it marks something the player did. */
+  thump() {
+    void this.play(THUMP.url, THUMP.volume, this.output);
+  }
+
+  private async play(url: string, volume: number, destination: AudioNode) {
+    const source = this.context.createBufferSource();
+    source.buffer = await this.load(url);
+    const gain = this.context.createGain();
+    gain.gain.value = volume;
+    source.connect(gain).connect(destination);
+    source.start();
+  }
+
+  private load(url: string) {
+    let buffer = this.buffers.get(url);
+    if (!buffer) {
+      buffer = fetch(url)
+        .then((response) => response.arrayBuffer())
+        .then((data) => this.context.decodeAudioData(data));
+      this.buffers.set(url, buffer);
+    }
+    return buffer;
+  }
+}

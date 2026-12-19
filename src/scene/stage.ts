@@ -20,6 +20,7 @@ import { MAX_DPR, RENDER_SCALE } from "./look";
 import { screenSharp } from "./materials";
 import { createPost } from "./post";
 import { sharedUniforms } from "./shared-uniforms";
+import { TRACKING_WIDTH, trackingPosition } from "./tracking";
 
 const FOV = 30;
 /** Model units kept in view around the open device (it is 1.4 wide, about 1.6 tall). */
@@ -40,6 +41,8 @@ export interface StageEvents {
   idleTap(): void;
   /** Called every animation frame before drawing; dt in seconds. */
   frame(dt: number): void;
+  /** The tracking band has started to pass the middle of the frame. */
+  trackingPass(): void;
 }
 
 const offscreenTarget = (type?: typeof HalfFloatType) =>
@@ -62,6 +65,7 @@ export class Stage {
   private gameMix = 0;
   private last = performance.now();
   private touching = false;
+  private trackingAt = 0;
 
   private constructor(
     canvas: HTMLCanvasElement,
@@ -217,13 +221,21 @@ export class Stage {
 
   private render() {
     const now = performance.now();
-    const dt = Math.min((now - this.last) / 1000, 0.1);
+    const elapsed = (now - this.last) / 1000;
+    const dt = Math.min(elapsed, 0.1);
     this.last = now;
     const time = now / 1000;
     sharedUniforms.uTime.value = time;
     sharedUniforms.uFlash.value = FLASH_PEAK * Math.exp(-(time - this.flashAt) / FLASH_DECAY);
 
     this.events.frame(dt);
+
+    // the band climbs from 0 at the bottom; its leading edge reaching the
+    // middle starts a pass. a hidden tab skips the cue rather than stacking it.
+    const tracking = trackingPosition(time);
+    const edge = 0.5 - TRACKING_WIDTH;
+    if (this.trackingAt < edge && tracking >= edge && elapsed < 0.1) this.events.trackingPass();
+    this.trackingAt = tracking;
 
     const playing = this.device.playing;
     this.power += ((playing ? 1 : IDLE_POWER) - this.power) * (1 - Math.exp(-POWER_RATE * dt));
