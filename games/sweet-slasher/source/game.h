@@ -311,6 +311,10 @@ typedef struct {
   uint8_t swirlTime;
   uint16_t swirlSerial;
 
+  /** the frame the nightmare began on (its clock starts there), and frames left before it begins once the king's fallen */
+  uint32_t nightmareFrom;
+  uint8_t nightmareDue;
+
   /** the bone scythe: frames to its next swing, frames left in this one, and who it's already cut */
   uint16_t scytheCooldown;
   uint8_t scytheTime;

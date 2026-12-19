@@ -88,10 +88,6 @@ uint32_t seconds(void) {
   return game.frames / 60;
 }
 
-static int minutes(void) {
-  return (int)seconds() / 60;
-}
-
 // --- enemy stats ------------------------------------------------------------------
 
 typedef struct {
@@ -124,15 +120,14 @@ static const EnemyStats stats[ENEMY_KINDS] = {
   [ENEMY_SPRINKLE] = { 6, 3, 0, 8, 5, 1 },
   [ENEMY_CAKE] = { 320, 160, 70, 20, 14, 10 },
   [ENEMY_KING] = { 600, 200, 105, 25, 14, 10 },
-  // the nightmare's: low bases, as hit points have already grown a long way by five minutes.
-  // husks go down in a few hits, the tough ones in about six
-  [ENEMY_HUSK] = { 4, 3, 160, 10, 5, 2 },
-  [ENEMY_CRAWLER] = { 8, 6, 80, 12, 6, 3 },
-  [ENEMY_LURCHER] = { 8, 6, 100, 16, 5, 4 },
-  [ENEMY_WEEPER] = { 5, 4, 60, 8, 5, 4 },
-  [ENEMY_BROOD] = { 8, 6, 62, 10, 6, 3 },
-  [ENEMY_MITE] = { 2, 1, 225, 6, 4, 1 },
-  [ENEMY_STALKER] = { 6, 5, 105, 18, 5, 5 },
+  // the nightmare's: they grow on its own clock, from its start, and tougher than the candy
+  [ENEMY_HUSK] = { 8, 10, 160, 10, 5, 2 },
+  [ENEMY_CRAWLER] = { 18, 16, 80, 12, 6, 3 },
+  [ENEMY_LURCHER] = { 20, 16, 100, 16, 5, 4 },
+  [ENEMY_WEEPER] = { 10, 10, 60, 8, 5, 4 },
+  [ENEMY_BROOD] = { 20, 16, 62, 10, 6, 3 },
+  [ENEMY_MITE] = { 4, 3, 225, 6, 4, 1 },
+  [ENEMY_STALKER] = { 16, 14, 105, 18, 5, 5 },
   [ENEMY_BUTCHER] = { 420, 210, 95, 28, 14, 10 },
   [ENEMY_SWEETTOOTH] = { 800, 260, 78, 35, 22, 10 },
 };
@@ -235,21 +230,23 @@ static bool onRails(const Enemy *e) {
 #define STAMPEDE_WARNING 70
 #define STAMPEDE_SPEED 430
 #define STAMPEDE_LIFE 255
-/** the nightmare begins after this many seconds of the first phase; the sweet tooth comes at this one */
-#define NIGHTMARE_AT 300
-#define SWEETTOOTH_AT 480
+/**
+ * the nightmare begins this many frames after the gumdrop king falls, and the
+ * sweet tooth comes this many seconds into it
+ */
+#define NIGHTMARE_DELAY 120
+#define NIGHTMARE_LENGTH 240
 /** nightmare enemies are this many percent quicker on top of the usual rise */
 #define NIGHTMARE_HASTE 25
 /**
- * the nightmare gets worse: after its first minute it climbs to its worst
- * over the next two (see nightmareRamp), and at its worst its monsters have
- * this much more health (percent), speed (percent) and bite (points)
+ * the nightmare builds as it goes (see nightmareRamp), on top of the growth
+ * all monsters share, and at its worst its monsters have this much more
+ * speed (percent) and bite (points)
  */
-#define RAMP_START (NIGHTMARE_AT + 60)
-#define RAMP_LENGTH 120
-#define RAMP_HP 120
 #define RAMP_HASTE 15
 #define RAMP_BITE 4
+/** in the nightmare, each level of its weapons adds this much to all of pip's damage (of 256) */
+#define MIGHT_PER_LEVEL 90
 /** crawlers leave blood this often; it lasts this long and stings this much */
 #define TRAIL_DROP 12
 #define TRAIL_LIFE 240
@@ -298,6 +295,12 @@ int16_t swirlDamage(void) {
   int32_t damage = TO_FIX(10);
   for (int i = 0; i < game.upgrades[UP_DAMAGE]; i++) damage = damage * 358 >> 8;
   if (game.boosts[BOOST_FIREBALL]) damage *= 2;
+  // in the nightmare, its weapons make all of pip's blows heavier
+  if (game.phase == 2) {
+    int levels = 0;
+    for (int i = UP_NIGHTMARE; i < UP_COUNT; i++) levels += game.upgrades[i];
+    damage = damage * (256 + MIGHT_PER_LEVEL * levels) >> 8;
+  }
   return (int16_t)FROM_FIX(damage);
 }
 
@@ -364,8 +367,10 @@ void gameRollChoices(void) {
   Upgrade pool[UP_COUNT];
   int count = 0;
   for (int i = 0; i < UP_COUNT; i++) {
-    // the nightmare's weapons only turn up in the nightmare
-    if (i >= UP_NIGHTMARE && game.phase != 2) continue;
+    // the nightmare's weapons only turn up in the nightmare, and there they're all
+    // that's offered, with the basics: health, speed and armour
+    bool basic = i == UP_HEART || i == UP_FEET || i == UP_ARMOR;
+    if (game.phase == 2 ? i < UP_NIGHTMARE && !basic : i >= UP_NIGHTMARE) continue;
     if (game.upgrades[i] < maxLevels[i]) pool[count++] = (Upgrade)i;
   }
   // shuffle, then take three (the heart is never maxed, so there are always enough)
@@ -376,16 +381,6 @@ void gameRollChoices(void) {
     pool[j] = t;
   }
   for (int i = 0; i < 3; i++) game.choices[i] = pool[i % count];
-  // in the nightmare one card is always one of its weapons, while any are left to take
-  if (game.phase == 2) {
-    bool offered = false;
-    for (int i = 0; i < 3; i++) offered = offered || game.choices[i] >= UP_NIGHTMARE;
-    for (int i = 0; i < count && !offered; i++)
-      if (pool[i] >= UP_NIGHTMARE) {
-        game.choices[rngRange(3)] = pool[i];
-        offered = true;
-      }
-  }
   game.choice = 1;
 }
 
@@ -396,12 +391,25 @@ static float runMinutes(void) {
   return (float)game.frames / 3600.0f;
 }
 
-/** how far the nightmare has worsened, 0 (as it arrives) to 256 (at its worst); 0 outside it */
+/**
+ * the clock monsters grow by: the run's, or once the nightmare's begun, its
+ * own, so it starts over gentle and builds as the first phase did
+ */
+static float stageMinutes(void) {
+  uint32_t from = game.phase == 2 ? game.nightmareFrom : 0;
+  return (float)(game.frames - from) / 3600.0f;
+}
+
+/** seconds into the nightmare */
+static int nightmareSeconds(void) {
+  return (int)((game.frames - game.nightmareFrom) / 60);
+}
+
+/** how far the nightmare has worsened, 0 (as it arrives) to 256 (as the sweet tooth comes); 0 outside it */
 static int nightmareRamp(void) {
   if (game.phase != 2) return 0;
-  int into = (int)seconds() - RAMP_START;
-  if (into <= 0) return 0;
-  return into >= RAMP_LENGTH ? 256 : into * 256 / RAMP_LENGTH;
+  int into = nightmareSeconds();
+  return into >= NIGHTMARE_LENGTH ? 256 : into * 256 / NIGHTMARE_LENGTH;
 }
 
 /**
@@ -410,11 +418,11 @@ static int nightmareRamp(void) {
  * scaled by how quickly the last one fell (see heavyBeaten).
  */
 static int32_t enemyHp(EnemyKind kind) {
-  float t = runMinutes();
+  float t = stageMinutes();
   float hp = (stats[kind].hp + stats[kind].hpPerMinute * t) * (1.0f + t * t / 4.0f);
-  if (t > OVERTIME) hp *= powf(1.2f, t - OVERTIME);
+  float run = runMinutes();
+  if (run > OVERTIME) hp *= powf(1.2f, run - OVERTIME);
   if (heavyKind(kind)) hp = hp * game.heavyScale / 256.0f;
-  else hp += hp * RAMP_HP / 100.0f * nightmareRamp() / 256.0f;
   return hp > 1e9f ? 1000000000 : (int32_t)hp;
 }
 
@@ -437,7 +445,7 @@ static void heavyBeaten(float seconds) {
 /** extra bite as the run goes on: a point every two minutes, then every 30 seconds in overtime */
 static int biteBonus(void) {
   float t = runMinutes();
-  int bonus = minutes() / 2 + RAMP_BITE * nightmareRamp() / 256;
+  int bonus = (int)stageMinutes() / 2 + RAMP_BITE * nightmareRamp() / 256;
   if (t > OVERTIME) bonus += (int)((t - OVERTIME) * 2.0f);
   return bonus;
 }
@@ -571,13 +579,14 @@ static int spawnWeight(EnemyKind kind, int s) {
     // the nightmare: its own kinds, arriving quickly one after another; as it worsens,
     // fewer husks and more of the dangerous ones
     int r = nightmareRamp();
+    int n = nightmareSeconds();
     switch (kind) {
       case ENEMY_HUSK: return 100 - 45 * r / 256;
-      case ENEMY_CRAWLER: return s < 310 ? 0 : 25;
-      case ENEMY_LURCHER: return s < 320 ? 0 : 22 + 18 * r / 256;
-      case ENEMY_WEEPER: return s < 340 || aliveEnemies(ENEMY_WEEPER) >= 4 + 2 * r / 256 ? 0 : 15 + 5 * r / 256;
-      case ENEMY_BROOD: return s < 360 ? 0 : 15 + 10 * r / 256;
-      case ENEMY_STALKER: return s < 380 || aliveEnemies(ENEMY_STALKER) >= 3 + 3 * r / 256 ? 0 : 12 + 12 * r / 256;
+      case ENEMY_CRAWLER: return n < 15 ? 0 : 25;
+      case ENEMY_LURCHER: return n < 40 ? 0 : 22 + 18 * r / 256;
+      case ENEMY_WEEPER: return n < 70 || aliveEnemies(ENEMY_WEEPER) >= 4 + 2 * r / 256 ? 0 : 15 + 5 * r / 256;
+      case ENEMY_BROOD: return n < 100 ? 0 : 15 + 10 * r / 256;
+      case ENEMY_STALKER: return n < 130 || aliveEnemies(ENEMY_STALKER) >= 3 + 3 * r / 256 ? 0 : 12 + 12 * r / 256;
       default: return 0;
     }
   }
@@ -614,7 +623,7 @@ static EnemyKind pickKind(int s) {
 static void dropHazardKind(HazardKind kind, int32_t x, int32_t y, uint16_t life);
 
 /** the nightmare's events: rings of husks, hands from the floor, butchers, and at the last the sweet tooth */
-static void nightmareEvents(int s) {
+static void nightmareEvents(void) {
   if (game.handsTimer && --game.handsTimer == 0) {
     game.handsTimer = HANDS_EVERY - HANDS_EVERY / 2 * nightmareRamp() / 256;
     // one under pip, two close by
@@ -624,16 +633,17 @@ static void nightmareEvents(int s) {
       dropHazardKind(HAZARD_HANDS, game.hero.x + fixCos(a) * 30 / 16, game.hero.y + fixSin(a) * 30 / 16, HANDS_LIFE);
     }
   }
-  if (game.frames % 60 != 0) return;
-  if ((s - NIGHTMARE_AT) % 45 == 0 && s > NIGHTMARE_AT) {
-    int ring = 20 + (s - NIGHTMARE_AT) / 20;
+  if ((game.frames - game.nightmareFrom) % 60 != 0) return;
+  int n = nightmareSeconds();
+  if (n % 45 == 0 && n > 0) {
+    int ring = 14 + n / 15;
     for (int i = 0; i < ring; i++) spawnEnemy(ENEMY_HUSK, i * 32768 / ring, 0);
   }
-  if (s == 360 || s == 420 || s == 450) {
+  if (n == 80 || n == 160 || n == 200) {
     sfxPlay(SFX_ROAR);
     spawnEnemy(ENEMY_BUTCHER, rngRange(32768), 8);
   }
-  if (s == SWEETTOOTH_AT && !gameBoss()) {
+  if (n == NIGHTMARE_LENGTH && !gameBoss()) {
     sfxPlay(SFX_ROAR);
     game.bossWarning = 150;
     Enemy *tooth = spawnEnemyAt(ENEMY_SWEETTOOTH, game.hero.x, game.hero.y - TO_FIX(VIEW_HALF_H + 40));
@@ -651,9 +661,11 @@ static void spawnTick(void) {
     int count = 1 + s / 45;
     if (game.phase == 2) {
       // the nightmare comes on thick and fast
-      interval = 30 - (s - NIGHTMARE_AT) / 8;
+      // it starts gentler than the first phase ended, and comes on thick and fast
+      int n = nightmareSeconds();
+      interval = 36 - n / 7;
       floor = 6 - 2 * nightmareRamp() / 256;
-      count = 3 + (s - NIGHTMARE_AT) / 30 + 2 * nightmareRamp() / 256;
+      count = 2 + n / 40 + 2 * nightmareRamp() / 256;
     }
     game.spawnTimer = interval < floor ? floor : interval;
     for (int i = 0; i < count && aliveEnemies(ENEMY_KINDS) < MAX_ENEMIES; i++) {
@@ -665,7 +677,7 @@ static void spawnTick(void) {
   }
   if (game.state != STATE_PLAY || s == 0) return;
   if (game.phase == 2) {
-    nightmareEvents(s);
+    nightmareEvents();
     return;
   }
   if (game.frames % 60 != 0) return;
@@ -871,7 +883,8 @@ static void levelCheck(void) {
   while (game.xp >= game.xpNext) {
     game.xp -= game.xpNext;
     game.level++;
-    game.xpNext = 4 + game.level * 3;
+    // the nightmare's levels come dearer
+    game.xpNext = game.phase == 2 ? 8 + game.level * 6 : 4 + game.level * 3;
     game.pendingLevels++;
   }
 }
@@ -982,6 +995,8 @@ static void popEnemy(Enemy *e, int depth) {
     if (e->kind == ENEMY_KING) {
       dropPickup(PICKUP_STAR, e->x - TO_FIX(10), e->y);
       dropPickup(PICKUP_HEART, e->x + TO_FIX(10), e->y);
+      // and with it, the candy world goes
+      if (game.phase == 1 && game.state == STATE_PLAY) game.nightmareDue = NIGHTMARE_DELAY;
     } else {
       dropPickup(randomPickup(), e->x, e->y);
     }
@@ -1931,7 +1946,7 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
 }
 
 static void updateEnemies(void) {
-  int m = minutes();
+  int m = (int)stageMinutes();
   if (game.stampedeWarning && --game.stampedeWarning == 0) launchStampede();
   bool frozen = game.boosts[BOOST_FREEZE] > 0;
   for (int i = 0; i < MAX_ENEMIES; i++) {
@@ -2223,6 +2238,17 @@ static void updateTransition(void) {
   if (t == T_DARK) {
     game.phase = 2;
     registry.flags |= REGISTRY_NIGHTMARE;
+    // pip wakes in the nightmare with nothing: every upgrade gone, back to the first level
+    memset(game.upgrades, 0, sizeof(game.upgrades));
+    game.level = 1;
+    game.xp = 0;
+    game.xpQuarters = 0;
+    game.xpNext = 14;
+    game.pendingLevels = 0;
+    game.hero.maxHp = game.hero.hp = 100;
+    for (int i = 0; i < MAX_GEMS; i++) game.gems[i].alive = false;
+    game.heavyScale = 256;
+    game.nightmareFrom = game.frames;
     game.hudDirty = true;
   }
   if (t == T_CRY + 20) sfxPlay(SFX_SOB);
@@ -2270,7 +2296,7 @@ void gameUpdate(uint32_t held, uint32_t down) {
         updateTransition();
         break;
       }
-      if (game.phase == 1 && seconds() >= NIGHTMARE_AT) {
+      if (game.phase == 1 && game.nightmareDue && --game.nightmareDue == 0) {
         game.transition = 1;
         break;
       }
