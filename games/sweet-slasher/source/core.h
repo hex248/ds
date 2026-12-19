@@ -38,8 +38,12 @@ enum {
   SS_KEY_R = 1 << 11,
 };
 
-/** the battery save: a tag and the best time, in seconds */
-#define SS_SAVE_SIZE 8
+/**
+ * the battery save: a tag, the best time in seconds, then the candydex (which
+ * kinds have been seen, and how many of each were popped). older saves were
+ * just the tag and the best time, and still load.
+ */
+#define SS_SAVE_SIZE 80
 
 void ss_init(int sampleRate);
 /** where the platform puts the save it loaded, before ss_boot */
@@ -52,6 +56,10 @@ int ss_audio(int frames);
 int16_t *ss_audio_buffer(void);
 /** true once after each change to the save */
 int ss_save_changed(void);
+/** bytes in the save, for hosts that can't see c symbols */
+int ss_save_size(void);
+/** brings the save up to date mid-run (the candydex counts as it goes), for a host about to stop */
+void ss_save_sync(void);
 void ss_reset(void);
 /** true on the title screen, where a platform may offer to quit */
 int ss_on_title(void);

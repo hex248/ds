@@ -17,6 +17,8 @@ interface NativeGame {
   ss_audio(frames: number): number;
   ss_audio_buffer(): number;
   ss_save_changed(): number;
+  ss_save_size(): number;
+  ss_save_sync(): void;
   ss_reset(): void;
   ss_state_save(): number;
   ss_state_buffer(): number;
@@ -31,8 +33,6 @@ const FPS = 60;
 const FRAME_MS = 1000 / FPS;
 /** Most frames run to catch up after a stall, before the clock is reset. */
 const MAX_CATCH_UP = 4;
-/** Bytes in the game's battery save (SS_SAVE_SIZE). */
-const SAVE_SIZE = 8;
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 
@@ -65,7 +65,11 @@ async function load(program: ArrayBuffer, save: ArrayBuffer | null) {
   }
   game._initialize();
   game.ss_init(sampleRate);
-  if (save) bytes(game.ss_save_buffer(), SAVE_SIZE).set(new Uint8Array(save).subarray(0, SAVE_SIZE));
+  if (save) {
+    // an older save may be shorter than the current one; the game reads what it can
+    const size = game.ss_save_size();
+    bytes(game.ss_save_buffer(), size).set(new Uint8Array(save).subarray(0, size));
+  }
   game.ss_boot();
   running = true;
   nextFrameAt = performance.now();
@@ -89,7 +93,7 @@ function runFrame(): Float32Array {
 
 function postSave() {
   const g = game as NativeGame;
-  const data = bytes(g.ss_save_buffer(), SAVE_SIZE).slice().buffer;
+  const data = bytes(g.ss_save_buffer(), g.ss_save_size()).slice().buffer;
   post({ type: "save", data }, [data]);
 }
 
@@ -171,7 +175,11 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
       loadState(message.id, message.data);
       break;
     case "flush":
-      // saves are posted the moment they change, so there's never one waiting
+      // the candydex counts up during a run; bring the save up to date before the game stops
+      if (game) {
+        game.ss_save_sync();
+        if (game.ss_save_changed()) postSave();
+      }
       post({ type: "flushed", id: message.id });
       break;
   }

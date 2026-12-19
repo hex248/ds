@@ -147,6 +147,9 @@ int main(void) {
     gspWaitForVBlank();
   }
 
+  // keep the candydex counts from a run cut short
+  ss_save_sync();
+  if (ss_save_changed()) writeSave();
   audioExit();
   gfxExit();
   return 0;

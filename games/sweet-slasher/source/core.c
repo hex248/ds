@@ -19,7 +19,9 @@ int16_t fixSinTable[4096];
 #define AUDIO_MAX 4096
 static int16_t audioBuffer[AUDIO_MAX * 2];
 
-static const uint8_t SAVE_TAG[4] = { 'S', 'S', 'B', '1' };
+static const uint8_t SAVE_TAG[4] = { 'S', 'S', 'B', '2' };
+/** the first saves held only the best time */
+static const uint8_t OLD_SAVE_TAG[4] = { 'S', 'S', 'B', '1' };
 static uint8_t save[SS_SAVE_SIZE];
 static int saveChanged;
 
@@ -57,10 +59,45 @@ static void pickUpgrade(int card) {
   game.hudDirty = true;
 }
 
+static void openDex(void) {
+  game.state = STATE_DEX;
+  game.dexChoice = 0;
+  game.hudDirty = true;
+  sfxPlay(SFX_SELECT);
+}
+
+static void handleDex(uint32_t down, bool tapped, int tx, int ty) {
+  int choice = game.dexChoice;
+  int columns = DEX_SIZE / 2;
+  if (down & SS_KEY_LEFT && choice % columns > 0) choice--;
+  if (down & SS_KEY_RIGHT && choice % columns < columns - 1) choice++;
+  if (down & SS_KEY_UP && choice >= columns) choice -= columns;
+  if (down & SS_KEY_DOWN && choice < columns) choice += columns;
+  if (tapped) {
+    int at = hudDexAt(tx, ty);
+    if (at == HUD_DEX_BACK) down |= SS_KEY_B;
+    else if (at >= 0) choice = at;
+  }
+  if (choice != game.dexChoice) {
+    game.dexChoice = (uint8_t)choice;
+    game.hudDirty = true;
+    sfxPlay(SFX_SELECT);
+  }
+  if (down & (SS_KEY_B | SS_KEY_Y | SS_KEY_START)) {
+    game.state = STATE_TITLE;
+    game.hudDirty = true;
+    sfxPlay(SFX_SELECT);
+  }
+}
+
 static void handleInput(uint32_t down, bool tapped, int tx, int ty) {
   switch (game.state) {
     case STATE_TITLE:
-      if (tapped || (down & (SS_KEY_START | SS_KEY_A))) startRun();
+      if ((tapped && hudTitleDexAt(tx, ty)) || (down & SS_KEY_Y)) openDex();
+      else if (tapped || (down & (SS_KEY_START | SS_KEY_A))) startRun();
+      break;
+    case STATE_DEX:
+      handleDex(down, tapped, tx, ty);
       break;
     case STATE_PLAY:
       if (down & SS_KEY_START) {
@@ -99,15 +136,54 @@ static void handleInput(uint32_t down, bool tapped, int tx, int ty) {
 
 // --- saves --------------------------------------------------------------------------
 
-void gameBestChanged(void) {
-  memcpy(save, SAVE_TAG, 4);
-  for (int i = 0; i < 4; i++) save[4 + i] = (uint8_t)(game.best >> (i * 8));
-  saveChanged = 1;
+// the save, little endian: tag, best, seen bits, then a pop count per kind
+#define SAVE_BEST 4
+#define SAVE_SEEN 8
+#define SAVE_POPPED 16
+#define SAVE_KINDS 16
+_Static_assert(SAVE_POPPED + SAVE_KINDS * 4 == SS_SAVE_SIZE, "save layout");
+_Static_assert(ENEMY_KINDS <= SAVE_KINDS, "every kind needs a slot in the save");
+
+static void put32(int at, uint32_t v) {
+  for (int i = 0; i < 4; i++) save[at + i] = (uint8_t)(v >> (i * 8));
 }
 
-static uint32_t savedBest(void) {
+static uint32_t get32(int at) {
+  return save[at] | save[at + 1] << 8 | save[at + 2] << 16 | (uint32_t)save[at + 3] << 24;
+}
+
+/** writes the best time and the candydex into the save, flagging it if anything changed */
+static void syncSave(void) {
+  uint8_t before[SS_SAVE_SIZE];
+  memcpy(before, save, sizeof(save));
+  memset(save, 0, sizeof(save));
+  memcpy(save, SAVE_TAG, 4);
+  put32(SAVE_BEST, game.best);
+  put32(SAVE_SEEN, registry.seen);
+  for (int k = 0; k < ENEMY_KINDS; k++) put32(SAVE_POPPED + k * 4, registry.popped[k]);
+  if (memcmp(before, save, sizeof(save)) != 0) saveChanged = 1;
+}
+
+void gameRunEnded(void) {
+  syncSave();
+}
+
+/** reads the save the platform loaded into the game; returns the best time */
+static uint32_t loadSave(void) {
+  memset(&registry, 0, sizeof(registry));
+  if (memcmp(save, OLD_SAVE_TAG, 4) == 0) return get32(SAVE_BEST);
   if (memcmp(save, SAVE_TAG, 4) != 0) return 0;
-  return save[4] | save[5] << 8 | save[6] << 16 | (uint32_t)save[7] << 24;
+  registry.seen = get32(SAVE_SEEN);
+  for (int k = 0; k < ENEMY_KINDS; k++) registry.popped[k] = get32(SAVE_POPPED + k * 4);
+  return get32(SAVE_BEST);
+}
+
+int ss_save_size(void) {
+  return SS_SAVE_SIZE;
+}
+
+void ss_save_sync(void) {
+  syncSave();
 }
 
 uint32_t *ss_screens_pointer(void) {
@@ -135,7 +211,7 @@ void ss_init(int sampleRate) {
 
 void ss_boot(void) {
   gameReset(STATE_TITLE);
-  game.best = savedBest();
+  game.best = loadSave();
   hudInvalidate();
   renderTop();
   hudDraw();

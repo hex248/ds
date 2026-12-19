@@ -9,6 +9,32 @@
 #include "fixed.h"
 
 Game game;
+Registry registry;
+
+const EnemyKind DEX_ORDER[DEX_SIZE] = {
+  ENEMY_GUMMY,  ENEMY_JELLY,   ENEMY_BONBON, ENEMY_FIZZ,       ENEMY_GUMBALL,  ENEMY_CORN,   ENEMY_SPRINKLE,
+  ENEMY_MACARON, ENEMY_CAKE,   ENEMY_KING,   ENEMY_FLOSS,      ENEMY_JAWBREAKER, ENEMY_LICORICE, ENEMY_BLOWER,
+};
+
+int dexSeenCount(void) {
+  int n = 0;
+  for (int i = 0; i < DEX_SIZE; i++) n += (registry.seen >> DEX_ORDER[i]) & 1;
+  return n;
+}
+
+/** the candydex entry a kind is filed under */
+static EnemyKind dexKind(EnemyKind kind) {
+  return kind == ENEMY_LICORICE_BODY ? ENEMY_LICORICE : kind;
+}
+
+/** notes a kind as seen; only real runs count, not the title's attract mode */
+static void markSeen(EnemyKind kind) {
+  if (game.state != STATE_PLAY) return;
+  uint32_t bit = 1u << dexKind(kind);
+  if (registry.seen & bit) return;
+  registry.seen |= bit;
+  if (game.newSeen < 255) game.newSeen++;
+}
 
 // --- small helpers ----------------------------------------------------------------
 
@@ -670,10 +696,8 @@ static void die(void) {
   game.state = STATE_GAMEOVER;
   game.stateTimer = 0;
   game.newBest = seconds() > game.best;
-  if (game.newBest) {
-    game.best = seconds();
-    gameBestChanged();
-  }
+  if (game.newBest) game.best = seconds();
+  gameRunEnded();
   musicStop();
   sfxPlay(SFX_CRASH);
   game.hudDirty = true;
@@ -704,6 +728,10 @@ static void hitEnemy(Enemy *e, int16_t damage, int depth);
 
 static void popEnemy(Enemy *e, int depth) {
   e->alive = false;
+  if (game.state == STATE_PLAY && e->kind != ENEMY_LICORICE_BODY) {
+    markSeen((EnemyKind)e->kind);
+    registry.popped[e->kind]++;
+  }
   if (heavy(e)) heavyBeaten((game.frames - e->born) / 60.0f);
   // a licorice rope goes with its head
   if (e->kind == ENEMY_LICORICE) {
@@ -1143,6 +1171,7 @@ static void updateEnemies(void) {
       }
       continue;
     }
+    if (absi(dx) < TO_FIX(VIEW_HALF_W) && absi(dy) < TO_FIX(VIEW_HALF_H)) markSeen((EnemyKind)e->kind);
     int32_t d = lengthPx(dx, dy);
     if (d == 0) d = 1;
     int32_t speed = stats[e->kind].speed + (e->kind == ENEMY_GUMMY ? e->flavour * 6 : 0);
@@ -1391,6 +1420,7 @@ void gameUpdate(uint32_t held, uint32_t down) {
       break;
     case STATE_PAUSE:
     case STATE_LEVELUP:
+    case STATE_DEX:
       break;
   }
 }

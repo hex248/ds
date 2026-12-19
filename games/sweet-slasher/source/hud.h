@@ -7,3 +7,8 @@ void hudDraw(void);
 void hudInvalidate(void);
 /** the upgrade card at a touch screen point, or -1 */
 int hudCardAt(int x, int y);
+/** true if a touch on the title page is on its candydex button */
+int hudTitleDexAt(int x, int y);
+/** the candydex entry at a touch point, HUD_DEX_BACK for the back button, or -1 */
+#define HUD_DEX_BACK -2
+int hudDexAt(int x, int y);

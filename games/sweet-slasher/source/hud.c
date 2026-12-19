@@ -83,6 +83,13 @@ static void image(const Image8 *img, int x, int y, int scale) {
     }
 }
 
+/** an image as a flat shape in one colour, for what hasn't been seen yet */
+static void silhouette(const Image8 *img, int x, int y, int scale, int index) {
+  for (int iy = 0; iy < img->height; iy++)
+    for (int ix = 0; ix < img->width; ix++)
+      if (img->pixels[iy * img->width + ix]) fill(x + ix * scale, y + iy * scale, scale, scale, index);
+}
+
 static void bar(int x, int y, int w, int h, int value, int max, int fillIndex, int lightIndex) {
   fill(x, y, w, h, COL_OUTLINE);
   fill(x + 1, y + 1, w - 2, h - 2, COL_UI_PALE);
@@ -139,6 +146,61 @@ static const UpgradeInfo upgradeInfo[UP_COUNT] = {
   [UP_POPROCKS] = { &img_icon_poprocks, { "POP", "ROCKS" }, { "POPS MAY", "BURST" }, COL_GRAPE_LIGHT },
   [UP_SUGAR] = { &img_icon_sugar, { "SUGAR", "HIGH" }, { "+25% XP", "FROM GEMS" }, COL_LEMON_LIGHT },
 };
+
+// --- the candydex ------------------------------------------------------------------
+
+typedef struct {
+  const Image8 *image;
+  const char *name;
+  const char *about[2];
+} DexInfo;
+
+static const DexInfo dexInfo[ENEMY_KINDS] = {
+  [ENEMY_GUMMY] = { &img_gummy_cherry_0, "GUMMY", { "A HUNGRY GUMDROP IN FOUR FLAVOURS.", "IT ONLY WANTS A HUG. A BITEY HUG." } },
+  [ENEMY_JELLY] = { &img_jelly_0, "JELLY", { "WOBBLY AND QUICK, ON ITS OWN PLATE.", "TOUGHER THAN IT LOOKS." } },
+  [ENEMY_BONBON] = { &img_bonbon_0, "BONBON", { "A CHOCOLATE TRUFFLE WITH A TEMPER.", "IT SHAKES, THEN CHARGES. SIDESTEP!" } },
+  [ENEMY_FIZZ] = { &img_fizz_0, "FIZZ BOMB", { "A SODA BOMB WITH A SPARKLER FUSE.", "POP IT BEFORE IT POPS, OR RUN!" } },
+  [ENEMY_GUMBALL] = { &img_gumball_0, "GUMBALL", { "A SPECKLED GUMBALL, FULL OF GUMMIES.", "POP IT AND THREE SPILL OUT." } },
+  [ENEMY_CORN] = { &img_corn_0, "CANDY CORN", { "KEEPS ITS DISTANCE AND SPITS PELLETS.", "YOUR SWIRL CAN SWAT THEM AWAY." } },
+  [ENEMY_SPRINKLE] = { &img_sprinkle_0, "SPRINKLES", { "THEY COME IN A STAMPEDE, ALL AT ONCE.", "WATCH THE ARROWS. FIND THE GAP!" } },
+  [ENEMY_MACARON] = { &img_macaron_0, "MACARON", { "HOPS ABOUT ON A WHIM. MIND THE RING:", "THAT'S WHERE IT LANDS." } },
+  [ENEMY_CAKE] = { &img_cake_0, "SHORTCAKE", { "A STRAWBERRY SHORTCAKE. VERY CROSS.", "BIG, SLOW, AND WORTH A LOT OF GEMS." } },
+  [ENEMY_KING] = { &img_king_0, "GUMDROP KING", { "RULER OF THE CANDY FLOOR. RINGS OF", "PELLETS, AND GUMMY GUARDS ON CALL." } },
+  [ENEMY_FLOSS] = { &img_floss_0, "FLOSS PUFF", { "A SLEEPY COTTON CANDY CLOUD.", "ITS STICKY TRAIL SLOWS YOU DOWN." } },
+  [ENEMY_JAWBREAKER] = { &img_jawbreaker_0, "JAWBREAKER", { "THREE HARD SHELLS ROUND A SOFT CORE.", "CRACK THEM ALL AND IT GETS ANGRY." } },
+  [ENEMY_LICORICE] = { &img_licorice_0, "LICORICE", { "A LONG BLACK ROPE THAT SNAKES ABOUT.", "ONLY ITS HEAD CAN BE HURT." } },
+  [ENEMY_BLOWER] = { &img_blower_0, "GUM BLOWER", { "BLOWS BUBBLES THAT FOLLOW YOU ABOUT.", "POP THEM WITH YOUR SWIRL." } },
+};
+
+static bool seen(EnemyKind kind) {
+  return (registry.seen >> kind) & 1;
+}
+
+#define DEX_COLUMNS (DEX_SIZE / 2)
+#define DEX_CELL_W 40
+#define DEX_CELL_H 44
+#define DEX_GAP 4
+#define DEX_Y 32
+
+static int dexCellX(int i) {
+  return (W - DEX_COLUMNS * DEX_CELL_W - (DEX_COLUMNS - 1) * DEX_GAP) / 2 + (i % DEX_COLUMNS) * (DEX_CELL_W + DEX_GAP);
+}
+
+static int dexCellY(int i) {
+  return DEX_Y + (i / DEX_COLUMNS) * (DEX_CELL_H + DEX_GAP);
+}
+
+#define DEX_BACK_X 236
+#define DEX_BACK_Y 216
+#define DEX_BACK_W 76
+#define DEX_BACK_H 20
+
+int hudDexAt(int x, int y) {
+  if (x >= DEX_BACK_X && x < DEX_BACK_X + DEX_BACK_W && y >= DEX_BACK_Y && y < DEX_BACK_Y + DEX_BACK_H) return HUD_DEX_BACK;
+  for (int i = 0; i < DEX_SIZE; i++)
+    if (x >= dexCellX(i) && x < dexCellX(i) + DEX_CELL_W && y >= dexCellY(i) && y < dexCellY(i) + DEX_CELL_H) return i;
+  return -1;
+}
 
 #define CARD_W 98
 #define CARD_H 150
@@ -245,6 +307,16 @@ static void drawLevelUp(void) {
   textCentred(W / 2, 224, "TAP A CARD, OR D-PAD AND A", 1, COL_UI_DARK, 0);
 }
 
+// the title page's candydex button
+#define TITLE_DEX_X 214
+#define TITLE_DEX_Y 128
+#define TITLE_DEX_W 86
+#define TITLE_DEX_H 98
+
+int hudTitleDexAt(int x, int y) {
+  return x >= TITLE_DEX_X && x < TITLE_DEX_X + TITLE_DEX_W && y >= TITLE_DEX_Y && y < TITLE_DEX_Y + TITLE_DEX_H;
+}
+
 static void drawTitle(bool blink) {
   header();
   panel(20, 40, 280, 76, COL_WHITE);
@@ -254,13 +326,76 @@ static void drawTitle(bool blink) {
   text(W / 2 - textWidth("BEST 00:00", 1) / 2, 92, "BEST", 1, COL_UI_SOFT, 0);
   text(W / 2 + textWidth("BEST 00:00", 1) / 2 - textWidth(buf, 1), 92, buf, 1, COL_UI_DARK, 0);
 
-  panel(20, 128, 280, 98, COL_PINK_PALE);
-  image(&img_hero_0, 34, 152, 3);
-  text(98, 142, "D-PAD      MOVE", 1, COL_UI_DARK, 0);
-  text(98, 156, "START      PAUSE", 1, COL_UI_DARK, 0);
-  text(98, 180, "YOUR SWIRL IS AUTOMATIC.", 1, COL_UI_SOFT, 0);
-  text(98, 192, "GRAB GEMS TO LEVEL UP,", 1, COL_UI_SOFT, 0);
-  text(98, 204, "AND KEEP MOVING!", 1, COL_UI_SOFT, 0);
+  panel(20, 128, 186, 98, COL_PINK_PALE);
+  image(&img_hero_0, 30, 150, 2);
+  text(68, 142, "D-PAD   MOVE", 1, COL_UI_DARK, 0);
+  text(68, 156, "START   PAUSE", 1, COL_UI_DARK, 0);
+  text(68, 180, "AUTOMATIC SWIRL!", 1, COL_UI_SOFT, 0);
+  text(68, 192, "GRAB GEMS TO", 1, COL_UI_SOFT, 0);
+  text(68, 204, "LEVEL UP.", 1, COL_UI_SOFT, 0);
+
+  panel(TITLE_DEX_X, TITLE_DEX_Y, TITLE_DEX_W, TITLE_DEX_H, COL_LEMON_LIGHT);
+  int cx = TITLE_DEX_X + TITLE_DEX_W / 2;
+  image(&img_gummy_cherry_0, cx - 16, TITLE_DEX_Y + 10, 2);
+  textCentred(cx, TITLE_DEX_Y + 50, "CANDYDEX", 1, COL_UI_DARK, 0);
+  char count[8];
+  char *p = formatInt(count, (uint32_t)dexSeenCount());
+  *p++ = '/';
+  formatInt(p, DEX_SIZE);
+  textCentred(cx, TITLE_DEX_Y + 64, count, 1, COL_UI_SOFT, 0);
+  textCentred(cx, TITLE_DEX_Y + 82, "Y BUTTON", 1, COL_UI_SOFT, 0);
+}
+
+static void drawDex(void) {
+  char buf[24];
+  header();
+  char *p = formatInt(buf, (uint32_t)dexSeenCount());
+  *p++ = '/';
+  p = formatInt(p, DEX_SIZE);
+  strcpy(p, " SEEN");
+  text(W - 10 - textWidth(buf, 1), 9, buf, 1, COL_LEMON_LIGHT, 0);
+  text(10 + textWidth("SWEET SLASHER ", 1), 9, "CANDYDEX", 1, COL_WHITE, 0);
+
+  for (int i = 0; i < DEX_SIZE; i++) {
+    EnemyKind kind = DEX_ORDER[i];
+    const DexInfo *info = &dexInfo[kind];
+    int x = dexCellX(i);
+    int y = dexCellY(i);
+    bool selected = i == game.dexChoice;
+    if (selected) fill(x - 2, y - 2, DEX_CELL_W + 4, DEX_CELL_H + 4, COL_LEMON);
+    panel(x, y, DEX_CELL_W, DEX_CELL_H, selected ? COL_WHITE : COL_UI_LIGHT);
+    // small enemies at double size, the big ones as they are
+    int scale = info->image->width == 16 ? 2 : 1;
+    int ix = x + (DEX_CELL_W - info->image->width * scale) / 2;
+    if (seen(kind)) image(info->image, ix, y + 2, scale);
+    else silhouette(info->image, ix, y + 2, scale, COL_UI_PALE);
+    uint32_t popped = registry.popped[kind];
+    if (!seen(kind)) strcpy(buf, "?");
+    else if (popped > 99999) strcpy(buf, "LOTS");
+    else formatInt(buf, popped);
+    textCentred(x + DEX_CELL_W / 2, y + DEX_CELL_H - 9, buf, 1, COL_UI_DARK, 0);
+  }
+
+  // the entry picked
+  EnemyKind kind = DEX_ORDER[game.dexChoice];
+  const DexInfo *info = &dexInfo[kind];
+  panel(8, 132, 304, 78, COL_WHITE);
+  if (seen(kind)) {
+    text(18, 142, info->name, 2, COL_PINK, COL_OUTLINE);
+    text(18, 164, info->about[0], 1, COL_UI_DARK, 0);
+    text(18, 175, info->about[1], 1, COL_UI_DARK, 0);
+    char *q = formatInt(buf, registry.popped[kind]);
+    strcpy(q, " POPPED");
+    text(18, 194, buf, 1, COL_UI_SOFT, 0);
+  } else {
+    text(18, 142, "?????", 2, COL_UI_SOFT, COL_OUTLINE);
+    text(18, 164, "NOT SEEN YET. KEEP SURVIVING", 1, COL_UI_SOFT, 0);
+    text(18, 175, "TO FIND IT.", 1, COL_UI_SOFT, 0);
+  }
+
+  text(10, 222, "D-PAD OR TAP TO PICK", 1, COL_UI_DARK, 0);
+  panel(DEX_BACK_X, DEX_BACK_Y, DEX_BACK_W, DEX_BACK_H, COL_PINK_PALE);
+  textCentred(DEX_BACK_X + DEX_BACK_W / 2, DEX_BACK_Y + 7, "B: BACK", 1, COL_UI_DARK, 0);
 }
 
 static void drawGameOver(bool blink) {
@@ -280,6 +415,12 @@ static void drawGameOver(bool blink) {
     char best[24] = "BEST ";
     formatTime(best + 5, game.best);
     textCentred(W / 2, 132, best, 1, COL_UI_SOFT, 0);
+  }
+  if (game.newSeen) {
+    char found[32];
+    char *p = formatInt(found, game.newSeen);
+    strcpy(p, " NEW IN THE CANDYDEX!");
+    textCentred(W / 2, 146, found, 1, COL_GRAPE, 0);
   }
   if (game.stateTimer > 60) {
     panel(50, 174, 220, 42, COL_PINK_PALE);
@@ -305,7 +446,8 @@ void hudInit(void) {
 
 void hudDraw(void) {
   bool blink = (game.frames + game.stateTimer) & 32;
-  uint32_t key = game.state | (blink << 4) | (game.choice << 5) | ((game.stateTimer > 60) << 8) | ((game.stateTimer > 20) << 9);
+  uint32_t key = game.state | (blink << 4) | (game.choice << 5) | ((game.stateTimer > 60) << 8) | ((game.stateTimer > 20) << 9) |
+                 ((uint32_t)game.dexChoice << 10);
   bool changed = key != lastKey || game.hudDirty;
   // stats can change every frame while playing; a few redraws a second is plenty
   if (!changed || (game.state == STATE_PLAY && key == lastKey && game.frames - lastDraw < 4)) return;
@@ -320,6 +462,7 @@ void hudDraw(void) {
     case STATE_PAUSE: drawPause(); break;
     case STATE_LEVELUP: drawLevelUp(); break;
     case STATE_GAMEOVER: drawGameOver(blink); break;
+    case STATE_DEX: drawDex(); break;
   }
 }
 

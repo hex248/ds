@@ -254,7 +254,55 @@ static void text(const TileImage *img, int ty) {
   }
 }
 
+/** an image scaled up by a whole number, centred on (cx, cy); one colour throughout if `shape` isn't 0 */
+static void bigImage(const Image8 *img, int cx, int cy, int scale, int shape) {
+  int x0 = cx - img->width * scale / 2;
+  int y0 = cy - img->height * scale / 2;
+  for (int iy = 0; iy < img->height * scale; iy++) {
+    int sy = y0 + iy;
+    if (sy < 0 || sy >= TOP_H) continue;
+    for (int ix = 0; ix < img->width * scale; ix++) {
+      int sx = x0 + ix;
+      if (sx < 0 || sx >= TOP_W) continue;
+      uint8_t p = img->pixels[(iy / scale) * img->width + ix / scale];
+      if (p) top[sy * SCREENS_STRIDE + sx] = game_palette_rgba[shape ? shape : p];
+    }
+  }
+}
+
+/** the candydex's top screen: the entry picked, big, bobbing over the floor */
+static void renderDex(void) {
+  static uint32_t ticks;
+  ticks++;
+  floorLayer((int32_t)(ticks / 2), (int32_t)(ticks / 3));
+  static const Image8 *const images[ENEMY_KINDS] = {
+    [ENEMY_GUMMY] = &img_gummy_cherry_0, [ENEMY_JELLY] = &img_jelly_0,       [ENEMY_BONBON] = &img_bonbon_0,
+    [ENEMY_FIZZ] = &img_fizz_0,          [ENEMY_GUMBALL] = &img_gumball_0,   [ENEMY_CORN] = &img_corn_0,
+    [ENEMY_SPRINKLE] = &img_sprinkle_0,  [ENEMY_MACARON] = &img_macaron_0,   [ENEMY_CAKE] = &img_cake_0,
+    [ENEMY_KING] = &img_king_0,          [ENEMY_FLOSS] = &img_floss_0,       [ENEMY_JAWBREAKER] = &img_jawbreaker_0,
+    [ENEMY_LICORICE] = &img_licorice_0,  [ENEMY_BLOWER] = &img_blower_0,
+  };
+  EnemyKind kind = DEX_ORDER[game.dexChoice];
+  const Image8 *img = images[kind];
+  int scale = img->width == 16 ? 6 : 3;
+  int bob = (int)((fixSin((int16_t)(ticks * 300)) * 4) >> 12);
+  // a soft shadow under it
+  for (int y = -5; y <= 5; y++)
+    for (int x = -44; x <= 44; x++)
+      if (x * x * 25 + y * y * 1936 <= 44 * 44 * 25) {
+        int sx = TOP_W / 2 + x;
+        int sy = TOP_H / 2 + 54 + y;
+        top[sy * SCREENS_STRIDE + sx] = game_palette_rgba[COL_FLOOR_SHADOW];
+      }
+  bool known = (registry.seen >> kind) & 1;
+  bigImage(img, TOP_W / 2, TOP_H / 2 + bob, scale, known ? 0 : COL_UI_SOFT);
+}
+
 void renderTop(void) {
+  if (game.state == STATE_DEX) {
+    renderDex();
+    return;
+  }
   const Hero *h = &game.hero;
   int32_t camX = FROM_FIX(h->x) - HERO_X;
   int32_t camY = FROM_FIX(h->y) - HERO_Y;

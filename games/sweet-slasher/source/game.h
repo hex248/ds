@@ -23,7 +23,7 @@
 
 #define SLASH_FRAMES 14
 
-typedef enum { STATE_TITLE, STATE_PLAY, STATE_PAUSE, STATE_LEVELUP, STATE_GAMEOVER } GameState;
+typedef enum { STATE_TITLE, STATE_PLAY, STATE_PAUSE, STATE_LEVELUP, STATE_GAMEOVER, STATE_DEX } GameState;
 
 typedef enum {
   ENEMY_GUMMY,
@@ -212,6 +212,10 @@ typedef struct {
   uint8_t bossWarning;
   /** the boss's hit points when it arrived, for its health bar */
   int32_t bossMaxHp;
+  /** kinds seen for the first time this run, for the game over page */
+  uint8_t newSeen;
+  /** the candydex entry picked, as an index into DEX_ORDER */
+  uint8_t dexChoice;
 
   /** the lollipops' turn about pip, in fixed.h angle units */
   uint16_t orbitAngle;
@@ -232,12 +236,28 @@ typedef struct {
 
 extern Game game;
 
+/**
+ * the candydex: which kinds of enemy pip has seen, and how many of each it's
+ * popped, over every run. it's kept in the save, so it outlives a reset.
+ */
+typedef struct {
+  uint32_t seen;
+  uint32_t popped[ENEMY_KINDS];
+} Registry;
+
+extern Registry registry;
+
+/** the candydex's entries, in the order they turn up in a run (licorice segments count as the rope) */
+#define DEX_SIZE 14
+extern const EnemyKind DEX_ORDER[DEX_SIZE];
+int dexSeenCount(void);
+
 void gameReset(GameState state);
 /** the random number generator's state, kept with save states */
 uint32_t gameRngState(void);
 void gameSetRngState(uint32_t state);
-/** called by the game when a run beats the best time; the platform stores it */
-void gameBestChanged(void);
+/** called by the game when a run ends, to store the best time and the candydex */
+void gameRunEnded(void);
 void gameUpdate(uint32_t held, uint32_t down);
 void gameApplyUpgrade(Upgrade up);
 void gameRollChoices(void);
