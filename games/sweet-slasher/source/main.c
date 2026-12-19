@@ -15,6 +15,9 @@ static void startRun(void) {
   sfxPlay(SFX_START);
 }
 
+/** Frames pip can't be hurt after levelling up (2 seconds). */
+#define LEVEL_UP_GRACE 120
+
 static void pickUpgrade(int card) {
   gameApplyUpgrade(game.choices[card]);
   sfxPlay(SFX_SELECT);
@@ -23,6 +26,8 @@ static void pickUpgrade(int card) {
     gameRollChoices();
   } else {
     game.state = STATE_PLAY;
+    // a moment to get clear of the crowd before it can bite again
+    if (game.hero.invincible < LEVEL_UP_GRACE) game.hero.invincible = LEVEL_UP_GRACE;
     musicVolume(60);
   }
   game.hudDirty = true;
