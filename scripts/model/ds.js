@@ -33,7 +33,9 @@ const SCREEN_H = 64 * MM;
 const TOP_LCD_W = 106.3 * MM;
 /** black glass around each screen, as on the real thing */
 const GLASS_MARGIN = 0.022;
+/** the top glass runs past the lcd's sides, but the picture fills it top to bottom */
 const TOP_GLASS_MARGIN = 0.03;
+const TOP_GLASS_RIM = 0.004;
 const GLASS_CORNER = 0.018;
 /** the game card slot: sized to cart.js's card, with a little play */
 const SLOT_WIDTH = 0.37;
@@ -169,9 +171,9 @@ await prism("LidShell", roundedRect(BODY_WIDTH, LID_DEPTH, CORNER), -LID_HEIGHT,
 });
 
 // the wide top lcd under one sheet of glass, the ds picture in its middle
-const topGlassH = SCREEN_H + TOP_GLASS_MARGIN * 2;
-const screenTopY = LID_OFFSET + 0.055 + topGlassH / 2;
-await prism("BezelTop", roundedRect(TOP_LCD_W + TOP_GLASS_MARGIN * 2, topGlassH, GLASS_CORNER), -0.002, 0.003, "Bezel", {
+const topGlassH = SCREEN_H + TOP_GLASS_RIM * 2;
+const screenTopY = LID_OFFSET + 0.08 + topGlassH / 2;
+await prism("BezelTop", roundedRect(TOP_LCD_W + TOP_GLASS_MARGIN * 2, topGlassH, TOP_GLASS_RIM), -0.002, 0.003, "Bezel", {
   parent: lid,
   at: [0, screenTopY, 0],
 });
