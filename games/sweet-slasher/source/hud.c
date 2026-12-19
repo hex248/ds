@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "assets.h"
+#include "candy_ui.h"
 #include "core.h"
 #include "game.h"
 
@@ -13,6 +14,7 @@
 #define H BOTTOM_H
 
 static uint32_t *const frame = ss_screens + TOP_H * SCREENS_STRIDE;
+static const UiScreen screen = { ss_screens + TOP_H * SCREENS_STRIDE, SCREENS_STRIDE, W, H };
 static uint32_t backdrop[W * H];
 static uint32_t darkBackdrop[W * H];
 /** the nightmare's colours for the touch screen, by palette index; 0 leaves a colour as it is */
@@ -29,19 +31,25 @@ static inline uint32_t colour(int index) {
 // --- primitives -------------------------------------------------------------------
 
 static void fill(int x, int y, int w, int h, int index) {
-  uint32_t c = colour(index);
-  for (int yy = y < 0 ? 0 : y; yy < y + h && yy < H; yy++)
-    for (int xx = x < 0 ? 0 : x; xx < x + w && xx < W; xx++) frame[yy * SCREENS_STRIDE + xx] = c;
+  uiFill(&screen, x, y, w, h, colour(index));
 }
 
-/** a rounded panel with an outline and a drop shadow */
+/** a strip of colour inside a panel, glossed along its top and shaded along its bottom */
+static void band(int x, int y, int w, int h, int index) {
+  uint32_t body = colour(index);
+  uiFill(&screen, x, y, w, h, body);
+  uiFill(&screen, x + 1, y, w - 2, 1, uiMix(body, colour(COL_WHITE), 150));
+  uiFill(&screen, x, y + h - 2, w, 2, uiMix(body, colour(COL_OUTLINE), 36));
+}
+
+/** a rounded candy panel: a drop shadow, an outline, and a glossy body with a glint */
 static void panel(int x, int y, int w, int h, int fillIndex) {
-  // shadow, outline, then body; corners are cut by a pixel for a soft look
-  fill(x + 3, y + 3, w, h, COL_UI_SOFT);
-  fill(x + 1, y, w - 2, h, COL_OUTLINE);
-  fill(x, y + 1, w, h - 2, COL_OUTLINE);
-  fill(x + 2, y + 1, w - 4, h - 2, fillIndex);
-  fill(x + 1, y + 2, w - 2, h - 4, fillIndex);
+  uiRounded(&screen, x + 3, y + 3, w, h, 2, colour(COL_UI_SOFT));
+  uiRounded(&screen, x, y, w, h, 2, colour(COL_OUTLINE));
+  uiRounded(&screen, x + 1, y + 1, w - 2, h - 2, 1, colour(fillIndex));
+  band(x + 2, y + 1, w - 4, h - 2, fillIndex);
+  uiFill(&screen, x + 4, y + 3, 4, 1, colour(COL_WHITE));
+  uiFill(&screen, x + 3, y + 4, 1, 2, colour(COL_WHITE));
 }
 
 static void glyph(int x, int y, char ch, int scale, int index) {
@@ -105,13 +113,8 @@ static void silhouette(const Image8 *img, int x, int y, int scale, int index) {
 }
 
 static void bar(int x, int y, int w, int h, int value, int max, int fillIndex, int lightIndex) {
-  fill(x, y, w, h, COL_OUTLINE);
-  fill(x + 1, y + 1, w - 2, h - 2, COL_UI_PALE);
-  int inner = max > 0 ? (w - 2) * value / max : 0;
-  if (inner > w - 2) inner = w - 2;
-  if (inner <= 0) return;
-  fill(x + 1, y + 1, inner, h - 2, fillIndex);
-  fill(x + 1, y + 1, inner, 2, lightIndex);
+  UiBarColours c = { colour(fillIndex), colour(lightIndex), colour(COL_UI_PALE), colour(COL_OUTLINE), colour(COL_WHITE) };
+  uiBar(&screen, x, y, w, h, value, max, &c);
 }
 
 static char *formatInt(char *out, uint32_t v) {
@@ -264,8 +267,15 @@ int hudCardAt(int x, int y) {
 #define HEADER_H 24
 
 static void header(void) {
+  // a sweet wrapper across the top: dark foil, its crimped edge in pink
   fill(0, 0, W, HEADER_H, dark ? COL_VOID : COL_UI_DARK);
-  fill(0, HEADER_H, W, 2, COL_PINK);
+  fill(0, 1, W, 1, dark ? COL_ASH : COL_UI_MID);
+  fill(0, HEADER_H - 1, W, 1, COL_PINK);
+  for (int x = 0; x < W; x++) {
+    int tooth = 3 - (x % 6 < 3 ? x % 6 : 5 - x % 6);
+    fill(x, HEADER_H, 1, tooth, COL_PINK);
+    fill(x, HEADER_H + tooth, 1, 1, COL_OUTLINE);
+  }
   text(10, 9, "SWEET", 1, COL_PINK_LIGHT, 0);
   text(10 + textWidth("SWEET ", 1), 9, "SLASHER", 1, COL_CYAN_LIGHT, 0);
 }
@@ -284,11 +294,11 @@ static void drawPlay(void) {
 
   // hp and xp
   panel(10, 34, 300, 60, COL_UI_LIGHT);
-  image(&img_icon_heart, 20, 41, 1);
+  image(&img_icon_heart, 16, 38, 1);
   bar(46, 43, 204, 14, game.hero.hp, game.hero.maxHp, COL_PINK, COL_PINK_LIGHT);
   formatInt(buf, game.hero.hp > 0 ? game.hero.hp : 0);
   text(258, 47, buf, 1, COL_UI_DARK, 0);
-  image(&img_gem_0, 24, 71, 1);
+  image(&img_gem_0, 22, 69, 1);
   bar(46, 68, 204, 14, game.xp, game.xpNext, COL_CYAN, COL_CYAN_LIGHT);
   formatInt(buf, game.xp);
   char *p = buf + strlen(buf);
@@ -306,23 +316,18 @@ static void drawPlay(void) {
   formatInt(buf, game.kills);
   textCentred(237, 132, buf, 3, COL_CYAN, COL_OUTLINE);
 
-  // upgrades taken, each with its level in the corner: a row of up to twelve, or two rows
+  // upgrades taken, each with its level in the corner, in one row; past twelve they overlap
   panel(10, 180, 300, 48, COL_WHITE);
   int owned = 0;
   for (int i = 0; i < UP_COUNT; i++) owned += game.upgrades[i] > 0;
-  bool rows = owned > 12;
-  int x = 18, y = rows ? 183 : 190, column = 0;
+  int step = owned > 12 ? 288 / owned : 24;
+  int x = 16, y = 189;
   for (int i = 0; i < UP_COUNT; i++) {
     if (!game.upgrades[i]) continue;
     image(upgradeInfo[i].icon, x, y, 1);
     formatInt(buf, game.upgrades[i]);
-    text(x + 16 - textWidth(buf, 1), y + (rows ? 11 : 13), buf, 1, COL_UI_DARK, COL_WHITE);
-    x += rows ? 34 : 24;
-    if (rows && ++column == 8) {
-      column = 0;
-      x = 18;
-      y += 21;
-    }
+    text(x + 23 - textWidth(buf, 1), y + 17, buf, 1, COL_UI_DARK, COL_WHITE);
+    x += step;
   }
   if (!owned) text(20, 200, "SWIRL LV 1", 1, COL_UI_SOFT, 0);
 }
@@ -338,8 +343,8 @@ static void drawLevelUp(void) {
     int cx = x + CARD_W / 2;
     if (selected) fill(x - 2, y - 2, CARD_W + 4, CARD_H + 4, COL_LEMON);
     panel(x, y, CARD_W, CARD_H, selected ? COL_WHITE : COL_UI_LIGHT);
-    fill(x + 2, y + 2, CARD_W - 4, 54, info->colour);
-    image(info->icon, cx - 24, y + 5, 3);
+    band(x + 2, y + 2, CARD_W - 4, 54, info->colour);
+    image(info->icon, cx - 24, y + 5, 2);
     textCentred(cx, y + 64, info->name[0], 1, COL_UI_DARK, 0);
     textCentred(cx, y + 75, info->name[1], 1, COL_UI_DARK, 0);
     textCentred(cx, y + 96, info->about[0], 1, COL_UI_SOFT, 0);
@@ -376,23 +381,23 @@ static void drawTitle(bool blink) {
   text(W / 2 + textWidth("BEST 00:00", 1) / 2 - textWidth(buf, 1), 92, buf, 1, COL_UI_DARK, 0);
 
   panel(20, 128, 186, 98, COL_PINK_PALE);
-  image(&img_hero_0, 30, 150, 2);
-  text(68, 142, "D-PAD   MOVE", 1, COL_UI_DARK, 0);
-  text(68, 156, "START   PAUSE", 1, COL_UI_DARK, 0);
-  text(68, 180, "AUTOMATIC SWIRL!", 1, COL_UI_SOFT, 0);
-  text(68, 192, "GRAB GEMS TO", 1, COL_UI_SOFT, 0);
-  text(68, 204, "LEVEL UP.", 1, COL_UI_SOFT, 0);
+  image(&img_hero_0, 26, 146, 2);
+  text(82, 142, "D-PAD   MOVE", 1, COL_UI_DARK, 0);
+  text(82, 156, "START   PAUSE", 1, COL_UI_DARK, 0);
+  text(82, 180, "AUTOMATIC SWIRL!", 1, COL_UI_SOFT, 0);
+  text(82, 192, "GRAB GEMS TO", 1, COL_UI_SOFT, 0);
+  text(82, 204, "LEVEL UP.", 1, COL_UI_SOFT, 0);
 
   panel(TITLE_DEX_X, TITLE_DEX_Y, TITLE_DEX_W, TITLE_DEX_H, COL_LEMON_LIGHT);
   int cx = TITLE_DEX_X + TITLE_DEX_W / 2;
-  image(&img_gummy_cherry_0, cx - 16, TITLE_DEX_Y + 10, 2);
-  textCentred(cx, TITLE_DEX_Y + 50, "CANDYDEX", 1, COL_UI_DARK, 0);
+  image(&img_gummy_cherry_0, cx - 24, TITLE_DEX_Y + 2, 2);
+  textCentred(cx, TITLE_DEX_Y + 52, "CANDYDEX", 1, COL_UI_DARK, 0);
   char count[8];
   bool both = nightmareKnown();
   char *p = formatInt(count, (uint32_t)(dexSeenCount() + (both ? dexNightmareSeenCount() : 0)));
   *p++ = '/';
   formatInt(p, DEX_SIZE + (both ? DEX_NIGHTMARE_SIZE : 0));
-  textCentred(cx, TITLE_DEX_Y + 64, count, 1, COL_UI_SOFT, 0);
+  textCentred(cx, TITLE_DEX_Y + 66, count, 1, COL_UI_SOFT, 0);
   textCentred(cx, TITLE_DEX_Y + 82, "Y BUTTON", 1, COL_UI_SOFT, 0);
 }
 

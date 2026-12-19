@@ -649,7 +649,11 @@ static void nightmareEvents(void) {
     sfxPlay(SFX_ROAR);
     game.bossWarning = 150;
     Enemy *tooth = spawnEnemyAt(ENEMY_SWEETTOOTH, game.hero.x, game.hero.y - TO_FIX(VIEW_HALF_H + 40));
-    if (tooth) game.bossMaxHp = tooth->hp;
+    if (tooth) {
+      // it arrives calm: rage comes at half health
+      tooth->flavour = 0;
+      game.bossMaxHp = tooth->hp;
+    }
   }
 }
 

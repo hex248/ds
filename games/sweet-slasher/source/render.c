@@ -4,6 +4,7 @@
 #include "render.h"
 
 #include "assets.h"
+#include "candy_ui.h"
 #include "core.h"
 #include "fixed.h"
 #include "game.h"
@@ -276,21 +277,12 @@ static void ring(int cx, int cy, int r, int index) {
   }
 }
 
-static void fillRect(int x, int y, int w, int h, int index) {
-  uint32_t c = game_palette_rgba[index];
-  for (int yy = y < 0 ? 0 : y; yy < y + h && yy < TOP_H; yy++)
-    for (int xx = x < 0 ? 0 : x; xx < x + w && xx < TOP_W; xx++) top[yy * SCREENS_STRIDE + xx] = c;
-}
-
-/** a small outlined bar, filled to value / max */
+/** a small candy bar, filled to value / max; (x, y, w, h) is its inside, the outline goes round it */
 static void bar(int x, int y, int w, int h, int32_t value, int32_t max, int fillIndex, int lightIndex) {
-  fillRect(x - 1, y - 1, w + 2, h + 2, COL_OUTLINE);
-  fillRect(x, y, w, h, COL_UI_PALE);
-  int inner = max > 0 ? (int)(w * value / max) : 0;
-  if (inner > w) inner = w;
-  if (inner <= 0) return;
-  fillRect(x, y, inner, h, fillIndex);
-  fillRect(x, y, inner, 1, lightIndex);
+  static const UiScreen screen = { ss_screens, SCREENS_STRIDE, TOP_W, TOP_H };
+  UiBarColours c = { game_palette_rgba[fillIndex], game_palette_rgba[lightIndex], game_palette_rgba[COL_UI_PALE],
+                     game_palette_rgba[COL_OUTLINE], game_palette_rgba[COL_WHITE] };
+  uiBar(&screen, x - 1, y - 1, w + 2, h + 2, value, max, &c);
 }
 
 /** an image turned by `angle` and scaled by `scale` (8.8 fixed), centred on (cx, cy) */
