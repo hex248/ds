@@ -168,6 +168,11 @@ static const UpgradeInfo upgradeInfo[UP_COUNT] = {
   [UP_SHADOW] = { &img_icon_shadow, { "SHADOW", "PIP" }, { "A DOUBLE", "SWIRLS TOO" }, COL_VIOLET },
 };
 
+/** an upgrade's icon; extra sweet's heart turns to blood in the nightmare */
+static const Image8 *upgradeIcon(int upgrade) {
+  return dark && upgrade == UP_HEART ? &img_icon_heart_dark : upgradeInfo[upgrade].icon;
+}
+
 // --- the candydex ------------------------------------------------------------------
 
 typedef struct {
@@ -294,7 +299,7 @@ static void drawPlay(void) {
 
   // hp and xp
   panel(10, 34, 300, 60, COL_UI_LIGHT);
-  image(&img_icon_heart, 16, 38, 1);
+  image(upgradeIcon(UP_HEART), 16, 38, 1);
   bar(46, 43, 204, 14, game.hero.hp, game.hero.maxHp, COL_PINK, COL_PINK_LIGHT);
   formatInt(buf, game.hero.hp > 0 ? game.hero.hp : 0);
   text(258, 47, buf, 1, COL_UI_DARK, 0);
@@ -324,7 +329,7 @@ static void drawPlay(void) {
   int x = 16, y = 189;
   for (int i = 0; i < UP_COUNT; i++) {
     if (!game.upgrades[i]) continue;
-    image(upgradeInfo[i].icon, x, y, 1);
+    image(upgradeIcon(i), x, y, 1);
     formatInt(buf, game.upgrades[i]);
     text(x + 23 - textWidth(buf, 1), y + 17, buf, 1, COL_UI_DARK, COL_WHITE);
     x += step;
@@ -344,7 +349,7 @@ static void drawLevelUp(void) {
     if (selected) fill(x - 2, y - 2, CARD_W + 4, CARD_H + 4, COL_LEMON);
     panel(x, y, CARD_W, CARD_H, selected ? COL_WHITE : COL_UI_LIGHT);
     band(x + 2, y + 2, CARD_W - 4, 54, info->colour);
-    image(info->icon, cx - 24, y + 5, 2);
+    image(upgradeIcon(game.choices[i]), cx - 24, y + 5, 2);
     textCentred(cx, y + 64, info->name[0], 1, COL_UI_DARK, 0);
     textCentred(cx, y + 75, info->name[1], 1, COL_UI_DARK, 0);
     textCentred(cx, y + 96, info->about[0], 1, COL_UI_SOFT, 0);

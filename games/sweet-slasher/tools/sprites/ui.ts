@@ -97,14 +97,19 @@ function feetIcon() {
   return finish("icon_feet", b, R.blue);
 }
 
-/** extra sweet: the candy heart, and a plus */
-function heartIcon() {
+/** extra sweet: the candy heart, and a plus; in the nightmare, a heart of blood, dripping */
+function heartIcon(nightmare = false) {
   const b = blank(24);
-  blobs(b, [P.ell(8, 10, 4.6, 4.4), P.ell(14.5, 10, 4.6, 4.4), P.cap(8.3, 12.5, 11.2, 20, 4.6, 1), P.cap(14.1, 12.5, 11.2, 20, 4.6, 1)], R.pink, { gloss: 0.5, ambient: 0.32 });
-  box(b, 6, 7, 2, 1, WHITE), b.pset(5, 8, WHITE);
-  const c = C(R.lemon, 4);
+  const ramp = nightmare ? R.blood : R.pink;
+  blobs(b, [P.ell(8, 10, 4.6, 4.4), P.ell(14.5, 10, 4.6, 4.4), P.cap(8.3, 12.5, 11.2, 20, 4.6, 1), P.cap(14.1, 12.5, 11.2, 20, 4.6, 1)], ramp, { gloss: 0.5, ambient: nightmare ? 0.5 : 0.32 });
+  box(b, 6, 7, 2, 1, nightmare ? C(R.flesh, 5) : WHITE), b.pset(5, 8, nightmare ? C(R.flesh, 5) : WHITE);
+  const c = nightmare ? C(R.bone, 4) : C(R.lemon, 4);
   box(b, 18, 2, 2, 6, c), box(b, 16, 4, 6, 2, c);
-  return finish("icon_heart", b, R.pink);
+  if (!nightmare) return finish("icon_heart", b, R.pink);
+  // blood running off its point
+  for (let i = 0; i < 2; i++) b.pset(11, 21 + i, C(R.blood, 2));
+  b.pset(11, 22, C(R.blood, 3));
+  return finishNightmare("icon_heart_dark", b, R.blood);
 }
 
 /** sugar magnet: the horseshoe, gems flying to it */
@@ -275,7 +280,7 @@ export function icons(): Sprite[] {
     magnet: magnetIcon, armor: armorIcon, cocoa: cocoaIcon, orbit: orbitIcon, poprocks: poprocksIcon, sugar: sugarIcon,
     scythe: scytheIcon, teeth: teethIcon, pool: poolIcon, shadow: shadowIcon,
   };
-  return Object.entries(all).map(([name, draw]) => ({ name: `icon_${name}`, frames: [draw()] }));
+  return [...Object.entries(all).map(([name, draw]) => ({ name: `icon_${name}`, frames: [draw()] })), { name: "icon_heart_dark", frames: [heartIcon(true)] }];
 }
 
 // --- candy letters ------------------------------------------------------------------------
