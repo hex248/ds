@@ -1,7 +1,7 @@
 /**
  * The tape's tracking band: a strip of jitter and grain that rolls up the
- * frame. Shared by the post shader that draws it, the crackle synthesised to
- * match it (scripts/audio/build-crackle.ts) and the stage that cues that sound.
+ * frame. Shared by the post shader that draws it, the stage that notices it
+ * pass and the hum's sag that follows it (src/audio/ambience.ts).
  */
 
 /** Frame heights per second the band climbs. */

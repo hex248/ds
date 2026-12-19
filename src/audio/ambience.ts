@@ -1,20 +1,18 @@
 import { TRACKING_PASS_SECONDS, TRACKING_WIDTH, trackingStrength } from "../scene/tracking";
 
 /**
- * The tape deck around the game: a looping hum, a crackle as the tracking
+ * The tape deck around the game: a looping hum that sags as the tracking
  * band passes, and a thump for flashes, plus the one-off sounds of the
  * ending (see scare.ts). The clips are synthesised by scripts/audio (bun run
  * build:audio).
  *
- * The hum and crackle form the bed, which ducks under the game's own sound
- * while it plays.
+ * The hum is the bed, which ducks under the game's own sound while it plays.
  */
 
 const audioUrl = (name: string) => `${import.meta.env.BASE_URL}audio/${name}.mp3`;
 
 /** The hum clip repeats exactly over 1 s to 5 s; the padding absorbs MP3 encoder delay. */
 const HUM = { url: audioUrl("hum"), loopStart: 1, loopEnd: 5, volume: 0.22 };
-const CRACKLE = { url: audioUrl("crackle"), volume: 0.35 };
 const THUMP = { url: audioUrl("thump"), volume: 0.5 };
 /** Seconds the hum takes to fade in after the enter gate. */
 const HUM_FADE_IN = 3;
@@ -49,7 +47,7 @@ export class Ambience {
     this.bed = context.createGain();
     this.hush = context.createGain();
     this.bed.connect(this.hush).connect(output);
-    for (const { url } of [HUM, CRACKLE, THUMP]) void this.load(url);
+    for (const { url } of [HUM, THUMP]) void this.load(url);
     for (const name of EFFECTS) void this.load(audioUrl(name));
   }
 
@@ -81,11 +79,9 @@ export class Ambience {
     gain.setTargetAtTime(ducked ? DUCKED_LEVEL : 1, now, DUCK_TIME);
   }
 
-  /** The tracking band has reached the middle of the frame: crackle, and let the hum sag with it. */
+  /** The tracking band has reached the middle of the frame: the hum sags with it. */
   trackingPass() {
-    if (!this.started) return;
-    void this.play(CRACKLE.url, CRACKLE.volume, this.bed);
-    if (!this.hum) return;
+    if (!this.started || !this.hum) return;
 
     // follows the band's own strength as it climbs past: none, deepest midway, none
     const curve = Float32Array.from({ length: DIP_STEPS }, (_, i) => {

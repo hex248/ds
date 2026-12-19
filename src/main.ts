@@ -12,7 +12,6 @@ import { Stage } from "./scene/stage";
 import { romTitle, type SaveState, storage } from "./storage/db";
 import { type Command, SLOT_COUNT, Ui } from "./ui/ui";
 
-const TAPE_KEY = "ds:tape";
 /** Slot used by the quick save and quick load keys. */
 const QUICK_SLOT = 1;
 
@@ -108,9 +107,6 @@ const stage = await Stage.create(
 );
 const ghost = stage.director.carts.find((cart) => cart.spec === GHOST) as Cart;
 
-let tape = localStorage.getItem(TAPE_KEY) !== "0";
-stage.cleanScreens = !tape;
-ui.setToggle("tape", tape);
 ui.setToggle("sound", !emulator.audio.muted);
 ui.setGameTitle(null);
 
@@ -328,12 +324,6 @@ function runCommand(command: Command) {
       ambience.dread(false);
       ui.closePanels();
       impact();
-      break;
-    case "tape":
-      tape = !tape;
-      localStorage.setItem(TAPE_KEY, tape ? "1" : "0");
-      stage.cleanScreens = !tape;
-      ui.setToggle("tape", tape);
       break;
     case "sound":
       emulator.audio.setMuted(!emulator.audio.muted);

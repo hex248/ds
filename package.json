@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "build:core": "./core/build.sh",
     "build:model": "./scripts/model/build.sh",
-    "build:audio": "bun scripts/audio/build-hum.ts && bun scripts/audio/build-crackle.ts && bun scripts/audio/build-thump.ts && bun scripts/audio/build-scare.ts"
+    "build:audio": "bun scripts/audio/build-hum.ts && bun scripts/audio/build-thump.ts && bun scripts/audio/build-scare.ts"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.1",

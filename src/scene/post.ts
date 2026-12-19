@@ -123,8 +123,6 @@ const compositeFragment = /* glsl */ `
 ${common}
 uniform sampler2D uTape;
 uniform sampler2D uScreens;
-/** 1 = the screens skip the tape effects entirely. */
-uniform float uCleanScreens;
 
 void main() {
   vec3 color = texture2D(uTape, vUv).rgb;
@@ -134,12 +132,11 @@ void main() {
   // time, so the sway never blurs them.
   float band;
   lineOffset(vUv.y, uTime, band);
-  float sway = wobble(vUv.y, uTime) * ${SCREEN_WOBBLE.toFixed(2)} * (1.0 - uCleanScreens);
+  float sway = wobble(vUv.y, uTime) * ${SCREEN_WOBBLE.toFixed(2)};
   vec2 screenUv = vUv + vec2(sway, 0.0);
   // premultiplied: rgb is already scaled by coverage
   vec4 screens = texture2D(uScreens, screenUv);
-  float clean = screens.a * uCleanScreens;
-  color = color * (1.0 - screens.a * (1.0 - uCleanScreens)) + screens.rgb * (1.0 - uCleanScreens);
+  color = color * (1.0 - screens.a) + screens.rgb;
 
   vec2 cell = floor(vUv * uLowResolution);
 
@@ -160,9 +157,6 @@ void main() {
   // soft vignette
   vec2 centred = vUv - 0.5;
   color *= 1.0 - dot(centred, centred) * 0.6;
-
-  // clean screens go on last, untouched
-  color = color * (1.0 - clean) + screens.rgb * uCleanScreens;
 
   gl_FragColor = vec4(max(color, 0.0), 1.0);
   #include <colorspace_fragment>
@@ -206,7 +200,6 @@ export function createPost() {
       uLowResolution: lowResolution,
       uTape: { value: null },
       uScreens: { value: null },
-      uCleanScreens: { value: 0 },
     },
     depthTest: false,
     depthWrite: false,

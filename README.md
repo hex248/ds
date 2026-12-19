@@ -5,7 +5,7 @@ A Nintendo DS emulator for the browser, presented on a 3D handheld styled after 
 - **Emulation:** DeSmuME (the [44670/desmume-wasm](https://github.com/44670/desmume-wasm) port), compiled to WebAssembly and run in a worker. No BIOS or firmware files needed.
 - **Native games:** Sweet Slasher is a 3DS game at the 3DS XL's resolution (400x240 and 320x240), not a DS ROM. The site runs a WebAssembly build of it through the same worker protocol as DeSmuME (`src/emu/native-worker.ts`).
 - **Saves:** in-game saves are written to IndexedDB automatically, keyed by a hash of the ROM. Four save-state slots per game.
-- **Look:** the scene renders at 1/4 resolution through one VHS post pass. The screens and their glass are drawn at full resolution and composited after the glow and colour smear, so games stay legible. `tape off` takes them out of the tape effects entirely.
+- **Look:** the scene renders at 1/4 resolution through one VHS post pass. The screens and their glass are drawn at full resolution and composited after the glow and colour smear, so games stay legible.
 
 ## Running
 
@@ -64,7 +64,7 @@ bun run build:audio   # public/audio/*.mp3
 
 The ending's sounds (`scripts/audio/scare`) are written for [murmur](https://www.npmjs.com/package/murmur-audio), a dev dependency.
 
-The scripts in `scripts/audio` synthesise every sound, seeded so rebuilds are identical. The crackle lasts exactly as long as the tape's tracking band takes to pass a line, using the band's speed and width from `src/scene/tracking.ts`, which the post shader also reads.
+The scripts in `scripts/audio` synthesise every sound, seeded so rebuilds are identical. As the tape's tracking band passes, the hum sags in pitch for exactly as long as the band takes to cross a line, using its speed and width from `src/scene/tracking.ts`, which the post shader also reads.
 
 ## Controls
 

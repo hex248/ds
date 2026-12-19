@@ -165,10 +165,6 @@ export class Stage {
     this.device.playing = playing;
   }
 
-  set cleanScreens(clean: boolean) {
-    this.post.composite.material.uniforms.uCleanScreens.value = clean ? 1 : 0;
-  }
-
   flash() {
     this.flashAt = performance.now() / 1000;
   }

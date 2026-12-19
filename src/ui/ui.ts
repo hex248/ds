@@ -2,7 +2,7 @@ import type { Navigation } from "../input/input";
 import type { SaveState } from "../storage/db";
 import { renderControls } from "./controls-table";
 
-export type Command = "load" | "eject" | "states" | "controls" | "reset" | "tape" | "sound";
+export type Command = "load" | "eject" | "states" | "controls" | "reset" | "sound";
 export type Panel = "menu" | "states" | "controls";
 
 export interface UiEvents {
@@ -158,7 +158,7 @@ export class Ui {
     }
   }
 
-  setToggle(command: "tape" | "sound", on: boolean) {
+  setToggle(command: "sound", on: boolean) {
     for (const button of document.querySelectorAll<HTMLButtonElement>(`[data-command="${command}"]`)) {
       button.textContent = `${command} ${on ? "on" : "off"}`;
       button.setAttribute("aria-pressed", String(on));
