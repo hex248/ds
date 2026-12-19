@@ -2,8 +2,9 @@ import { TRACKING_PASS_SECONDS, TRACKING_WIDTH, trackingStrength } from "../scen
 
 /**
  * The tape deck around the game: a looping hum, a crackle as the tracking
- * band passes, and a thump for flashes. The clips are synthesised by
- * scripts/audio (bun run build:audio).
+ * band passes, and a thump for flashes, plus the one-off sounds of the
+ * ending (see scare.ts). The clips are synthesised by scripts/audio (bun run
+ * build:audio).
  *
  * The hum and crackle form the bed, which ducks under the game's own sound
  * while it plays.
@@ -25,9 +26,14 @@ const DUCK_TIME = 0.4;
 const TRACKING_DIP_CENTS = -35;
 /** Points in the pitch sag's curve. */
 const DIP_STEPS = 32;
+/** The ending's sounds, rendered with murmur (scripts/audio/scare). */
+export type Effect = "slam" | "shards" | "creak" | "drone" | "shh" | "snap" | "mend";
+const EFFECTS: Effect[] = ["slam", "shards", "creak", "drone", "shh", "snap", "mend"];
 
 export class Ambience {
   private bed: GainNode;
+  /** Cuts the bed to silence and back, apart from ducking. */
+  private hush: GainNode;
   private hum: AudioBufferSourceNode | null = null;
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private started = false;
@@ -37,8 +43,10 @@ export class Ambience {
     private output: AudioNode,
   ) {
     this.bed = context.createGain();
-    this.bed.connect(output);
+    this.hush = context.createGain();
+    this.bed.connect(this.hush).connect(output);
     for (const { url } of [HUM, CRACKLE, THUMP]) void this.load(url);
+    for (const name of EFFECTS) void this.load(audioUrl(name));
   }
 
   /** Starts the hum, fading in. Call after a user gesture has resumed the context. */
@@ -86,14 +94,30 @@ export class Ambience {
     detune.setValueCurveAtTime(curve, now, TRACKING_PASS_SECONDS);
   }
 
+  /** Drops the hum to dead silence at once, or lets it back in slowly. */
+  silence(silent: boolean) {
+    const gain = this.hush.gain;
+    const now = this.context.currentTime;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    if (silent) gain.linearRampToValueAtTime(0, now + 0.04);
+    else gain.setTargetAtTime(1, now, 0.8);
+  }
+
+  /** One of the ending's sounds; `rate` above 1 plays it higher. */
+  effect(name: Effect, { volume = 1, rate = 1 }: { volume?: number; rate?: number } = {}) {
+    void this.play(audioUrl(name), volume, this.output, rate);
+  }
+
   /** A soft thump to go with a full-frame flash. Not ducked, as it marks something the player did. */
   thump() {
     void this.play(THUMP.url, THUMP.volume, this.output);
   }
 
-  private async play(url: string, volume: number, destination: AudioNode) {
+  private async play(url: string, volume: number, destination: AudioNode, rate = 1) {
     const source = this.context.createBufferSource();
     source.buffer = await this.load(url);
+    source.playbackRate.value = rate;
     const gain = this.context.createGain();
     gain.gain.value = volume;
     source.connect(gain).connect(destination);

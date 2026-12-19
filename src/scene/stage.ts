@@ -4,6 +4,7 @@ import {
   LinearFilter,
   MeshBasicMaterial,
   NearestFilter,
+  type Object3D,
   PerspectiveCamera,
   Raycaster,
   RGBAFormat,
@@ -23,6 +24,7 @@ import { screenSharp } from "./materials";
 import { createPost } from "./post";
 import { sharedUniforms } from "./shared-uniforms";
 import { TRACKING_WIDTH, trackingPosition } from "./tracking";
+import { Wraith } from "./wraith";
 
 const FOV = 30;
 
@@ -64,7 +66,17 @@ export class Stage {
   readonly renderer: WebGLRenderer;
   readonly device: Device;
   readonly director: Director;
-  private scene = new Scene();
+  readonly wraith: Wraith;
+  /**
+   * Objects the pointer can pick out, while something needs them (the broken
+   * handheld's pieces); hover is told what's under the pointer.
+   */
+  picker: { targets: Object3D[]; hover(object: Object3D | null): void; pick(object: Object3D): void } | null = null;
+  /** 0..1, how far the camera has crept in towards the device. */
+  push = 0;
+  private shakeAmount = 0;
+  private baseDistance = 4;
+  readonly scene = new Scene();
   private camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
   private post = createPost();
   private frameTexture: DataTexture;
@@ -85,6 +97,7 @@ export class Stage {
     canvas: HTMLCanvasElement,
     device: Device,
     carts: Cart[],
+    wraith: Wraith,
     frameTexture: DataTexture,
     private events: StageEvents,
   ) {
@@ -94,6 +107,8 @@ export class Stage {
     this.director = new Director(device, carts);
     this.frameTexture = frameTexture;
     this.scene.add(device.root);
+    this.wraith = wraith;
+    this.scene.add(wraith.root);
     for (const cart of carts) this.scene.add(cart.root);
 
     this.tape.texture.minFilter = NearestFilter;
@@ -116,11 +131,12 @@ export class Stage {
     const frameTexture = createFrameTexture(DS_LAYOUT);
     const idle = createIdleCard();
     const base = import.meta.env.BASE_URL;
-    const [device, loaded] = await Promise.all([
-      Device.load(`${base}models/ds.glb`, frameTexture, idle),
+    const [device, loaded, wraith] = await Promise.all([
+      Device.load(`${base}models/ds.glb`, `${base}models/ds-pieces.glb`, frameTexture, idle),
       Cart.loadAll(`${base}models/cart.glb`, carts, ghost),
+      Wraith.load(`${base}models/wraith.glb`),
     ]);
-    return new Stage(canvas, device, loaded, frameTexture, events);
+    return new Stage(canvas, device, loaded, wraith, frameTexture, events);
   }
 
   setFrame(pixels: Uint8Array) {
@@ -155,6 +171,29 @@ export class Stage {
     this.flashAt = performance.now() / 1000;
   }
 
+  /** Shakes the camera, hard, dying away; `amount` in model units. */
+  shake(amount: number) {
+    this.shakeAmount = Math.max(this.shakeAmount, amount);
+  }
+
+  /** Cuts the screens dead at once, rather than letting them fade. */
+  powerOff() {
+    this.device.playing = false;
+    this.power = 0;
+    this.gameMix = 0;
+  }
+
+  /** The object the pointer is over, among the picker's targets. */
+  private pickAt(event: PointerEvent): Object3D | null {
+    if (!this.picker) return null;
+    this.aim(event);
+    const hit = this.raycaster.intersectObjects(this.picker.targets, true)[0];
+    if (!hit) return null;
+    // report the target the hit mesh belongs to
+    for (let o: Object3D | null = hit.object; o; o = o.parent) if (this.picker.targets.includes(o)) return o;
+    return null;
+  }
+
   private resize() {
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -176,6 +215,7 @@ export class Stage {
       FRAME_HEIGHT / 2 / Math.tan(halfFov),
       FRAME_WIDTH / 2 / (Math.tan(halfFov) * this.camera.aspect),
     );
+    this.baseDistance = distance;
     this.camera.position.set(0, 0, distance);
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
@@ -232,6 +272,11 @@ export class Stage {
 
   private bindPointer(canvas: HTMLCanvasElement) {
     canvas.addEventListener("pointerdown", (event) => {
+      if (this.picker) {
+        const picked = this.pickAt(event);
+        if (picked) this.picker.pick(picked);
+        return;
+      }
       const cart = this.cartAt(event);
       if (cart) {
         this.events.pick(cart);
@@ -249,6 +294,12 @@ export class Stage {
       this.device.pointer.y = (event.clientY / window.innerHeight) * 2 - 1;
       if (this.touching) {
         this.events.touch(this.screenPoint(event, true));
+        return;
+      }
+      if (this.picker) {
+        const over = this.pickAt(event);
+        this.picker.hover(over);
+        canvas.style.cursor = over ? "pointer" : "";
         return;
       }
       if (this.director.phase === "shelf") {
@@ -278,6 +329,15 @@ export class Stage {
     sharedUniforms.uFlash.value = FLASH_PEAK * Math.exp(-(time - this.flashAt) / FLASH_DECAY);
 
     this.events.frame(dt);
+
+    // the camera creeps in, and shakes when something hits hard
+    this.shakeAmount *= Math.exp(-14 * dt);
+    const jolt = this.shakeAmount > 0.0005 ? this.shakeAmount : 0;
+    this.camera.position.set(
+      (Math.random() * 2 - 1) * jolt,
+      (Math.random() * 2 - 1) * jolt,
+      this.baseDistance * (1 - this.push * 0.25),
+    );
 
     // the band climbs from 0 at the bottom; its leading edge reaching the
     // middle starts a pass. a hidden tab skips the cue rather than stacking it.

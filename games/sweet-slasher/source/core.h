@@ -61,6 +61,16 @@ int ss_save_size(void);
 /** brings the save up to date mid-run (the candydex counts as it goes), for a host about to stop */
 void ss_save_sync(void);
 void ss_reset(void);
+/** what the game has to tell its host, from ss_event */
+enum {
+  SS_EVENT_NONE = 0,
+  /** the game has been beaten, and its ending has played: the site takes over from here */
+  SS_EVENT_FINISHED = 1,
+};
+
+/** the game's latest news for its host, once, then SS_EVENT_NONE */
+int ss_event(void);
+
 /** true on the title screen, where a platform may offer to quit */
 int ss_on_title(void);
 

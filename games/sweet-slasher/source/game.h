@@ -305,6 +305,10 @@ extern const EnemyKind DEX_NIGHTMARE_ORDER[DEX_NIGHTMARE_SIZE];
 int dexSeenCount(void);
 int dexNightmareSeenCount(void);
 
+/** after the sweet tooth: frames of "you win!!", then of sweet dreams before the game says it's finished */
+#define WIN_CHEER 210
+#define WIN_FINISHED 360
+
 /** the change to the nightmare: how long it runs, and when pip is shown crying */
 #define TRANSITION_FRAMES 570
 bool heroCrying(void);

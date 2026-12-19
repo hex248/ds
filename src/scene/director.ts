@@ -13,7 +13,8 @@ import type { Device, Pose } from "./device";
  * towards +z.
  */
 
-export type Phase = "shelf" | "inserting" | "playing" | "ejecting";
+/** "scare": the ending has the device and its cartridge (see scare.ts); the director keeps its hands off. */
+export type Phase = "shelf" | "inserting" | "playing" | "ejecting" | "scare";
 
 export interface InsertCues {
   /** The cartridge clicked home. */
@@ -239,6 +240,9 @@ export class Director {
         device.pose = { ...PLAY };
         this.shelfPresence = 0;
         break;
+      case "scare":
+        this.shelfPresence = 0;
+        break;
       case "ejecting": {
         const t = this.clock;
         const back = { ...SHELF, spin: SHELF.spin + TURN };
@@ -262,6 +266,7 @@ export class Director {
         apply(cart.root, shelf, shelf, 0);
         continue;
       }
+      if (this.phase === "scare") continue;
       if (this.phase === "inserting") this.placeMoving(cart, this.clock);
       else if (this.phase === "ejecting") {
         // the insert move, run backwards once the device has turned round

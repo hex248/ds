@@ -6,6 +6,7 @@ import type { Action } from "./input/bindings";
 import { DS } from "./input/bindings";
 import { Input } from "./input/input";
 import type { Cart, CartSpec } from "./scene/carts";
+import { Scare } from "./scene/scare";
 import { Stage } from "./scene/stage";
 import { romTitle, type SaveState, storage } from "./storage/db";
 import { type Command, SLOT_COUNT, Ui } from "./ui/ui";
@@ -36,6 +37,8 @@ let busy = false;
 let sentKeys = -1;
 let sentTouch = "";
 let shelfKeys = 0;
+/** The ending, while it plays. */
+let scare: Scare | null = null;
 
 const emulator = new Emulator({
   frame(pixels) {
@@ -44,6 +47,9 @@ const emulator = new Emulator({
   },
   saved() {
     stage.device.blink();
+  },
+  gameEvent(event) {
+    if (event === "finished") void finale();
   },
 });
 
@@ -81,6 +87,7 @@ const stage = await Stage.create(
     frame(dt) {
       const state = input.poll(dt);
       browseShelf(state.keys);
+      scare?.update(dt);
       stage.director.update(dt);
       stage.device.update(dt, emulator.paused ? 0 : state.keys);
       stage.device.setCursor(emulator.game && !input.menuOpen ? state.cursor : null);
@@ -222,6 +229,36 @@ async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
     ui.message(error instanceof BootError ? error.message : "something went wrong loading that rom");
     if (!(error instanceof BootError)) console.error(error);
     if (stage.director.phase !== "shelf") await ejectCart();
+  } finally {
+    busy = false;
+    updateDuck();
+  }
+}
+
+/**
+ * The game's been beaten: the ending plays out on the handheld itself (see
+ * scene/scare.ts), and once the player's put it back together the cartridge
+ * comes out. The game saved its progress when it was won, and saves again
+ * as it's ejected.
+ */
+async function finale() {
+  if (busy || stage.director.phase !== "playing") return;
+  busy = true;
+  ui.closePanels();
+  scare = new Scare(stage, ambience, stage.director.inserted, {
+    message: (text) => ui.message(text),
+    hush(silent) {
+      if (silent) emulator.setPaused(true);
+      ambience.silence(silent);
+    },
+  });
+  try {
+    await scare.run();
+  } finally {
+    scare = null;
+  }
+  try {
+    await ejectCart();
   } finally {
     busy = false;
     updateDuck();

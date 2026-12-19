@@ -480,6 +480,14 @@ static void drawGameOver(bool blink) {
 static void drawWin(bool blink) {
   char buf[16];
   header();
+  if (game.stateTimer < WIN_CHEER) {
+    panel(20, 48, 280, 120, COL_WHITE);
+    textCentred(W / 2, 70, "YOU WIN!!", 4, blink ? COL_LEMON : COL_PINK, COL_OUTLINE);
+    textCentred(W / 2, 120, "THE SWEET TOOTH IS BEATEN!", 1, COL_UI_DARK, 0);
+    formatTime(buf, seconds());
+    textCentred(W / 2, 140, buf, 2, COL_CYAN, COL_OUTLINE);
+    return;
+  }
   panel(20, 40, 280, 124, COL_WHITE);
   textCentred(W / 2, 52, "YOU SURVIVED THE NIGHTMARE", 1, COL_UI_SOFT, 0);
   formatTime(buf, seconds());
@@ -491,7 +499,7 @@ static void drawWin(bool blink) {
   textCentred(W / 2, 112, line, 1, COL_UI_DARK, 0);
   if (game.newBest) textCentred(W / 2, 132, "NEW BEST!", 1, blink ? COL_LEMON : COL_PINK, COL_OUTLINE);
   textCentred(W / 2, 148, "PIP IS SAFE. FOR NOW.", 1, COL_GRAPE, 0);
-  if (game.stateTimer > 120) {
+  if (game.stateTimer > WIN_FINISHED) {
     panel(50, 180, 220, 36, COL_PINK_PALE);
     textCentred(W / 2, 194, "TAP TO WAKE UP", 1, blink ? COL_PINK : COL_UI_DARK, 0);
   }
@@ -532,7 +540,7 @@ void hudDraw(void) {
   dark = (game.phase == 2 && game.state != STATE_WIN && game.state != STATE_DEX) || (game.state == STATE_DEX && game.dexPage);
   uint32_t key = game.state | (blink << 4) | (game.choice << 5) | ((game.stateTimer > 60) << 8) | ((game.stateTimer > 20) << 9) |
                  ((uint32_t)game.dexChoice << 10) | ((uint32_t)game.dexPage << 15) | ((uint32_t)dark << 16) |
-                 ((game.stateTimer > 120) << 17);
+                 ((game.stateTimer > WIN_FINISHED) << 17) | ((game.stateTimer >= WIN_CHEER) << 18);
   bool changed = key != lastKey || game.hudDirty;
   // stats can change every frame while playing; a few redraws a second is plenty
   if (!changed || (game.state == STATE_PLAY && key == lastKey && game.frames - lastDraw < 4)) return;

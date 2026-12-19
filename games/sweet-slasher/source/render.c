@@ -594,7 +594,9 @@ void renderTop(void) {
       if (game.stateTimer > 20) text(&text_crash, 5);
       break;
     case STATE_WIN:
-      if (game.stateTimer > 40) text(&text_dreams, 4);
+      // "you win!!" bouncing over the confetti, then sweet dreams
+      if (game.stateTimer < WIN_CHEER) text(&text_youwin, 4 + ((game.stateTimer >> 3) & 1));
+      else text(&text_dreams, 4);
       break;
     default: break;
   }

@@ -87,11 +87,16 @@ function wav(samples: Float32Array): Buffer {
 
 /** Encodes mono samples to public/audio/<name>.mp3. */
 export function writeMp3(name: string, samples: Float32Array) {
+  wavToMp3(name, wav(samples));
+}
+
+/** Encodes a WAV file's bytes to public/audio/<name>.mp3. */
+export function wavToMp3(name: string, wavBytes: Uint8Array) {
   const tmp = mkdtempSync(path.join(tmpdir(), `${name}-`));
   const wavPath = path.join(tmp, `${name}.wav`);
   const out = path.join(OUT_DIR, `${name}.mp3`);
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(wavPath, wav(samples));
+  writeFileSync(wavPath, wavBytes);
 
   const result = spawnSync(
     "ffmpeg",

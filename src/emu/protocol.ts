@@ -46,7 +46,12 @@ export type FromWorker =
   | { type: "save"; data: ArrayBuffer }
   | { type: "state-saved"; id: number; data: ArrayBuffer | null }
   | { type: "state-loaded"; id: number; ok: boolean }
-  | { type: "flushed"; id: number };
+  | { type: "flushed"; id: number }
+  /** News from a native game for the site, such as that it's been beaten. */
+  | { type: "event"; event: GameEvent };
+
+/** What a native game can tell the site (see games/sweet-slasher/source/core.h). */
+export type GameEvent = "finished";
 
 /** Load errors reported by the core (see core/bridge.cpp). */
 export const ERROR_ENCRYPTED_ROM = -1001;

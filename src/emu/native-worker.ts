@@ -5,7 +5,14 @@
  * for the functions it exports). Speaks the same protocol as worker.ts, so the
  * rest of the site treats it like any other cartridge.
  */
-import { type FromWorker, frameSize, type ScreenLayout, type TouchInput, type ToWorker } from "./protocol";
+import {
+  type FromWorker,
+  frameSize,
+  type GameEvent,
+  type ScreenLayout,
+  type TouchInput,
+  type ToWorker,
+} from "./protocol";
 
 interface NativeGame {
   memory: WebAssembly.Memory;
@@ -24,7 +31,11 @@ interface NativeGame {
   ss_state_buffer(): number;
   ss_state_load(size: number): number;
   ss_screens_pointer(): number;
+  ss_event(): number;
 }
+
+/** The game's event codes (SS_EVENT_*), as the site names them. */
+const EVENTS: Record<number, GameEvent> = { 1: "finished" };
 
 /** The 3DS XL's screens. */
 const LAYOUT: ScreenLayout = { top: { width: 400, height: 240 }, bottom: { width: 320, height: 240 } };
@@ -82,6 +93,8 @@ function runFrame(): Float32Array {
   const g = game as NativeGame;
   g.ss_frame(keys, touch ? 1 : 0, touch?.x ?? 0, touch?.y ?? 0);
   if (g.ss_save_changed()) postSave();
+  const event = EVENTS[g.ss_event()];
+  if (event) post({ type: "event", event });
   audioDebt += sampleRate / FPS;
   const count = g.ss_audio(Math.floor(audioDebt));
   audioDebt -= count;

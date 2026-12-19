@@ -38,6 +38,8 @@ function glide(seconds: number, freq: (t: number) => number, wave: (p: number) =
 }
 
 const decay = (rate: number) => (t: number) => Math.exp(-t * rate);
+/** a midi note number's frequency */
+const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
 const sounds: Record<string, Float32Array> = {
   slash: (() => {
@@ -136,13 +138,37 @@ const sounds: Record<string, Float32Array> = {
   }),
   // the butcher's cleaver: a whoosh then a chop
   cleave: render(0.3, (t) => (t < 0.18 ? noise() * 0.4 * (t / 0.18) : noise() * 0.6 * Math.exp(-(t - 0.18) * 30) + sine(t * 90) * 0.5 * Math.exp(-(t - 0.18) * 20))),
-  // the end: a slow, uneasy chord that resolves
+  // the end: a bright victory fanfare, rising to a held major chord over a bouncing bass
   win: (() => {
-    const chord = [261.6, 311.1, 392, 523.3];
-    return render(2.4, (t) => {
-      const notes = t < 1.2 ? chord : [261.6, 329.6, 392, 523.3];
-      return notes.reduce((sum, f) => sum + sine(t * f) * 0.18, 0) * Math.min(1, t * 3) * Math.exp(-t * 0.8);
-    });
+    const step = 0.105;
+    // lead (midi, length in steps): a quick pickup, a climb, then a long held top note with a trill
+    const lead: [number, number][] = [
+      [72, 1], [72, 1], [72, 1], [76, 3],
+      [74, 1], [76, 1], [79, 3], [77, 1], [79, 1], [84, 6], [83, 1], [84, 1], [86, 1], [84, 8],
+    ];
+    const total = lead.reduce((sum, [, n]) => sum + n, 0) * step + 0.4;
+    const out = new Float32Array(Math.ceil(total * RATE));
+    const note = (start: number, length: number, freq: number, wave: (p: number) => number, gain: number) => {
+      const s0 = Math.floor(start * RATE);
+      let phase = 0;
+      for (let i = 0; i < length * RATE && s0 + i < out.length; i++) {
+        const t = i / RATE;
+        phase += (freq * (1 + 0.006 * Math.sin(t * 40) * Math.min(1, t * 4))) / RATE;
+        out[s0 + i] += wave(phase) * gain * Math.min(1, t * 200) * Math.min(1, (length - t) * 60);
+      }
+    };
+    let t = 0;
+    for (const [m, n] of lead) {
+      note(t, n * step * 0.95, midi(m), (p) => square(p, 0.25), 0.3);
+      // a softer harmony a third below
+      note(t, n * step * 0.95, midi(m - 4), (p) => square(p, 0.5), 0.1);
+      t += n * step;
+    }
+    // bass: root and fifth bouncing under it, ending on a long low c
+    const bass = [48, 55, 48, 55, 50, 57, 52, 59, 53, 60, 55, 62, 48, 55, 48, 48];
+    bass.forEach((m, i) => note(i * step * 2, step * 1.8, midi(m), triangle, 0.35));
+    note(bass.length * step * 2, step * 6, midi(48), triangle, 0.35);
+    return out;
   })(),
   // a cake on its way: two low, slow notes
   warn: (() => {
@@ -159,7 +185,6 @@ const sounds: Record<string, Float32Array> = {
 const BPM = 140;
 const BEAT = 60 / BPM;
 const BARS = 16;
-const midi = (n: number) => 440 * 2 ** ((n - 69) / 12);
 
 // chord roots per bar (midi) and their triads
 const progression = [60, 57, 53, 55, 60, 57, 53, 55, 53, 55, 52, 57, 53, 55, 60, 60];

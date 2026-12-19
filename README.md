@@ -33,7 +33,7 @@ DEBUG=1 bun run build:core  # symbols and runtime assertions, for stack traces
 Needs Baku (`ba`, headless Blender).
 
 ```sh
-bun run build:model                        # public/models/{ds,cart}.glb and public/favicon.png
+bun run build:model                        # public/models/{ds,ds-pieces,cart,wraith}.glb and public/favicon.png
 ./scripts/model/build.sh --preview         # also scripts/model/preview.png and cart-preview.png
 ```
 
@@ -59,8 +59,10 @@ The scripts in `tools` generate the art, label, icon and sounds into `gen/`.
 Needs ffmpeg with libmp3lame.
 
 ```sh
-bun run build:audio   # public/audio/{hum,crackle,thump}.mp3
+bun run build:audio   # public/audio/*.mp3
 ```
+
+The ending's sounds (`scripts/audio/scare`) are written for [murmur](https://www.npmjs.com/package/murmur-audio), a dev dependency.
 
 The scripts in `scripts/audio` synthesise every sound, seeded so rebuilds are identical. The crackle lasts exactly as long as the tape's tracking band takes to pass a line, using the band's speed and width from `src/scene/tracking.ts`, which the post shader also reads.
 

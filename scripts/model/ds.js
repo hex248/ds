@@ -227,4 +227,87 @@ if (params.preview) {
   });
 }
 
-return { glb: { bytes: glb.bytes, triangles: glb.triangles, bounds: glb.bounds_yup }, favicon: favicon?.path, preview: preview?.path };
+// --- the broken handheld ------------------------------------------------------
+//
+// the same model with its lid closed, cracked into five pieces: the lid and
+// the base each in two along jagged lines, and the hinge. the base's crack
+// keeps clear of the card slot, so a seated card rides with one piece. each
+// piece's origin is its middle; at their exported places they fit together.
+
+let pieces = null;
+if (params.pieces) {
+  lid.rotation_euler = [Math.PI, 0, 0];
+  C.view_layer.update();
+
+  // bake the bevels in, then gather the parts into lid, base and hinge
+  const all = Array.from(D.objects).filter((o) => o.type === "MESH");
+  bpy.ops.object.convert({ target: "MESH" }, { selected_objects: all, active_object: all[0] });
+  const under = (ob, ancestor) => {
+    for (let p = ob.parent; p; p = p.parent) if (p.name === ancestor.name) return true;
+    return false;
+  };
+  const meshesNow = Array.from(D.objects).filter((o) => o.type === "MESH");
+  const lidParts = meshesNow.filter((o) => under(o, lid));
+  const hinge = D.objects.Hinge;
+  const baseParts = meshesNow.filter((o) => !under(o, lid) && o.name !== "Hinge");
+  const join = (parts, name) => {
+    const active = parts[0];
+    bpy.ops.object.join({}, { selected_objects: parts, active_object: active });
+    bpy.ops.object.parent_clear({ type: "CLEAR_KEEP_TRANSFORM" }, { selected_objects: [active] });
+    active.name = name;
+    return active;
+  };
+  const lidWhole = join(lidParts, "LidWhole");
+  const baseWhole = join(baseParts, "BaseWhole");
+  bpy.ops.object.parent_clear({ type: "CLEAR_KEEP_TRANSFORM" }, { selected_objects: [hinge] });
+
+  /** a tall jagged wall at x ≈ `at`: everything at lower x is inside it */
+  const cutter = async (name, at, seed) => {
+    const points = [[-2, -2]];
+    for (let i = 0; i <= 10; i++) {
+      const y = -1.2 + (i / 10) * 1.5;
+      const jag = Math.sin(i * 2.3 + seed) * 0.035 + (i % 2 ? 0.02 : -0.02);
+      points.push([at + jag, y]);
+    }
+    points.push([-2, 2]);
+    // counter-clockwise: out along the bottom, up the crack, back along the top
+    return prism(name, points, -1, 1, "Bezel");
+  };
+
+  const split = async (whole, at, seed, names) => {
+    const wall = await cutter(`Cut${names[0]}`, at, seed);
+    const other = whole.copy();
+    other.data = whole.data.copy();
+    C.scene.collection.objects.link(other);
+    for (const [ob, operation] of [
+      [whole, "INTERSECT"],
+      [other, "DIFFERENCE"],
+    ]) {
+      const cut = ob.modifiers.new("Crack", "BOOLEAN");
+      cut.operation = operation;
+      cut.object = wall;
+      cut.solver = "EXACT";
+      cut.use_hole_tolerant = true;
+    }
+    bpy.ops.object.convert({ target: "MESH" }, { selected_objects: [whole, other], active_object: whole });
+    D.objects.remove(wall);
+    whole.name = names[0];
+    other.name = names[1];
+    return [whole, other];
+  };
+
+  const [lidL, lidR] = await split(lidWhole, -0.08, 1, ["PieceLidL", "PieceLidR"]);
+  const [baseL, baseR] = await split(baseWhole, 0.25, 4, ["PieceBaseL", "PieceBaseR"]);
+  hinge.name = "PieceHinge";
+  const broken = [lidL, lidR, baseL, baseR, hinge];
+  bpy.ops.object.origin_set({ type: "ORIGIN_GEOMETRY", center: "BOUNDS" }, { selected_objects: broken });
+  const out = await ba.export.glb({ path: params.pieces, objects: broken.map((o) => o.name) });
+  pieces = { bytes: out.bytes, triangles: out.triangles };
+}
+
+return {
+  glb: { bytes: glb.bytes, triangles: glb.triangles, bounds: glb.bounds_yup },
+  favicon: favicon?.path,
+  preview: preview?.path,
+  pieces,
+};

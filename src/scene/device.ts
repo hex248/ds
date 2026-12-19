@@ -63,6 +63,9 @@ export class Device {
 
   /** The model as loaded; cartridges are placed in its space. */
   readonly model: Object3D;
+  /** The handheld cracked into pieces (scripts/model/ds.js), hidden until it's broken. */
+  readonly broken: Object3D;
+  readonly pieces: Mesh[] = [];
   /** Set by the director every frame. */
   pose: Pose = { tilt: 0, spin: 0, lid: Math.PI, y: 0 };
 
@@ -79,11 +82,15 @@ export class Device {
   /** -1..1 pointer position, for a little parallax. */
   readonly pointer = { x: 0, y: 0 };
 
-  private constructor(model: Object3D, frame: Texture, idle: Texture) {
+  private constructor(model: Object3D, broken: Object3D, frame: Texture, idle: Texture) {
     // the device turns about its hinge
     model.position.y = -HINGE_HEIGHT;
     this.root.add(model);
     this.model = model;
+    broken.position.y = -HINGE_HEIGHT;
+    broken.visible = false;
+    this.root.add(broken);
+    this.broken = broken;
 
     const surfaces: Record<string, Material> = {
       Body: createSurfaceMaterial(PALETTE.body, BODY_EMISSION),
@@ -141,9 +148,62 @@ export class Device {
     for (const name of ["ScreenTop", "ScreenBottom", "BezelTop", "BezelBottom"]) find(name).layers.enable(SCREEN_LAYER);
   }
 
-  static async load(url: string, frame: Texture, idle: Texture) {
-    const gltf = await new GLTFLoader().loadAsync(url);
-    return new Device(gltf.scene, frame, idle);
+  static async load(url: string, piecesUrl: string, frame: Texture, idle: Texture) {
+    const loader = new GLTFLoader();
+    const [gltf, pieces] = await Promise.all([loader.loadAsync(url), loader.loadAsync(piecesUrl)]);
+    const device = new Device(gltf.scene, pieces.scene, frame, idle);
+    device.stylePieces();
+    return device;
+  }
+
+  /**
+   * The pieces look like the handheld, screens dark. Each piece gets its own
+   * materials, so one can glow under the pointer on its own.
+   */
+  private stylePieces() {
+    const style = (name: string) => {
+      switch (name) {
+        case "Trim":
+          return createSurfaceMaterial(PALETTE.trim, 0.12);
+        case "Bezel":
+        case "Screen":
+          return createSurfaceMaterial(PALETTE.bezel, 0.1);
+        case "Button":
+        case "Led":
+          return createSurfaceMaterial(PALETTE.button, 0.05);
+        default:
+          return createSurfaceMaterial(PALETTE.body, BODY_EMISSION);
+      }
+    };
+    for (const child of this.broken.children) {
+      const piece = child as Mesh;
+      if (!piece.isMesh && !child.children.length) continue;
+      const cache = new Map<string, ShaderMaterial>();
+      child.traverse((object) => {
+        const mesh = object as Mesh;
+        if (!mesh.isMesh) return;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const styled = materials.map((m) => {
+          const name = (m as Material).name;
+          if (!cache.has(name)) cache.set(name, style(name));
+          return cache.get(name) as ShaderMaterial;
+        });
+        mesh.material = Array.isArray(mesh.material) ? styled : styled[0];
+      });
+      (child as Mesh).userData.materials = [...cache.values()];
+      this.pieces.push(child as Mesh);
+    }
+  }
+
+  /** Lights up a piece of the broken handheld, 0..1. */
+  glowPiece(piece: Object3D, amount: number) {
+    for (const m of piece.userData.materials as ShaderMaterial[]) m.uniforms.uGlow.value = amount;
+  }
+
+  /** Swaps the whole handheld for its pieces, or back. */
+  setBroken(broken: boolean) {
+    this.model.visible = !broken;
+    this.broken.visible = broken;
   }
 
   /**

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# builds public/models/ds.glb, public/favicon.png and public/models/cart.glb
+# builds public/models/ds.glb, its broken pieces (ds-pieces.glb), public/favicon.png,
+# public/models/cart.glb and public/models/wraith.glb
 # with baku (blender). pass --preview to also write contact sheets to
 # scripts/model/preview.png and scripts/model/cart-preview.png.
 set -euo pipefail
@@ -16,7 +17,9 @@ if [ "${1:-}" = "--preview" ]; then
 fi
 
 ba --session ds-model script "$here/ds.js" --root "$root" \
-  --params "{\"out\":\"$root/public/models/ds.glb\",\"favicon\":\"$root/public/favicon.png\",\"preview\":$preview}"
+  --params "{\"out\":\"$root/public/models/ds.glb\",\"pieces\":\"$root/public/models/ds-pieces.glb\",\"favicon\":\"$root/public/favicon.png\",\"preview\":$preview}"
 ba --session ds-model script "$here/cart.js" --root "$root" \
   --params "{\"out\":\"$root/public/models/cart.glb\",\"preview\":$cart_preview}"
+ba --session ds-model script "$here/wraith.js" --root "$root" \
+  --params "{\"out\":\"$root/public/models/wraith.glb\",\"preview\":null}"
 ba --session ds-model session.shutdown >/dev/null

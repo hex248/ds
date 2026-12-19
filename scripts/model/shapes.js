@@ -91,5 +91,21 @@ export function createBuilder({ D, C, bulk, materials }) {
     return ob;
   }
 
-  return { link, prism, quad };
+  /**
+   * any mesh from raw data: `positions` as flat xyz, `faces` as lists of
+   * vertex indices (counter-clockwise from outside)
+   */
+  async function mesh(name, positions, faces, mat, { parent = null, at = [0, 0, 0] } = {}) {
+    const ob = link(D.objects.new(name, D.meshes.new(name)), parent, at);
+    await bulk.mesh_upload({
+      object: ob.name,
+      positions: new Float32Array(positions),
+      face_vertices: new Int32Array(faces.flat()),
+      face_sizes: new Int32Array(faces.map((f) => f.length)),
+    });
+    ob.data.materials.append(materials[mat]);
+    return ob;
+  }
+
+  return { link, prism, quad, mesh };
 }

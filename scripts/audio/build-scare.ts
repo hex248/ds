@@ -1,0 +1,22 @@
+/**
+ * Renders the ending's sounds with murmur (the sound files in scare/) and
+ * writes them to public/audio as MP3s: the slam, the shards, the creak of the
+ * hand, the drone under the stare, the shush, and the snap and chord of the
+ * repair. Seeded, so rebuilds are identical.
+ *
+ * Run: bun run build:audio
+ */
+import { encodeWav, renderSound } from "murmur-audio";
+import creak from "./scare/creak";
+import drone from "./scare/drone";
+import mend from "./scare/mend";
+import shards from "./scare/shards";
+import shh from "./scare/shh";
+import slam from "./scare/slam";
+import snap from "./scare/snap";
+import { wavToMp3 } from "./utils";
+
+for (const sound of [slam, shards, creak, drone, shh, snap, mend]) {
+  const { buffer } = renderSound(sound);
+  wavToMp3(sound.name, encodeWav(buffer, 16));
+}

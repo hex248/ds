@@ -1,4 +1,4 @@
-import { type Color, ShaderMaterial, type Texture, Vector4 } from "three";
+import { type Color, DoubleSide, ShaderMaterial, type Texture, Vector4 } from "three";
 import { PALETTE } from "./look";
 import { sharedUniforms, sharedUniformsGlsl } from "./shared-uniforms";
 
@@ -297,5 +297,53 @@ export function createLabelMaterial(texture: Texture) {
     },
     transparent: true,
     premultipliedAlpha: true,
+  });
+}
+
+const wraithFragment = /* glsl */ `
+${sharedUniformsGlsl}
+uniform vec3 uColor;
+/** Self-lit share, for the eyes' faint glow. */
+uniform float uEmission;
+/** 0 swallowed by the dark, 1 fully there. */
+uniform float uFade;
+/** How strong the cold light from below is. */
+uniform float uUnderlight;
+varying vec3 vNormal;
+varying vec3 vViewPosition;
+${shadeGlsl}
+
+void main() {
+  vec3 n = normalize(vNormal);
+  vec3 v = normalize(vViewPosition);
+  // lit from below and in front, as if by the broken screen's last glow, with a thin cold rim
+  vec3 under = normalize(vec3(0.15, -0.75, 0.65));
+  float light = clamp((dot(n, under) + 0.1) / 1.1, 0.0, 1.0);
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 4.0);
+  vec3 cold = vec3(0.78, 0.86, 1.0);
+  vec3 color = uColor * cold * (light * light * uUnderlight + 0.02) + cold * rim * 0.08 * uUnderlight;
+  color += uColor * uEmission;
+  // faded last, so out of sight means black, not the fog's colour
+  gl_FragColor = vec4(finish(color, vViewPosition) * uFade, 1.0);
+}
+`;
+
+/**
+ * The thing behind the handheld: lit only from below, in cold light, and
+ * faded out of (and back into) the dark by `uFade`. Seen from both sides, for
+ * the inside of its hood.
+ */
+export function createWraithMaterial(color: Color, emission = 0) {
+  return new ShaderMaterial({
+    vertexShader: surfaceVertex,
+    fragmentShader: wraithFragment,
+    side: DoubleSide,
+    uniforms: {
+      ...sharedUniforms,
+      uColor: { value: color.clone() },
+      uEmission: { value: emission },
+      uFade: { value: 0 },
+      uUnderlight: { value: 1 },
+    },
   });
 }

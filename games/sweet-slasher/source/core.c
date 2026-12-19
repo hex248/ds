@@ -27,6 +27,7 @@ static uint8_t save[SS_SAVE_SIZE];
 static int saveChanged;
 
 static uint32_t lastKeys;
+static int pendingEvent;
 static int lastTouching;
 
 /** frames pip can't be hurt after levelling up (2 seconds) */
@@ -149,7 +150,7 @@ static void handleInput(uint32_t down, bool tapped, int tx, int ty) {
       break;
     case STATE_WIN:
       // a moment to take it in, then back to the title
-      if (game.stateTimer > 120 && (tapped || (down & (SS_KEY_START | SS_KEY_A)))) {
+      if (game.stateTimer > WIN_FINISHED && (tapped || (down & (SS_KEY_START | SS_KEY_A)))) {
         ss_reset();
         sfxPlay(SFX_SELECT);
       }
@@ -256,6 +257,12 @@ void ss_reset(void) {
   hudInvalidate();
 }
 
+int ss_event(void) {
+  int event = pendingEvent;
+  pendingEvent = SS_EVENT_NONE;
+  return event;
+}
+
 int ss_on_title(void) {
   return game.state == STATE_TITLE;
 }
@@ -267,6 +274,7 @@ void ss_frame(uint32_t keys, int touching, int touchX, int touchY) {
   lastTouching = touching;
   handleInput(down, tapped, touchX, touchY);
   gameUpdate(keys, down);
+  if (game.state == STATE_WIN && game.stateTimer == WIN_FINISHED) pendingEvent = SS_EVENT_FINISHED;
   renderTop();
   hudDraw();
   audioFrame();

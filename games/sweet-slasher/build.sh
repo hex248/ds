@@ -18,7 +18,7 @@ bun tools/audio.ts
   make -f platform/3ds/Makefile -j"$(nproc)"
 
 # the core's functions are all the site calls (see source/core.h); no js glue, no imports
-exports="ss_init ss_save_buffer ss_boot ss_frame ss_audio ss_audio_buffer ss_save_changed ss_save_size ss_save_sync ss_reset ss_on_title
+exports="ss_init ss_save_buffer ss_boot ss_frame ss_audio ss_audio_buffer ss_save_changed ss_save_size ss_save_sync ss_reset ss_event ss_on_title
   ss_state_save ss_state_buffer ss_state_load ss_screens_pointer"
 mkdir -p build/web
 emcc -O2 -Wall -std=gnu11 -Isource -Igen source/*.c gen/assets.c gen/sounds.c \

@@ -717,7 +717,9 @@ static void addPop(int32_t x, int32_t y) {
   for (int i = 0; i < MAX_POPS; i++) {
     Pop *p = &game.pops[i];
     if (p->alive) continue;
-    *p = (Pop){ .alive = true, .blood = game.phase == 2 || game.transition > 0, .x = x, .y = y };
+    // blood in the nightmare, confetti again once it's beaten
+    bool blood = (game.phase == 2 && game.state != STATE_WIN) || game.transition > 0;
+    *p = (Pop){ .alive = true, .blood = blood, .x = x, .y = y };
     return;
   }
 }
@@ -1915,8 +1917,14 @@ void gameUpdate(uint32_t held, uint32_t down) {
         game.hudDirty = true;
       }
       break;
-    case STATE_GAMEOVER:
     case STATE_WIN:
+      // confetti while it says you've won
+      if (game.stateTimer < WIN_CHEER && game.stateTimer % 5 == 0)
+        addPop(game.hero.x + TO_FIX(rngRange(240) - 120), game.hero.y + TO_FIX(rngRange(150) - 75));
+      game.stateTimer++;
+      updatePops();
+      break;
+    case STATE_GAMEOVER:
       game.stateTimer++;
       updatePops();
       break;

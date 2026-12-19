@@ -316,6 +316,7 @@ tileImage("crash", stack(centre(textCells("sugar", 3, ["R", "P", "p"]), 136), ce
 tileImage("paused", textCells("paused", 3, ["G", "g", "w"]));
 tileImage("levelup", textCells("level up!", 2, ["Y", "Y", "y"]));
 tileImage("boss", textCells("boss!", 3, ["G", "G", "g", "w"]));
+tileImage("youwin", textCells("you win!!", 3, ["Y", "O", "P", "G"]));
 tileImage("dreams", stack(centre(textCells("sweet", 3, ["s", "s", "S"]), 136), centre(textCells("dreams", 3, ["s", "S", "J"]), 136)));
 
 header.push("", `#define BG_TILE_COUNT ${tiles.length}`, "extern const uint8_t bg_tiles[];", "extern const uint16_t floor_map[1024];", "extern const uint16_t floor_dark_map[1024];", "");
