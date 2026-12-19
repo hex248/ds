@@ -1,0 +1,13 @@
+diff --git i/desmume/src/slot1.cpp w/desmume/src/slot1.cpp
+index 50e8bd1..996800b 100644
+--- i/desmume/src/slot1.cpp
++++ w/desmume/src/slot1.cpp
+@@ -176,6 +176,8 @@ bool slot1_getTypeByID(u8 ID, NDS_SLOT1_TYPE &type)
+ {
+ 	for (u8 i = 0; i < NDS_SLOT1_COUNT; i++)
+ 	{
++		// the wasm port leaves some devices unbuilt
++		if (slot1_List[i] == NULL) continue;
+ 		if (slot1_List[i]->info()->id() == ID)
+ 		{
+ 			type = (NDS_SLOT1_TYPE)i;

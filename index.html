@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A Nintendo DS emulator for the browser. Load a ROM and play with a keyboard or a controller." />
+    <title>ds</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas class="scene" aria-hidden="true"></canvas>
+
+    <h1 class="sr-only">ds, a nintendo ds emulator</h1>
+    <p class="sr-only">
+      Load a .nds ROM to play it in the browser with a keyboard, a controller or the mouse on the lower screen. Saves
+      and save states are kept in this browser.
+    </p>
+
+    <input class="rom-input" type="file" accept=".nds,application/octet-stream" hidden />
+
+    <nav class="bar" aria-label="emulator">
+      <button class="text-button" type="button" data-command="load">load rom</button>
+      <button class="text-button" type="button" data-command="states">states</button>
+      <button class="text-button" type="button" data-command="controls">controls</button>
+      <button class="text-button" type="button" data-command="tape" aria-pressed="true">tape on</button>
+      <button class="text-button" type="button" data-command="sound" aria-pressed="true">sound on</button>
+    </nav>
+
+    <p class="status" role="status" aria-live="polite"></p>
+
+    <dialog class="tape" id="menu" aria-labelledby="menu-title">
+      <div class="tape-panel tape-panel-narrow">
+        <button class="text-button tape-close" type="button" data-close>close</button>
+        <div class="tape-body">
+          <h2 class="tape-title" id="menu-title">menu</h2>
+          <p class="tape-meta" data-game-title></p>
+          <ul class="menu-list">
+            <li><button class="text-button" type="button" data-close>resume</button></li>
+            <li><button class="text-button" type="button" data-command="load">load rom</button></li>
+            <li><button class="text-button" type="button" data-command="states">save states</button></li>
+            <li><button class="text-button" type="button" data-command="controls">controls</button></li>
+            <li><button class="text-button" type="button" data-command="reset">reset game</button></li>
+            <li><button class="text-button" type="button" data-command="tape">tape on</button></li>
+            <li><button class="text-button" type="button" data-command="sound">sound on</button></li>
+          </ul>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="tape" id="controls" aria-labelledby="controls-title">
+      <div class="tape-panel">
+        <button class="text-button tape-close" type="button" data-close>close</button>
+        <div class="tape-body">
+          <h2 class="tape-title" id="controls-title">controls</h2>
+          <p class="tape-meta">the game pauses while a panel is open</p>
+          <div class="tape-sections">
+            <section class="tape-section">
+              <h3>the ds</h3>
+              <table class="controls-table" data-controls="ds"></table>
+            </section>
+            <section class="tape-section">
+              <h3>the emulator</h3>
+              <table class="controls-table" data-controls="actions"></table>
+            </section>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog class="tape" id="states" aria-labelledby="states-title">
+      <div class="tape-panel">
+        <button class="text-button tape-close" type="button" data-close>close</button>
+        <div class="tape-body">
+          <h2 class="tape-title" id="states-title">save states</h2>
+          <p class="tape-meta" data-game-title></p>
+          <ol class="slots"></ol>
+          <p class="tape-note">
+            in-game saves are kept automatically. states are snapshots of the whole machine, kept in this browser.
+          </p>
+        </div>
+      </div>
+    </dialog>
+
+    <div class="gate">
+      <button class="text-button" type="button" autofocus>enter</button>
+    </div>
+
+    <div class="drop" aria-hidden="true">drop to insert</div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

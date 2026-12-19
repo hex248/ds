@@ -1,0 +1,7 @@
+node_modules
+/dist
+core/vendor
+core/build
+scripts/model/preview.png
+core/build-debug
+scripts/model/preview.cells.json

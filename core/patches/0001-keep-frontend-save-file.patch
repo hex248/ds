@@ -1,0 +1,13 @@
+diff --git i/desmume/src/mc.cpp w/desmume/src/mc.cpp
+index 2cd4273..aa5db61 100644
+--- i/desmume/src/mc.cpp
++++ w/desmume/src/mc.cpp
+@@ -412,7 +412,7 @@ BackupDevice::BackupDevice()
+ 
+ BackupDevice::~BackupDevice()
+ {
+-	delete fpMC;
++	// the save file belongs to the wasm frontend and outlives every reset
+ 	fpMC = NULL;
+ }
+ 

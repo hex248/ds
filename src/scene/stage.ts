@@ -1,0 +1,264 @@
+import {
+  DataTexture,
+  HalfFloatType,
+  LinearFilter,
+  MeshBasicMaterial,
+  NearestFilter,
+  PerspectiveCamera,
+  Raycaster,
+  RGBAFormat,
+  Scene,
+  SRGBColorSpace,
+  Vector2,
+  WebGLRenderer,
+  WebGLRenderTarget,
+} from "three";
+import { SCREEN_HEIGHT, SCREEN_WIDTH, type TouchInput } from "../emu/protocol";
+import { Device, SCREEN_LAYER } from "./device";
+import { createIdleCard } from "./idle-card";
+import { MAX_DPR, RENDER_SCALE } from "./look";
+import { screenSharp } from "./materials";
+import { createPost } from "./post";
+import { sharedUniforms } from "./shared-uniforms";
+
+const FOV = 30;
+/** Model units kept in view around the open device (it is 1.4 wide, about 1.6 tall). */
+const FRAME_WIDTH = 1.75;
+const FRAME_HEIGHT = 1.95;
+const FLASH_PEAK = 0.85;
+/** Exponential decay time constant of a flash, in seconds. */
+const FLASH_DECAY = 0.25;
+/** Backlight with no cartridge in, 0..1. */
+const IDLE_POWER = 0.45;
+/** Rate the backlight follows its target, per second. */
+const POWER_RATE = 3;
+
+export interface StageEvents {
+  /** Mouse or finger on the lower screen, in DS pixels, or null when lifted. */
+  touch(touch: TouchInput): void;
+  /** Lower screen tapped with no cartridge in. */
+  idleTap(): void;
+  /** Called every animation frame before drawing; dt in seconds. */
+  frame(dt: number): void;
+}
+
+const offscreenTarget = (type?: typeof HalfFloatType) =>
+  new WebGLRenderTarget(1, 1, { type, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: true });
+
+export class Stage {
+  readonly renderer: WebGLRenderer;
+  readonly device: Device;
+  private scene = new Scene();
+  private camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
+  private post = createPost();
+  private frameTexture: DataTexture;
+  private low = offscreenTarget(HalfFloatType);
+  private tape = offscreenTarget(HalfFloatType);
+  private screens = offscreenTarget(HalfFloatType);
+  private depthOnly = new MeshBasicMaterial({ colorWrite: false });
+  private raycaster = new Raycaster();
+  private flashAt = -Infinity;
+  private power = 0;
+  private gameMix = 0;
+  private last = performance.now();
+  private touching = false;
+
+  private constructor(
+    canvas: HTMLCanvasElement,
+    device: Device,
+    frameTexture: DataTexture,
+    private events: StageEvents,
+  ) {
+    this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+    this.renderer.setClearColor(0x000000, 1);
+    this.device = device;
+    this.frameTexture = frameTexture;
+    this.scene.add(device.root);
+
+    this.tape.texture.minFilter = NearestFilter;
+    this.tape.texture.magFilter = NearestFilter;
+    this.tape.depthBuffer = false;
+    // the screens are full resolution already; nearest keeps them sharp as they sway
+    this.screens.texture.minFilter = NearestFilter;
+    this.screens.texture.magFilter = NearestFilter;
+    this.post.tape.material.uniforms.uScene.value = this.low.texture;
+    this.post.composite.material.uniforms.uTape.value = this.tape.texture;
+    this.post.composite.material.uniforms.uScreens.value = this.screens.texture;
+
+    this.resize();
+    window.addEventListener("resize", () => this.resize());
+    this.bindPointer(canvas);
+    this.renderer.setAnimationLoop(() => this.render());
+  }
+
+  static async create(canvas: HTMLCanvasElement, events: StageEvents) {
+    const frameTexture = new DataTexture(
+      new Uint8Array(SCREEN_WIDTH * SCREEN_HEIGHT * 2 * 4),
+      SCREEN_WIDTH,
+      SCREEN_HEIGHT * 2,
+      RGBAFormat,
+    );
+    frameTexture.colorSpace = SRGBColorSpace;
+    frameTexture.minFilter = LinearFilter;
+    frameTexture.magFilter = LinearFilter;
+    frameTexture.generateMipmaps = false;
+    const idle = await createIdleCard();
+    const device = await Device.load(`${import.meta.env.BASE_URL}models/ds.glb`, frameTexture, idle);
+    return new Stage(canvas, device, frameTexture, events);
+  }
+
+  setFrame(pixels: Uint8Array) {
+    (this.frameTexture.image.data as Uint8Array).set(pixels);
+    this.frameTexture.needsUpdate = true;
+  }
+
+  set playing(playing: boolean) {
+    this.device.playing = playing;
+  }
+
+  set cleanScreens(clean: boolean) {
+    this.post.composite.material.uniforms.uCleanScreens.value = clean ? 1 : 0;
+  }
+
+  flash() {
+    this.flashAt = performance.now() / 1000;
+  }
+
+  private resize() {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio, MAX_DPR);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.setSize(width, height);
+
+    const full = this.renderer.getDrawingBufferSize(new Vector2());
+    const low = full.clone().multiplyScalar(RENDER_SCALE).round().max(new Vector2(1, 1));
+    this.low.setSize(low.x, low.y);
+    this.tape.setSize(low.x, low.y);
+    this.screens.setSize(full.x, full.y);
+    this.post.lowResolution.copy(low);
+
+    // fit the open device whichever way round the window is
+    this.camera.aspect = width / height;
+    const halfFov = ((FOV / 2) * Math.PI) / 180;
+    const distance = Math.max(
+      FRAME_HEIGHT / 2 / Math.tan(halfFov),
+      FRAME_WIDTH / 2 / (Math.tan(halfFov) * this.camera.aspect),
+    );
+    this.camera.position.set(0, 0, distance);
+    this.camera.lookAt(0, 0, 0);
+    this.camera.updateProjectionMatrix();
+    sharedUniforms.uFogNear.value = distance + 0.4;
+    sharedUniforms.uFogFar.value = distance + 3;
+  }
+
+  /** Lower screen position under the pointer in DS pixels, clamped to the screen when `clamp` is set. */
+  private screenPoint(event: PointerEvent, clamp: boolean): TouchInput {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new Vector2(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const screen = this.device.screens.bottom;
+    const hit = this.raycaster.intersectObject(screen, false)[0];
+    // glTF uvs run top down, matching DS pixel rows
+    if (hit?.uv) return { x: Math.floor(hit.uv.x * SCREEN_WIDTH), y: Math.floor(hit.uv.y * SCREEN_HEIGHT) };
+    if (!clamp) return null;
+
+    // dragged off the screen: meet the screen's plane and clamp. glTF is y-up,
+    // so the quad lies in its local xz plane with v running towards -z.
+    const inverse = screen.matrixWorld.clone().invert();
+    const origin = this.raycaster.ray.origin.clone().applyMatrix4(inverse);
+    const { ray } = this.raycaster;
+    const direction = ray.origin.clone().add(ray.direction).applyMatrix4(inverse).sub(origin);
+    if (Math.abs(direction.y) < 1e-6) return null;
+    const point = origin.add(direction.multiplyScalar(-origin.y / direction.y));
+    if (!screen.geometry.boundingBox) screen.geometry.computeBoundingBox();
+    const box = screen.geometry.boundingBox;
+    if (!box) return null;
+    const u = (point.x - box.min.x) / (box.max.x - box.min.x);
+    const v = (box.max.z - point.z) / (box.max.z - box.min.z);
+    return {
+      x: Math.min(SCREEN_WIDTH - 1, Math.max(0, Math.floor(u * SCREEN_WIDTH))),
+      y: Math.min(SCREEN_HEIGHT - 1, Math.max(0, Math.floor((1 - v) * SCREEN_HEIGHT))),
+    };
+  }
+
+  private bindPointer(canvas: HTMLCanvasElement) {
+    canvas.addEventListener("pointerdown", (event) => {
+      const point = this.screenPoint(event, false);
+      if (!point) return;
+      if (!this.device.playing) {
+        this.events.idleTap();
+        return;
+      }
+      this.touching = true;
+      canvas.setPointerCapture(event.pointerId);
+      this.events.touch(point);
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      this.device.pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
+      this.device.pointer.y = (event.clientY / window.innerHeight) * 2 - 1;
+      if (this.touching) {
+        this.events.touch(this.screenPoint(event, true));
+        return;
+      }
+      canvas.style.cursor = this.screenPoint(event, false) ? (this.device.playing ? "crosshair" : "pointer") : "";
+    });
+    const release = () => {
+      if (!this.touching) return;
+      this.touching = false;
+      this.events.touch(null);
+    };
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
+  }
+
+  private render() {
+    const now = performance.now();
+    const dt = Math.min((now - this.last) / 1000, 0.1);
+    this.last = now;
+    const time = now / 1000;
+    sharedUniforms.uTime.value = time;
+    sharedUniforms.uFlash.value = FLASH_PEAK * Math.exp(-(time - this.flashAt) / FLASH_DECAY);
+
+    this.events.frame(dt);
+
+    const playing = this.device.playing;
+    this.power += ((playing ? 1 : IDLE_POWER) - this.power) * (1 - Math.exp(-POWER_RATE * dt));
+    this.gameMix += ((playing ? 1 : 0) - this.gameMix) * (1 - Math.exp(-POWER_RATE * 2 * dt));
+    for (const material of this.device.screenMaterials) {
+      material.uniforms.uPower.value = this.power;
+      material.uniforms.uIdleMix.value = 1 - this.gameMix;
+    }
+
+    const { renderer, scene, camera } = this;
+
+    // the scene at low resolution, screens included so their light glows
+    screenSharp.value = 0;
+    camera.layers.set(0);
+    renderer.setRenderTarget(this.low);
+    renderer.render(scene, camera);
+
+    // the screens alone at full resolution, hidden where the body covers them
+    renderer.setRenderTarget(this.screens);
+    renderer.setClearColor(0x000000, 0);
+    scene.overrideMaterial = this.depthOnly;
+    renderer.render(scene, camera);
+    scene.overrideMaterial = null;
+    renderer.autoClear = false;
+    camera.layers.set(SCREEN_LAYER);
+    screenSharp.value = 1;
+    renderer.render(scene, camera);
+    renderer.autoClear = true;
+    camera.layers.set(0);
+    renderer.setClearColor(0x000000, 1);
+
+    renderer.setRenderTarget(this.tape);
+    renderer.render(this.post.tape.scene, this.post.camera);
+
+    renderer.setRenderTarget(null);
+    renderer.render(this.post.composite.scene, this.post.camera);
+  }
+}

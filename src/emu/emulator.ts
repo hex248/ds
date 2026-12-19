@@ -1,0 +1,154 @@
+import { hashRom, romTitle, storage } from "../storage/db";
+import { Audio } from "./audio";
+import { ERROR_ENCRYPTED_ROM, type FromWorker, type TouchInput, type ToWorker } from "./protocol";
+
+export interface Game {
+  id: string;
+  title: string;
+}
+
+export interface EmulatorEvents {
+  /** Both screens, top first, 256x384 RGBA. */
+  frame(pixels: Uint8Array): void;
+  /** The battery save was written to storage. */
+  saved(): void;
+}
+
+/** Thrown by `boot` with a message fit to show the player. */
+export class BootError extends Error {}
+
+/** Longest wait for the core to answer a request, in milliseconds. */
+const REQUEST_TIMEOUT = 5000;
+
+/**
+ * Owns the emulator worker. A new worker is started for every ROM, so nothing
+ * from one game can leak into the next.
+ */
+export class Emulator {
+  readonly audio = new Audio();
+  game: Game | null = null;
+  paused = false;
+
+  private worker: Worker | null = null;
+  private nextRequest = 0;
+  private pending = new Map<number, (message: FromWorker) => void>();
+
+  constructor(private events: EmulatorEvents) {}
+
+  async boot(file: File) {
+    const rom = await file.arrayBuffer();
+    if (rom.byteLength < 0x200) throw new BootError("that file is too small to be a ds rom");
+    const id = await hashRom(rom);
+    // read before the rom is handed to the worker, which detaches it
+    const title = romTitle(rom) ?? file.name.replace(/\.nds$/i, "").toLowerCase();
+    const save = (await storage.getSave(id)) ?? null;
+
+    this.stop();
+    const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    this.worker = worker;
+    this.paused = false;
+
+    await new Promise<void>((resolve, reject) => {
+      worker.onerror = () => reject(new BootError("the emulator failed to start"));
+      worker.onmessage = (event: MessageEvent<FromWorker>) => {
+        const message = event.data;
+        if (message.type === "ready") {
+          this.send({ type: "load", rom, save }, save ? [rom, save] : [rom]);
+        } else if (message.type === "loaded") {
+          resolve();
+        } else if (message.type === "error") {
+          reject(
+            new BootError(
+              message.code === ERROR_ENCRYPTED_ROM
+                ? "this rom has an encrypted secure area. use a decrypted dump"
+                : "that file isn't a rom the emulator can run",
+            ),
+          );
+        }
+      };
+      this.send({ type: "init", sampleRate: this.audio.sampleRate });
+    }).catch((error) => {
+      this.stop();
+      throw error;
+    });
+
+    this.game = { id, title };
+    worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
+    this.audio.clear();
+  }
+
+  stop() {
+    this.worker?.terminate();
+    this.worker = null;
+    this.game = null;
+    for (const resolve of this.pending.values()) resolve({ type: "error", code: 0 });
+    this.pending.clear();
+  }
+
+  setInput(keys: number, touch: TouchInput) {
+    this.send({ type: "input", keys, touch });
+  }
+
+  setPaused(paused: boolean) {
+    if (!this.worker || paused === this.paused) return;
+    this.paused = paused;
+    this.send({ type: "pause", paused });
+    if (paused) this.audio.clear();
+  }
+
+  reset() {
+    this.send({ type: "reset" });
+  }
+
+  /** Snapshot of the whole machine, or null if the core couldn't make one. */
+  async saveState(): Promise<ArrayBuffer | null> {
+    const reply = await this.request((id) => ({ type: "state-save", id }));
+    return reply?.type === "state-saved" ? reply.data : null;
+  }
+
+  async loadState(data: ArrayBuffer): Promise<boolean> {
+    // the worker takes ownership of what it's sent, so keep the stored copy intact
+    const copy = data.slice(0);
+    const reply = await this.request((id) => ({ type: "state-load", id, data: copy }), [copy]);
+    if (reply?.type !== "state-loaded" || !reply.ok) return false;
+    this.audio.clear();
+    return true;
+  }
+
+  private request(build: (id: number) => ToWorker, transfer: Transferable[] = []) {
+    if (!this.worker) return Promise.resolve(null);
+    const id = this.nextRequest++;
+    return new Promise<FromWorker | null>((resolve) => {
+      const timeout = setTimeout(() => {
+        this.pending.delete(id);
+        resolve(null);
+      }, REQUEST_TIMEOUT);
+      this.pending.set(id, (message) => {
+        clearTimeout(timeout);
+        resolve(message);
+      });
+      this.send(build(id), transfer);
+    });
+  }
+
+  private send(message: ToWorker, transfer: Transferable[] = []) {
+    this.worker?.postMessage(message, transfer);
+  }
+
+  private receive(message: FromWorker) {
+    switch (message.type) {
+      case "frame":
+        this.events.frame(new Uint8Array(message.pixels));
+        if (message.audio && !this.paused) this.audio.push(message.audio);
+        break;
+      case "save":
+        if (this.game) void storage.putSave(this.game.id, message.data).then(() => this.events.saved());
+        break;
+      case "state-saved":
+      case "state-loaded":
+        this.pending.get(message.id)?.(message);
+        this.pending.delete(message.id);
+        break;
+    }
+  }
+}

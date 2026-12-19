@@ -1,0 +1,18 @@
+diff --git i/desmume/src/mc.cpp w/desmume/src/mc.cpp
+index 2cd4273..693e16d 100644
+--- i/desmume/src/mc.cpp
++++ w/desmume/src/mc.cpp
+@@ -195,9 +195,12 @@ bool BackupDevice::load_state(EMUFILE &is)
+ 	fsize = data.size();
+ #ifndef _DONT_SAVE_BACKUP
+ 	fpMC->fseek(0, SEEK_SET);
++	// with no save data, ensure() seeks to -1, which grows a memory file without bound
+ 	if (data.size() != 0)
++	{
+ 		fpMC->fwrite((char *)&data[0], fsize);
+-	ensure(data.size(), fpMC);
++		ensure(data.size(), fpMC);
++	}
+ #endif
+ 
+ 	if (version >= 5)
