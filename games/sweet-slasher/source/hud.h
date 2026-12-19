@@ -11,4 +11,6 @@ int hudCardAt(int x, int y);
 int hudTitleDexAt(int x, int y);
 /** the candydex entry at a touch point, HUD_DEX_BACK for the back button, or -1 */
 #define HUD_DEX_BACK -2
+/** the tab to the nightmare's page, once it's been reached */
+#define HUD_DEX_PAGE -3
 int hudDexAt(int x, int y);

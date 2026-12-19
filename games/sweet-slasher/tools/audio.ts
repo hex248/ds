@@ -117,6 +117,33 @@ const sounds: Record<string, Float32Array> = {
   bubble: glide(0.06, (t) => 900 + t * 6000, (p) => square(p, 0.5), decay(45)).map((v, i) => v * 0.5 + noise() * 0.2 * Math.exp((-i / RATE) * 60)),
   // a stampede on its way: a rising two-tone whistle
   stampede: glide(0.5, (t) => (t < 0.25 ? 900 + t * 2400 : 1500 + (t - 0.25) * 2400), triangle, (t) => Math.min(1, t * 20) * Math.exp(-t * 2)),
+  // the nightmare's arrival: everything bursting at once, wet
+  splat: render(0.6, (t) => noise() * 0.6 * Math.exp(-t * 5) * (0.6 + 0.4 * Math.sin(t * 120)) + sine(t * (70 - t * 40)) * 0.5 * Math.exp(-t * 4)),
+  // pip crying: a wavering whimper, falling
+  sob: glide(0.9, (t) => 520 - t * 180 + Math.sin(t * 22) * 30, (p) => triangle(p) * 0.7 + sine(p * 2) * 0.2, (t) => Math.min(1, t * 8) * Math.exp(-t * 2.2)),
+  // a lurcher or stalker lunging: a short, harsh rasp
+  lunge: render(0.16, (t) => (noise() * 0.5 + square(t * (300 - t * 900), 0.5) * 0.3) * Math.exp(-t * 14)),
+  // a weeper's tears: a wet drip
+  weep: glide(0.12, (t) => 700 - t * 3000, sine, decay(22)).map((v, i) => v * 0.6 + noise() * 0.1 * Math.exp((-i / RATE) * 50)),
+  // a stalker vanishing: a sucked-in hiss
+  blink: render(0.25, (t) => noise() * 0.4 * Math.min(1, t * 10) * Math.exp(-((t - 0.1) ** 2) * 80)),
+  // hands bursting out of the floor
+  hands: render(0.3, (t) => noise() * 0.5 * Math.exp(-t * 9) + sine(t * 55) * 0.5 * Math.exp(-t * 8)),
+  // the sweet tooth's roar: low, grinding, long
+  roar: render(1.2, (t) => {
+    const growl = square(t * (60 + Math.sin(t * 30) * 8), 0.4) * 0.4 + noise() * 0.35;
+    return Math.tanh(growl * 2) * Math.min(1, t * 6) * Math.exp(-t * 1.6);
+  }),
+  // the butcher's cleaver: a whoosh then a chop
+  cleave: render(0.3, (t) => (t < 0.18 ? noise() * 0.4 * (t / 0.18) : noise() * 0.6 * Math.exp(-(t - 0.18) * 30) + sine(t * 90) * 0.5 * Math.exp(-(t - 0.18) * 20))),
+  // the end: a slow, uneasy chord that resolves
+  win: (() => {
+    const chord = [261.6, 311.1, 392, 523.3];
+    return render(2.4, (t) => {
+      const notes = t < 1.2 ? chord : [261.6, 329.6, 392, 523.3];
+      return notes.reduce((sum, f) => sum + sine(t * f) * 0.18, 0) * Math.min(1, t * 3) * Math.exp(-t * 0.8);
+    });
+  })(),
   // a cake on its way: two low, slow notes
   warn: (() => {
     let phase = 0;
@@ -218,6 +245,76 @@ const music = (() => {
   return out;
 })();
 sounds.music = music;
+
+// --- the nightmare's music: 16 bars at 168 bpm in d phrygian, distorted and driving ----------------
+
+const nightmare = (() => {
+  const bpm = 168;
+  const beat = 60 / bpm;
+  const bars = 16;
+  const n = Math.round(bars * 4 * beat * RATE);
+  const out = new Float32Array(n);
+  const add = (start: number, length: number, freq: number, wave: (p: number, t: number) => number, gain: number) => {
+    const s0 = Math.floor(start * RATE);
+    const e = Math.min(n, Math.floor((start + length) * RATE));
+    let phase = 0;
+    for (let i = s0; i < e; i++) {
+      const t = (i - s0) / RATE;
+      phase += freq / RATE;
+      out[i] += wave(phase, t) * gain * Math.min(1, (e - i) / 60);
+    }
+  };
+  // distortion: a hard-driven saw, clipped
+  const saw = (p: number) => 2 * (p % 1) - 1;
+  const dirty = (p: number) => Math.tanh((saw(p) + saw(p * 1.007)) * 2.2) * 0.8;
+  // roots per bar: d, e flat, d, c, d, e flat, b flat, a
+  const roots = [38, 39, 38, 36, 38, 39, 34, 33, 38, 39, 38, 36, 41, 39, 38, 37];
+  for (let bar = 0; bar < bars; bar++) {
+    const t0 = bar * 4 * beat;
+    const root = roots[bar];
+    // bass: chugging sixteenths, accents on the beat
+    for (let i = 0; i < 16; i++) {
+      const accent = i % 4 === 0 ? 1 : 0.6;
+      const note = i % 8 === 7 ? root + 1 : root;
+      add(t0 + i * (beat / 4), beat / 4 * 0.8, midi(note), (p, t) => dirty(p) * Math.exp(-t * 9), 0.32 * accent);
+    }
+    // a low drone under it all, swelling and fading with the bar
+    add(t0, 4 * beat, midi(root - 12), (p, t) => sine(p) * (0.6 + 0.4 * Math.sin(t * 7)), 0.18);
+    // the lead: a high, wavering line that circles round the minor second
+    const leadNotes = [74, 75, 74, 72, 74, 77, 75, 74];
+    if (bar >= 4) {
+      for (let i = 0; i < 4; i++) {
+        const note = leadNotes[(bar * 2 + i) % leadNotes.length] + (bar >= 12 ? 12 : 0);
+        add(t0 + i * beat, beat * 0.9, midi(note), (p, t) => {
+          const vibrato = Math.sin(t * 38) * 0.01;
+          return (sine(p * (1 + vibrato)) * 0.6 + square(p * 1.003, 0.3) * 0.25) * Math.min(1, t * 30) * Math.exp(-t * 1.5);
+        }, 0.2);
+      }
+    }
+    // drums: four on the floor with a double kick, snare on two and four, sixteenth hats
+    for (let b = 0; b < 4; b++) {
+      for (const off of b === 3 ? [0, 0.5] : [0]) {
+        const at = Math.floor((t0 + (b + off) * beat) * RATE);
+        let phase = 0;
+        for (let i = 0; i < RATE * 0.15 && at + i < n; i++) {
+          const t = i / RATE;
+          phase += (160 * Math.exp(-t * 35) + 42) / RATE;
+          out[at + i] += Math.tanh(sine(phase) * 2) * 0.6 * Math.exp(-t * 18);
+        }
+      }
+      if (b % 2 === 1) {
+        const at = Math.floor((t0 + b * beat) * RATE);
+        for (let i = 0; i < RATE * 0.18 && at + i < n; i++) out[at + i] += noise() * 0.42 * Math.exp((-i / RATE) * 16);
+      }
+      for (let h = 0; h < 4; h++) {
+        const at = Math.floor((t0 + (b + h / 4) * beat) * RATE);
+        for (let i = 0; i < RATE * 0.025 && at + i < n; i++) out[at + i] += noise() * 0.07 * Math.exp((-i / RATE) * 140);
+      }
+    }
+  }
+  return out;
+})();
+sounds.nightmare = nightmare;
 
 // --- output ----------------------------------------------------------------------------------------
 

@@ -40,10 +40,10 @@ enum {
 
 /**
  * the battery save: a tag, the best time in seconds, then the candydex (which
- * kinds have been seen, and how many of each were popped). older saves were
- * just the tag and the best time, and still load.
+ * kinds have been seen, how far pip has got, and how many of each were
+ * popped). older saves (just the best time, then a smaller candydex) still load.
  */
-#define SS_SAVE_SIZE 80
+#define SS_SAVE_SIZE 144
 
 void ss_init(int sampleRate);
 /** where the platform puts the save it loaded, before ss_boot */

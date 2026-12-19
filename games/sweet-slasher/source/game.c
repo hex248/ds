@@ -11,6 +11,10 @@
 Game game;
 Registry registry;
 
+const EnemyKind DEX_NIGHTMARE_ORDER[DEX_NIGHTMARE_SIZE] = {
+  ENEMY_HUSK, ENEMY_CRAWLER, ENEMY_LURCHER, ENEMY_WEEPER, ENEMY_BROOD, ENEMY_MITE, ENEMY_STALKER, ENEMY_BUTCHER, ENEMY_SWEETTOOTH,
+};
+
 const EnemyKind DEX_ORDER[DEX_SIZE] = {
   ENEMY_GUMMY,  ENEMY_JELLY,   ENEMY_BONBON, ENEMY_FIZZ,       ENEMY_GUMBALL,  ENEMY_CORN,   ENEMY_SPRINKLE,
   ENEMY_MACARON, ENEMY_CAKE,   ENEMY_KING,   ENEMY_FLOSS,      ENEMY_JAWBREAKER, ENEMY_LICORICE, ENEMY_BLOWER,
@@ -19,6 +23,12 @@ const EnemyKind DEX_ORDER[DEX_SIZE] = {
 int dexSeenCount(void) {
   int n = 0;
   for (int i = 0; i < DEX_SIZE; i++) n += (registry.seen >> DEX_ORDER[i]) & 1;
+  return n;
+}
+
+int dexNightmareSeenCount(void) {
+  int n = 0;
+  for (int i = 0; i < DEX_NIGHTMARE_SIZE; i++) n += (registry.seen >> DEX_NIGHTMARE_ORDER[i]) & 1;
   return n;
 }
 
@@ -114,21 +124,45 @@ static const EnemyStats stats[ENEMY_KINDS] = {
   [ENEMY_SPRINKLE] = { 6, 3, 0, 8, 5, 1 },
   [ENEMY_CAKE] = { 320, 160, 70, 20, 14, 10 },
   [ENEMY_KING] = { 600, 200, 105, 25, 14, 10 },
+  // the nightmare's: low bases, as hit points have already grown a long way by five minutes.
+  // husks go down in a few hits, the tough ones in about six
+  [ENEMY_HUSK] = { 4, 3, 160, 10, 5, 2 },
+  [ENEMY_CRAWLER] = { 8, 6, 80, 12, 6, 3 },
+  [ENEMY_LURCHER] = { 8, 6, 100, 16, 5, 4 },
+  [ENEMY_WEEPER] = { 5, 4, 60, 8, 5, 4 },
+  [ENEMY_BROOD] = { 8, 6, 62, 10, 6, 3 },
+  [ENEMY_MITE] = { 2, 1, 225, 6, 4, 1 },
+  [ENEMY_STALKER] = { 6, 5, 105, 18, 5, 5 },
+  [ENEMY_BUTCHER] = { 420, 210, 95, 28, 14, 10 },
+  [ENEMY_SWEETTOOTH] = { 800, 260, 78, 35, 22, 10 },
 };
 
 /** heavy enemies: no knockback, and the crowd parts around them */
+static bool heavyKind(EnemyKind kind) {
+  return kind == ENEMY_CAKE || kind == ENEMY_KING || kind == ENEMY_BUTCHER || kind == ENEMY_SWEETTOOTH;
+}
+
 static bool heavy(const Enemy *e) {
-  return e->kind == ENEMY_CAKE || e->kind == ENEMY_KING;
+  return heavyKind((EnemyKind)e->kind);
+}
+
+static bool vanished(const Enemy *e) {
+  return e->kind == ENEMY_STALKER && e->mode == LUNGE_GONE;
 }
 
 static bool airborne(const Enemy *e) {
-  return e->kind == ENEMY_MACARON && e->mode == MACARON_AIR;
+  return (e->kind == ENEMY_MACARON && e->mode == MACARON_AIR) || vanished(e);
+}
+
+/** the nightmare's lunging kinds share their modes */
+static bool lunges(const Enemy *e) {
+  return e->kind == ENEMY_LURCHER || e->kind == ENEMY_STALKER || e->kind == ENEMY_BUTCHER || e->kind == ENEMY_SWEETTOOTH;
 }
 
 /** enemies that move on rails of their own: never pushed, knocked or crowded aside */
 static bool onRails(const Enemy *e) {
   return heavy(e) || airborne(e) || e->kind == ENEMY_LICORICE_BODY || e->kind == ENEMY_SPRINKLE ||
-         (e->kind == ENEMY_BONBON && e->mode == BONBON_DASH);
+         (e->kind == ENEMY_BONBON && e->mode == BONBON_DASH) || (e->mode == LUNGE_DASH && lunges(e));
 }
 
 /** how far a bonbon dashes per frame, and for how long */
@@ -192,11 +226,31 @@ static bool onRails(const Enemy *e) {
 #define BUBBLE_RADIUS 22
 #define BUBBLE_BITE 10
 /** a stampede: first at 2:15, then this often; it crosses at this speed after this much warning */
-#define STAMPEDE_FIRST 135
+#define STAMPEDE_FIRST 120
 #define STAMPEDE_EVERY 150
 #define STAMPEDE_WARNING 70
 #define STAMPEDE_SPEED 430
 #define STAMPEDE_LIFE 255
+/** the nightmare begins after this many seconds of the first phase; the sweet tooth comes at this one */
+#define NIGHTMARE_AT 300
+#define SWEETTOOTH_AT 480
+/** nightmare enemies are this many percent quicker on top of the usual rise */
+#define NIGHTMARE_HASTE 25
+/** crawlers leave blood this often; it lasts this long and stings this much */
+#define TRAIL_DROP 12
+#define TRAIL_LIFE 240
+#define TRAIL_BITE 4
+/** hands rise this often, warn for this long, and grab this wide */
+#define HANDS_EVERY 720
+#define HANDS_LIFE 80
+#define HANDS_RISE 30
+#define HANDS_RADIUS 12
+#define HANDS_BITE 15
+/** lunges: how fast and how long, and the pause before */
+#define LUNGE_SPEED 760
+#define LUNGE_FRAMES 18
+#define WEEP_SPEED 380
+#define TOOTH_SPEED 420
 
 // --- upgrades ---------------------------------------------------------------------
 
@@ -312,7 +366,7 @@ static int32_t enemyHp(EnemyKind kind) {
   float t = runMinutes();
   float hp = (stats[kind].hp + stats[kind].hpPerMinute * t) * (1.0f + t * t / 4.0f);
   if (t > OVERTIME) hp *= powf(1.2f, t - OVERTIME);
-  if (kind == ENEMY_CAKE || kind == ENEMY_KING) hp = hp * game.heavyScale / 256.0f;
+  if (heavyKind(kind)) hp = hp * game.heavyScale / 256.0f;
   return hp > 1e9f ? 1000000000 : (int32_t)hp;
 }
 
@@ -348,7 +402,7 @@ static int biteBonus(void) {
 static Enemy *freeSlot(EnemyKind kind) {
   for (int i = 0; i < MAX_ENEMIES; i++)
     if (!game.enemies[i].alive) return &game.enemies[i];
-  if (kind != ENEMY_CAKE && kind != ENEMY_KING && kind != ENEMY_SPRINKLE) return NULL;
+  if (!heavyKind(kind) && kind != ENEMY_SPRINKLE) return NULL;
   Enemy *farthest = NULL;
   int32_t farthestDistance = -1;
   for (int i = 0; i < MAX_ENEMIES; i++) {
@@ -381,6 +435,12 @@ static Enemy *spawnEnemyAt(EnemyKind kind, int32_t x, int32_t y) {
   if (kind == ENEMY_FLOSS) e->timer = FLOSS_DROP;
   if (kind == ENEMY_BLOWER) e->timer = 120 + rngRange(80);
   if (kind == ENEMY_JAWBREAKER) e->aux = JAWBREAKER_SHELLS;
+  if (kind == ENEMY_WEEPER) e->timer = 80 + rngRange(60);
+  if (kind == ENEMY_CRAWLER) e->timer = TRAIL_DROP;
+  if (kind == ENEMY_STALKER) e->timer = 90 + rngRange(60);
+  if (kind == ENEMY_LURCHER) e->timer = 30 + rngRange(40);
+  if (kind == ENEMY_BUTCHER) e->timer = 120;
+  if (kind == ENEMY_SWEETTOOTH) e->timer = 150;
   return e;
 }
 
@@ -413,7 +473,7 @@ static void spawnLicorice(int32_t x, int32_t y, int32_t c, int32_t s) {
 }
 
 static void spawnEnemy(EnemyKind kind, int16_t angle, int32_t beyond) {
-  int32_t margin = (kind == ENEMY_CAKE ? 16 : 8) + 4;
+  int32_t margin = (kind == ENEMY_SWEETTOOTH ? 24 : heavyKind(kind) ? 16 : 8) + 4;
   int32_t c = fixCos(angle);
   int32_t s = fixSin(angle);
   // distance along the ray to the hidden rectangle's edge, whichever side it crosses first
@@ -459,20 +519,32 @@ static int aliveEnemies(EnemyKind kind) {
 
 /** how often each kind turns up at a given time, out of the total of all weights */
 static int spawnWeight(EnemyKind kind, int s) {
+  if (game.phase == 2) {
+    // the nightmare: its own kinds, arriving quickly one after another
+    switch (kind) {
+      case ENEMY_HUSK: return 100;
+      case ENEMY_CRAWLER: return s < 310 ? 0 : 25;
+      case ENEMY_LURCHER: return s < 320 ? 0 : 22;
+      case ENEMY_WEEPER: return s < 340 || aliveEnemies(ENEMY_WEEPER) >= 4 ? 0 : 15;
+      case ENEMY_BROOD: return s < 360 ? 0 : 15;
+      case ENEMY_STALKER: return s < 380 || aliveEnemies(ENEMY_STALKER) >= 3 ? 0 : 12;
+      default: return 0;
+    }
+  }
+  // the first phase: every kind arrives before the five minutes are up, each on its own so it can be learnt
   switch (kind) {
     case ENEMY_GUMMY: return 100;
-    case ENEMY_JELLY: return s < 40 ? 0 : mini(40, 20 + (s - 40) / 6);
-    case ENEMY_BONBON: return s < 60 ? 0 : mini(30, 10 + (s - 60) / 8);
-    case ENEMY_GUMBALL: return s < 90 ? 0 : mini(25, 8 + (s - 90) / 10);
+    case ENEMY_JELLY: return s < 30 ? 0 : mini(40, 20 + (s - 30) / 6);
+    case ENEMY_BONBON: return s < 45 ? 0 : mini(30, 10 + (s - 45) / 8);
+    case ENEMY_FIZZ: return s < 60 || aliveEnemies(ENEMY_FIZZ) >= 6 ? 0 : mini(20, 8 + (s - 60) / 10);
+    case ENEMY_GUMBALL: return s < 75 ? 0 : mini(25, 8 + (s - 75) / 10);
     // a few shooters go a long way
-    case ENEMY_CORN: return s < 120 || aliveEnemies(ENEMY_CORN) >= 4 + s / 120 ? 0 : mini(22, 8 + (s - 120) / 10);
-    // the new kinds arrive one at a time, a minute or so apart, so each can be learnt
-    case ENEMY_FIZZ: return s < 75 || aliveEnemies(ENEMY_FIZZ) >= 6 ? 0 : mini(20, 8 + (s - 75) / 10);
-    case ENEMY_MACARON: return s < 150 ? 0 : mini(18, 6 + (s - 150) / 12);
-    case ENEMY_FLOSS: return s < 210 || aliveEnemies(ENEMY_FLOSS) >= 3 ? 0 : 10;
-    case ENEMY_JAWBREAKER: return s < 270 ? 0 : mini(14, 5 + (s - 270) / 15);
-    case ENEMY_LICORICE: return s < 330 || aliveEnemies(ENEMY_LICORICE) >= 2 ? 0 : 6;
-    case ENEMY_BLOWER: return s < 390 || aliveEnemies(ENEMY_BLOWER) >= 3 ? 0 : 10;
+    case ENEMY_CORN: return s < 100 || aliveEnemies(ENEMY_CORN) >= 4 + s / 120 ? 0 : mini(22, 8 + (s - 100) / 10);
+    case ENEMY_MACARON: return s < 130 ? 0 : mini(18, 6 + (s - 130) / 12);
+    case ENEMY_FLOSS: return s < 160 || aliveEnemies(ENEMY_FLOSS) >= 3 ? 0 : 10;
+    case ENEMY_JAWBREAKER: return s < 195 ? 0 : mini(14, 5 + (s - 195) / 15);
+    case ENEMY_LICORICE: return s < 225 || aliveEnemies(ENEMY_LICORICE) >= 2 ? 0 : 6;
+    case ENEMY_BLOWER: return s < 255 || aliveEnemies(ENEMY_BLOWER) >= 3 ? 0 : 10;
     default: return 0;
   }
 }
@@ -486,7 +558,37 @@ static EnemyKind pickKind(int s) {
     if (roll < weights[k]) return (EnemyKind)k;
     roll -= weights[k];
   }
-  return ENEMY_GUMMY;
+  return game.phase == 2 ? ENEMY_HUSK : ENEMY_GUMMY;
+}
+
+static void dropHazardKind(HazardKind kind, int32_t x, int32_t y, uint16_t life);
+
+/** the nightmare's events: rings of husks, hands from the floor, butchers, and at the last the sweet tooth */
+static void nightmareEvents(int s) {
+  if (game.handsTimer && --game.handsTimer == 0) {
+    game.handsTimer = HANDS_EVERY;
+    // one under pip, two close by
+    dropHazardKind(HAZARD_HANDS, game.hero.x, game.hero.y, HANDS_LIFE);
+    for (int i = 0; i < 2; i++) {
+      int16_t a = (int16_t)rngRange(32768);
+      dropHazardKind(HAZARD_HANDS, game.hero.x + fixCos(a) * 30 / 16, game.hero.y + fixSin(a) * 30 / 16, HANDS_LIFE);
+    }
+  }
+  if (game.frames % 60 != 0) return;
+  if ((s - NIGHTMARE_AT) % 45 == 0 && s > NIGHTMARE_AT) {
+    int ring = 20 + (s - NIGHTMARE_AT) / 20;
+    for (int i = 0; i < ring; i++) spawnEnemy(ENEMY_HUSK, i * 32768 / ring, 0);
+  }
+  if (s == 360 || s == 450) {
+    sfxPlay(SFX_ROAR);
+    spawnEnemy(ENEMY_BUTCHER, rngRange(32768), 8);
+  }
+  if (s == SWEETTOOTH_AT && !gameBoss()) {
+    sfxPlay(SFX_ROAR);
+    game.bossWarning = 150;
+    Enemy *tooth = spawnEnemyAt(ENEMY_SWEETTOOTH, game.hero.x, game.hero.y - TO_FIX(VIEW_HALF_H + 40));
+    if (tooth) game.bossMaxHp = tooth->hp;
+  }
 }
 
 static void spawnTick(void) {
@@ -496,8 +598,14 @@ static void spawnTick(void) {
   } else {
     int interval = 48 - s / 5;
     int floor = s >= OVERTIME * 60 ? 6 : 9;
-    game.spawnTimer = interval < floor ? floor : interval;
     int count = 1 + s / 45;
+    if (game.phase == 2) {
+      // the nightmare comes on thick and fast
+      interval = 30 - (s - NIGHTMARE_AT) / 8;
+      floor = 6;
+      count = 3 + (s - NIGHTMARE_AT) / 30;
+    }
+    game.spawnTimer = interval < floor ? floor : interval;
     for (int i = 0; i < count && aliveEnemies(ENEMY_KINDS) < MAX_ENEMIES; i++) {
       int16_t angle = (int16_t)rngRange(32768);
       // running away only runs into more of them: most spawns land ahead of pip
@@ -505,7 +613,12 @@ static void spawnTick(void) {
       spawnEnemy(pickKind(s), angle, rngRange(24));
     }
   }
-  if (game.state != STATE_PLAY || s == 0 || game.frames % 60 != 0) return;
+  if (game.state != STATE_PLAY || s == 0) return;
+  if (game.phase == 2) {
+    nightmareEvents(s);
+    return;
+  }
+  if (game.frames % 60 != 0) return;
   // every minute a ring closes in, denser each time, with jellies in it from three minutes
   if (s % 60 == 0) {
     int ring = 18 + s / 30;
@@ -564,8 +677,10 @@ static void dropGem(int32_t x, int32_t y, int16_t value) {
 }
 
 const Enemy *gameBoss(void) {
-  for (int i = 0; i < MAX_ENEMIES; i++)
-    if (game.enemies[i].alive && game.enemies[i].kind == ENEMY_KING) return &game.enemies[i];
+  for (int i = 0; i < MAX_ENEMIES; i++) {
+    const Enemy *e = &game.enemies[i];
+    if (e->alive && (e->kind == ENEMY_KING || e->kind == ENEMY_SWEETTOOTH)) return e;
+  }
   return NULL;
 }
 
@@ -602,12 +717,16 @@ static void addPop(int32_t x, int32_t y) {
   for (int i = 0; i < MAX_POPS; i++) {
     Pop *p = &game.pops[i];
     if (p->alive) continue;
-    p->alive = true;
-    p->frame = 0;
-    p->x = x;
-    p->y = y;
+    *p = (Pop){ .alive = true, .blood = game.phase == 2 || game.transition > 0, .x = x, .y = y };
     return;
   }
+}
+
+/** blood on the floor; the oldest goes when there's no room */
+static void addDecal(int32_t x, int32_t y) {
+  Decal *d = &game.decals[game.nextDecal];
+  game.nextDecal = (uint8_t)((game.nextDecal + 1) % MAX_DECALS);
+  *d = (Decal){ .alive = true, .variant = (uint8_t)rngRange(3), .x = x, .y = y };
 }
 
 /** a pellet from an enemy in a fixed direction */
@@ -679,6 +798,7 @@ void gameReset(GameState state) {
   game.swirlCooldown = 30;
   game.spawnTimer = 30;
   game.heavyScale = 256;
+  game.phase = 1;
   game.hudDirty = true;
 }
 
@@ -701,6 +821,23 @@ static void die(void) {
   musicStop();
   sfxPlay(SFX_CRASH);
   game.hudDirty = true;
+}
+
+/** the sweet tooth falls: the nightmare is over */
+static void win(void) {
+  // everything left in the nightmare is gone with it
+  for (int i = 0; i < MAX_ENEMIES; i++) game.enemies[i].alive = false;
+  for (int i = 0; i < MAX_SHOTS; i++) game.shots[i].alive = false;
+  for (int i = 0; i < MAX_HAZARDS; i++) game.hazards[i].alive = false;
+  game.state = STATE_WIN;
+  game.stateTimer = 0;
+  game.newBest = seconds() > game.best;
+  if (game.newBest) game.best = seconds();
+  registry.flags |= REGISTRY_WON;
+  musicStop();
+  sfxPlay(SFX_WIN);
+  game.hudDirty = true;
+  gameRunEnded();
 }
 
 /** hurts pip, after armour; false once pip has crashed */
@@ -728,6 +865,7 @@ static void hitEnemy(Enemy *e, int16_t damage, int depth);
 
 static void popEnemy(Enemy *e, int depth) {
   e->alive = false;
+  if (game.phase == 2) addDecal(e->x, e->y);
   if (game.state == STATE_PLAY && e->kind != ENEMY_LICORICE_BODY) {
     markSeen((EnemyKind)e->kind);
     registry.popped[e->kind]++;
@@ -765,6 +903,17 @@ static void popEnemy(Enemy *e, int depth) {
     dropGem(e->x, e->y, stats[e->kind].gem);
     // now and then a pickup: rarely from gummies, which come in crowds
     if (rngRange(1000) < (e->kind == ENEMY_GUMMY ? 6 : 25)) dropPickup(randomPickup(), e->x, e->y);
+  }
+  if (e->kind == ENEMY_BROOD) {
+    for (int i = 0; i < 5; i++) {
+      int16_t a = (int16_t)(i * 32768 / 5 + rngRange(2000));
+      Enemy *m = spawnEnemyAt(ENEMY_MITE, e->x + fixCos(a) * 8 / 16, e->y + fixSin(a) * 8 / 16);
+      if (m) m->flash = 8;
+    }
+  }
+  if (e->kind == ENEMY_SWEETTOOTH && game.state == STATE_PLAY) {
+    win();
+    return;
   }
   if (e->kind == ENEMY_GUMBALL) {
     for (int i = 0; i < 3; i++) {
@@ -809,6 +958,11 @@ static void hitEnemy(Enemy *e, int16_t damage, int depth) {
     return;
   }
   e->hp -= damage;
+  if (e->kind == ENEMY_SWEETTOOTH && !e->flavour && e->hp * 2 < game.bossMaxHp) {
+    // its eye bursts, and it goes wild
+    e->flavour = 1;
+    sfxPlay(SFX_ROAR);
+  }
   if (e->hp <= 0) popEnemy(e, depth);
 }
 
@@ -931,13 +1085,56 @@ static void updateLollies(void) {
   }
 }
 
-static void dropHazard(int32_t x, int32_t y) {
+static void dropHazardKind(HazardKind kind, int32_t x, int32_t y, uint16_t life) {
   for (int i = 0; i < MAX_HAZARDS; i++) {
     Hazard *h = &game.hazards[i];
     if (h->alive) continue;
-    *h = (Hazard){ .alive = true, .life = STICKY_LIFE, .x = x, .y = y };
+    *h = (Hazard){ .alive = true, .kind = kind, .life = life, .x = x, .y = y };
     return;
   }
+}
+
+static void dropHazard(int32_t x, int32_t y) {
+  dropHazardKind(HAZARD_STICKY, x, y, STICKY_LIFE);
+}
+
+/** a pellet of some kind from an enemy in a fixed direction */
+static void fireKind(const Enemy *from, ShotKind kind, int16_t angle, int32_t speed) {
+  for (int i = 0; i < MAX_SHOTS; i++) {
+    Shot *s = &game.shots[i];
+    if (s->alive) continue;
+    *s = (Shot){
+      .alive = true,
+      .kind = kind,
+      .life = SHOT_LIFE,
+      .x = from->x,
+      .y = from->y,
+      .vx = (int16_t)(fixCos(angle) * speed / 4096),
+      .vy = (int16_t)(fixSin(angle) * speed / 4096),
+    };
+    return;
+  }
+}
+
+/** the angle from an enemy to pip */
+static int16_t angleTo(int32_t dx, int32_t dy) {
+  // a coarse atan2 by search: plenty for aiming
+  int16_t best = 0;
+  int32_t bestDot = -0x7fffffff;
+  for (int a = 0; a < 32768; a += 256) {
+    int32_t dot = FROM_FIX(dx) * fixCos((int16_t)a) + FROM_FIX(dy) * fixSin((int16_t)a);
+    if (dot > bestDot) {
+      bestDot = dot;
+      best = (int16_t)a;
+    }
+  }
+  return best;
+}
+
+/** sets a lunge going towards pip */
+static void aimLunge(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
+  e->vx = (int16_t)(FROM_FIX(dx) * speed / d);
+  e->vy = (int16_t)(FROM_FIX(dy) * speed / d);
 }
 
 /** a fizz bomb goes off: it hurts pip and every enemy in the blast, and leaves nothing behind */
@@ -1122,6 +1319,211 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
       }
       return;
     }
+    case ENEMY_CRAWLER:
+      if (--e->timer == 0) {
+        e->timer = TRAIL_DROP;
+        dropHazardKind(HAZARD_BLOOD, e->x, e->y, TRAIL_LIFE);
+      }
+      break;
+    case ENEMY_WEEPER: {
+      if (--e->timer == 0) {
+        e->timer = 130 + rngRange(30);
+        int16_t a = angleTo(dx, dy);
+        for (int i = -1; i <= 1; i++) fireKind(e, SHOT_BLOOD, (int16_t)(a + i * 1300), WEEP_SPEED);
+        if (game.state == STATE_PLAY) sfxPlay(SFX_WEEP);
+      }
+      int32_t mx = FROM_FIX(dx) * speed / d;
+      int32_t my = FROM_FIX(dy) * speed / d;
+      if (d > 130) {
+        e->x += mx;
+        e->y += my;
+      } else if (d < 90) {
+        e->x -= mx / 2;
+        e->y -= my / 2;
+      }
+      return;
+    }
+    case ENEMY_LURCHER:
+      // twitches, lunges, then lunges again
+      switch (e->mode) {
+        case LUNGE_STALK:
+          if (e->timer) e->timer--;
+          if (e->timer == 0 && d < 100) {
+            e->mode = LUNGE_WINDUP;
+            e->timer = e->aux ? 12 : 30;
+            aimLunge(e, dx, dy, d, LUNGE_SPEED);
+            return;
+          }
+          break;
+        case LUNGE_WINDUP:
+          if (--e->timer == 0) {
+            e->mode = LUNGE_DASH;
+            e->timer = LUNGE_FRAMES;
+            if (game.state == STATE_PLAY) sfxPlay(SFX_LUNGE);
+          }
+          return;
+        case LUNGE_DASH:
+          e->x += e->vx;
+          e->y += e->vy;
+          if (--e->timer) return;
+          if (!e->aux) {
+            // the second lunge, re-aimed
+            e->aux = 1;
+            e->mode = LUNGE_WINDUP;
+            e->timer = 12;
+            aimLunge(e, dx, dy, d, LUNGE_SPEED);
+          } else {
+            e->aux = 0;
+            e->mode = LUNGE_REST;
+            e->timer = 60;
+          }
+          return;
+        default:
+          if (--e->timer == 0) {
+            e->mode = LUNGE_STALK;
+            e->timer = 40 + rngRange(40);
+          }
+          return;
+      }
+      break;
+    case ENEMY_STALKER:
+      switch (e->mode) {
+        case LUNGE_STALK:
+          if (--e->timer) break;
+          // vanish, and mark where it'll come back: beside pip
+          e->mode = LUNGE_GONE;
+          e->timer = 45;
+          {
+            int16_t a = (int16_t)rngRange(32768);
+            e->tx = game.hero.x + fixCos(a) * 36 / 16;
+            e->ty = game.hero.y + fixSin(a) * 36 / 16;
+          }
+          if (game.state == STATE_PLAY) sfxPlay(SFX_BLINK);
+          return;
+        case LUNGE_GONE:
+          if (--e->timer) return;
+          e->x = e->tx;
+          e->y = e->ty;
+          e->mode = LUNGE_WINDUP;
+          e->timer = 24;
+          return;
+        case LUNGE_WINDUP:
+          if (--e->timer) return;
+          aimLunge(e, dx, dy, d, LUNGE_SPEED - 40);
+          e->mode = LUNGE_DASH;
+          e->timer = LUNGE_FRAMES - 2;
+          if (game.state == STATE_PLAY) sfxPlay(SFX_LUNGE);
+          return;
+        case LUNGE_DASH:
+          e->x += e->vx;
+          e->y += e->vy;
+          if (--e->timer == 0) {
+            e->mode = LUNGE_REST;
+            e->timer = 40;
+          }
+          return;
+        default:
+          if (--e->timer == 0) {
+            e->mode = LUNGE_STALK;
+            e->timer = 150 + rngRange(60);
+          }
+          return;
+      }
+      break;
+    case ENEMY_BUTCHER:
+      // alternates a cleave in front of it and a charge
+      switch (e->mode) {
+        case LUNGE_STALK:
+          if (--e->timer) break;
+          e->mode = LUNGE_WINDUP;
+          e->timer = e->aux ? 30 : 40;
+          aimLunge(e, dx, dy, d, 620);
+          return;
+        case LUNGE_WINDUP:
+          if (--e->timer) return;
+          if (e->aux) {
+            e->mode = LUNGE_DASH;
+            e->timer = 28;
+            if (game.state == STATE_PLAY) sfxPlay(SFX_LUNGE);
+            return;
+          }
+          // the cleave: everything in a wedge in front
+          if (game.state == STATE_PLAY) sfxPlay(SFX_CLEAVE);
+          if (d < 50) {
+            int32_t facing = FROM_FIX(dx) * e->vx + FROM_FIX(dy) * e->vy;
+            if (facing > 0 && facing * 10 > d * 620 * 3) hurtHero(stats[ENEMY_BUTCHER].bite + biteBonus());
+          }
+          e->aux = 1;
+          e->mode = LUNGE_REST;
+          e->timer = 30;
+          return;
+        case LUNGE_DASH:
+          e->x += e->vx;
+          e->y += e->vy;
+          if (--e->timer == 0) {
+            e->aux = 0;
+            e->mode = LUNGE_REST;
+            e->timer = 40;
+          }
+          return;
+        default:
+          if (--e->timer == 0) {
+            e->mode = LUNGE_STALK;
+            e->timer = 90;
+          }
+          return;
+      }
+      break;
+    case ENEMY_SWEETTOOTH: {
+      bool wild = e->flavour;
+      if (wild) speed = speed * 3 / 2;
+      switch (e->mode) {
+        case LUNGE_STALK:
+          if (--e->timer) break;
+          e->timer = wild ? 100 : 150;
+          e->aux = (uint8_t)((e->aux + 1) % 3);
+          if (e->aux == 0) {
+            // a spray of teeth: a fan at pip, or a full ring when wild
+            int16_t a = angleTo(dx, dy);
+            int count = wild ? 16 : 9;
+            for (int i = 0; i < count; i++) {
+              int16_t shot = wild ? (int16_t)(i * 32768 / count) : (int16_t)(a + (i - count / 2) * 1100);
+              fireKind(e, SHOT_TOOTH, shot, TOOTH_SPEED);
+            }
+            if (game.state == STATE_PLAY) sfxPlay(SFX_SHOOT);
+          } else if (e->aux == 1) {
+            for (int i = 0; i < (wild ? 8 : 6); i++) {
+              int16_t a = (int16_t)(i * 32768 / (wild ? 8 : 6));
+              spawnEnemyAt(ENEMY_HUSK, e->x + fixCos(a) * 30 / 16, e->y + fixSin(a) * 30 / 16);
+            }
+          } else {
+            e->mode = LUNGE_WINDUP;
+            e->timer = wild ? 34 : 50;
+            aimLunge(e, dx, dy, d, wild ? 720 : 640);
+            if (game.state == STATE_PLAY) sfxPlay(SFX_ROAR);
+            return;
+          }
+          break;
+        case LUNGE_WINDUP:
+          if (--e->timer == 0) {
+            e->mode = LUNGE_DASH;
+            e->timer = 34;
+          }
+          return;
+        case LUNGE_DASH:
+          e->x += e->vx;
+          e->y += e->vy;
+          if (--e->timer == 0) {
+            e->mode = LUNGE_STALK;
+            e->timer = wild ? 60 : 90;
+          }
+          return;
+        default:
+          e->mode = LUNGE_STALK;
+          return;
+      }
+      break;
+    }
     case ENEMY_KING:
       if (--e->timer == 0) {
         e->timer = KING_ATTACK_FRAMES;
@@ -1176,6 +1578,7 @@ static void updateEnemies(void) {
     if (d == 0) d = 1;
     int32_t speed = stats[e->kind].speed + (e->kind == ENEMY_GUMMY ? e->flavour * 6 : 0);
     speed += speed * m * SPEEDUP / 100;
+    if (game.phase == 2) speed += speed * NIGHTMARE_HASTE / 100;
     if (e->flash) speed /= 3;
     steer(e, dx, dy, d, speed);
     if (!e->alive || airborne(e)) continue;
@@ -1238,7 +1641,7 @@ static void updateShots(void) {
     if (absi(dx) > TO_FIX(7) || absi(dy) > TO_FIX(7) || lengthPx(dx, dy) > 7) continue;
     if (game.hero.invincible || game.state != STATE_PLAY) continue;
     s->alive = false;
-    if (!hurtHero(SHOT_BITE + biteBonus())) return;
+    if (!hurtHero((s->kind == SHOT_TOOTH ? SHOT_BITE + 4 : SHOT_BITE) + biteBonus())) return;
   }
 }
 
@@ -1360,7 +1763,97 @@ static void updateHazards(void) {
     }
     int32_t dx = h->x - game.hero.x;
     int32_t dy = h->y - game.hero.y;
-    if (absi(dx) < TO_FIX(STICKY_RADIUS) && absi(dy) < TO_FIX(STICKY_RADIUS)) game.sticky = STICKY_LINGER;
+    if (h->kind == HAZARD_HANDS) {
+      // they warn, then burst up and grab whatever's there
+      if (h->life == HANDS_RISE) sfxPlay(SFX_HANDS);
+      if (h->life <= HANDS_RISE && h->life > 10 && absi(dx) < TO_FIX(HANDS_RADIUS) && absi(dy) < TO_FIX(HANDS_RADIUS))
+        if (!hurtHero(HANDS_BITE + biteBonus())) return;
+      continue;
+    }
+    if (absi(dx) < TO_FIX(STICKY_RADIUS) && absi(dy) < TO_FIX(STICKY_RADIUS)) {
+      game.sticky = STICKY_LINGER;
+      if (h->kind == HAZARD_BLOOD && !hurtHero(TRAIL_BITE + biteBonus() / 2)) return;
+    }
+  }
+}
+
+// --- the change to the nightmare ---------------------------------------------------------
+
+// the transition's beats, in frames
+#define T_IMPLODE 90
+#define T_DARK 170
+#define T_CRY 230
+#define T_ZOOM_IN 200
+#define T_ZOOMED 290
+#define T_ZOOM_OUT 420
+#define T_UNZOOMED 500
+/** how dim it gets, out of 256, while pip cries */
+#define DIM 110
+
+bool heroCrying(void) {
+  return game.phase == 2 && (game.transition == 0 || game.transition >= T_CRY);
+}
+
+int transitionLight(void) {
+  int t = game.transition;
+  if (t < T_IMPLODE) return 256;
+  if (t < T_DARK) return 256 - (256 - DIM) * (t - T_IMPLODE) / (T_DARK - T_IMPLODE);
+  if (t < T_UNZOOMED) return DIM;
+  return DIM + (256 - DIM) * (t - T_UNZOOMED) / (TRANSITION_FRAMES - T_UNZOOMED);
+}
+
+int transitionZoom(void) {
+  int t = game.transition;
+  if (t < T_ZOOM_IN || t >= T_UNZOOMED) return 256;
+  if (t < T_ZOOMED) return 256 + 512 * (t - T_ZOOM_IN) / (T_ZOOMED - T_ZOOM_IN);
+  if (t < T_ZOOM_OUT) return 768;
+  return 768 - 512 * (t - T_ZOOM_OUT) / (T_UNZOOMED - T_ZOOM_OUT);
+}
+
+/**
+ * the music stalls, everything implodes in blood, the lights go down, and
+ * the camera closes in on pip, crying, before the nightmare begins. the
+ * clock and everything in the world wait while it plays.
+ */
+static void updateTransition(void) {
+  int t = ++game.transition;
+  if (t < T_IMPLODE) {
+    // the tape stalls
+    musicWarp(1000 - 750 * t / T_IMPLODE);
+    musicVolume(60 - 40 * t / T_IMPLODE);
+  }
+  if (t == T_IMPLODE) {
+    musicStop();
+    sfxPlay(SFX_SPLAT);
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+      Enemy *e = &game.enemies[i];
+      if (!e->alive) continue;
+      e->alive = false;
+      addDecal(e->x, e->y);
+      addPop(e->x, e->y);
+    }
+    for (int i = 0; i < MAX_SHOTS; i++) game.shots[i].alive = false;
+    for (int i = 0; i < MAX_HAZARDS; i++) game.hazards[i].alive = false;
+    for (int i = 0; i < MAX_PICKUPS; i++) game.pickups[i].alive = false;
+    for (int b = 0; b < BOOSTS; b++) game.boosts[b] = 0;
+  }
+  if (t == T_DARK) {
+    game.phase = 2;
+    registry.flags |= REGISTRY_NIGHTMARE;
+    game.hudDirty = true;
+  }
+  if (t == T_CRY + 20) sfxPlay(SFX_SOB);
+  if (t == T_UNZOOMED) {
+    musicPlay(MUSIC_NIGHTMARE);
+    musicVolume(60);
+  }
+  updatePops();
+  if (t >= TRANSITION_FRAMES) {
+    game.transition = 0;
+    game.hero.invincible = 120;
+    game.spawnTimer = 20;
+    game.handsTimer = HANDS_EVERY / 2;
+    game.hudDirty = true;
   }
 }
 
@@ -1390,6 +1883,14 @@ void gameUpdate(uint32_t held, uint32_t down) {
       game.pendingLevels = 0;
       break;
     case STATE_PLAY:
+      if (game.transition) {
+        updateTransition();
+        break;
+      }
+      if (game.phase == 1 && seconds() >= NIGHTMARE_AT) {
+        game.transition = 1;
+        break;
+      }
       game.frames++;
       if (game.frames % 60 == 0) game.hudDirty = true;
       if (game.hero.invincible) game.hero.invincible--;
@@ -1415,6 +1916,7 @@ void gameUpdate(uint32_t held, uint32_t down) {
       }
       break;
     case STATE_GAMEOVER:
+    case STATE_WIN:
       game.stateTimer++;
       updatePops();
       break;

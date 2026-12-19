@@ -32,6 +32,15 @@ static const Sample samples[SFX_COUNT] = {
   [SFX_HOP] = SAMPLE(hop, 60),
   [SFX_BUBBLE] = SAMPLE(bubble, 70),
   [SFX_STAMPEDE] = SAMPLE(stampede, 100),
+  [SFX_SPLAT] = SAMPLE(splat, 120),
+  [SFX_SOB] = SAMPLE(sob, 100),
+  [SFX_LUNGE] = SAMPLE(lunge, 70),
+  [SFX_WEEP] = SAMPLE(weep, 60),
+  [SFX_BLINK] = SAMPLE(blink, 70),
+  [SFX_HANDS] = SAMPLE(hands, 80),
+  [SFX_ROAR] = SAMPLE(roar, 120),
+  [SFX_CLEAVE] = SAMPLE(cleave, 90),
+  [SFX_WIN] = SAMPLE(win, 110),
 };
 
 /** frames an effect waits before it can play again, where once a frame is too often */
@@ -43,6 +52,10 @@ static const uint8_t minGap[SFX_COUNT] = {
   [SFX_BOOM] = 4,
   [SFX_HOP] = 8,
   [SFX_BUBBLE] = 4,
+  [SFX_LUNGE] = 10,
+  [SFX_WEEP] = 8,
+  [SFX_BLINK] = 10,
+  [SFX_HANDS] = 10,
 };
 
 /** effects can overlap this much; the oldest is cut off when they run out */
@@ -110,16 +123,26 @@ void audioFrame(void) {
     if (quiet[i]) quiet[i]--;
 }
 
-void musicStart(void) {
-  if (music.active) return;
+void musicPlay(MusicTrack track) {
+  int volume = music.active ? music.volume : 60;
   music = (Voice){
-    .data = snd_music,
-    .length = sizeof(snd_music),
+    .data = track == MUSIC_NIGHTMARE ? snd_nightmare : snd_music,
+    .length = track == MUSIC_NIGHTMARE ? sizeof(snd_nightmare) : sizeof(snd_music),
     .step = stepFor(SOUND_RATE),
-    .volume = 60,
+    .volume = volume,
     .loop = true,
     .active = true,
   };
+}
+
+void musicStart(void) {
+  if (music.active) return;
+  musicPlay(MUSIC_CANDY);
+}
+
+void musicWarp(int permille) {
+  if (permille < 1) permille = 1;
+  music.step = stepFor(SOUND_RATE * permille / 1000);
 }
 
 void musicStop(void) {

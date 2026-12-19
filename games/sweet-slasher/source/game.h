@@ -12,18 +12,19 @@
 
 #define MAX_ENEMIES 80
 #define MAX_GEMS 32
-#define MAX_POPS 8
+#define MAX_POPS 24
 #define MAX_SLASHES 4
 #define MAX_SHOTS 32
 #define MAX_LOLLIES 3
 #define MAX_PICKUPS 8
-#define MAX_HAZARDS 24
+#define MAX_HAZARDS 32
+#define MAX_DECALS 48
 /** a licorice rope is its head and this many segments */
 #define LICORICE_SEGMENTS 6
 
 #define SLASH_FRAMES 14
 
-typedef enum { STATE_TITLE, STATE_PLAY, STATE_PAUSE, STATE_LEVELUP, STATE_GAMEOVER, STATE_DEX } GameState;
+typedef enum { STATE_TITLE, STATE_PLAY, STATE_PAUSE, STATE_LEVELUP, STATE_GAMEOVER, STATE_DEX, STATE_WIN } GameState;
 
 typedef enum {
   ENEMY_GUMMY,
@@ -54,6 +55,24 @@ typedef enum {
   ENEMY_CAKE,
   /** the boss: fires rings of pellets and calls in gummies */
   ENEMY_KING,
+  // the nightmare (kept after the first phase's kinds, so saved counts stay put)
+  /** a hollow shell; fast, and many */
+  ENEMY_HUSK,
+  /** drags itself along, leaving a trail of blood that hurts */
+  ENEMY_CRAWLER,
+  /** twitches, then lunges twice */
+  ENEMY_LURCHER,
+  /** keeps away and weeps spreads of blood */
+  ENEMY_WEEPER,
+  /** bursts into mites */
+  ENEMY_BROOD,
+  ENEMY_MITE,
+  /** vanishes, comes back beside pip, and lunges */
+  ENEMY_STALKER,
+  /** the nightmare's elite: cleaves and charges */
+  ENEMY_BUTCHER,
+  /** the last thing in the nightmare */
+  ENEMY_SWEETTOOTH,
   ENEMY_KINDS,
 } EnemyKind;
 
@@ -85,7 +104,12 @@ typedef enum { FIZZ_CHASE, FIZZ_ARMED } FizzMode;
 /** a macaron rests on the ground between hops */
 typedef enum { MACARON_GROUND, MACARON_AIR } MacaronMode;
 
-typedef enum { SHOT_PELLET, SHOT_BUBBLE } ShotKind;
+/** lunging things: stalking, winding up, lunging, resting */
+typedef enum { LUNGE_STALK, LUNGE_WINDUP, LUNGE_DASH, LUNGE_REST, LUNGE_GONE } LungeMode;
+
+typedef enum { SHOT_PELLET, SHOT_BUBBLE, SHOT_BLOOD, SHOT_TOOTH } ShotKind;
+
+typedef enum { HAZARD_STICKY, HAZARD_BLOOD, HAZARD_HANDS } HazardKind;
 
 typedef enum {
   UP_DAMAGE,
@@ -137,12 +161,20 @@ typedef struct {
   int16_t vx, vy;
 } Shot;
 
-/** sticky floss on the floor */
+/** something on the floor that gets in pip's way: floss, a blood trail, or hands about to rise */
 typedef struct {
   bool alive;
+  uint8_t kind;
   uint16_t life;
   int32_t x, y;
 } Hazard;
+
+/** blood left on the floor in the nightmare; it's only for show */
+typedef struct {
+  bool alive;
+  uint8_t variant;
+  int32_t x, y;
+} Decal;
 
 typedef struct {
   bool alive;
@@ -163,6 +195,8 @@ typedef struct {
 typedef struct {
   bool alive;
   uint8_t frame;
+  /** a burst of blood rather than confetti */
+  bool blood;
   int32_t x, y;
 } Pop;
 
@@ -197,6 +231,14 @@ typedef struct {
   Shot shots[MAX_SHOTS];
   Pickup pickups[MAX_PICKUPS];
   Hazard hazards[MAX_HAZARDS];
+  Decal decals[MAX_DECALS];
+  uint8_t nextDecal;
+  /** 1, then 2 once the nightmare begins */
+  uint8_t phase;
+  /** frames into the change to the nightmare, or 0 when not changing */
+  uint16_t transition;
+  /** frames until the next hands rise */
+  uint16_t handsTimer;
   /** frames pip stays slowed after leaving sticky floss */
   uint8_t sticky;
   /** elites' and the boss's hit points are scaled by this (8.8 fixed), from how quickly the last one fell */
@@ -214,8 +256,9 @@ typedef struct {
   int32_t bossMaxHp;
   /** kinds seen for the first time this run, for the game over page */
   uint8_t newSeen;
-  /** the candydex entry picked, as an index into DEX_ORDER */
+  /** the candydex entry picked, and its page (0, or 1 for the nightmare's) */
   uint8_t dexChoice;
+  uint8_t dexPage;
 
   /** the lollipops' turn about pip, in fixed.h angle units */
   uint16_t orbitAngle;
@@ -242,15 +285,32 @@ extern Game game;
  */
 typedef struct {
   uint32_t seen;
+  /** REGISTRY_* */
+  uint32_t flags;
   uint32_t popped[ENEMY_KINDS];
 } Registry;
 
+/** the nightmare has been reached, so the candydex shows its page */
+#define REGISTRY_NIGHTMARE 1
+/** the sweet tooth has been beaten */
+#define REGISTRY_WON 2
+
 extern Registry registry;
 
-/** the candydex's entries, in the order they turn up in a run (licorice segments count as the rope) */
+/** the candydex's pages, in the order things turn up in a run (licorice segments count as the rope) */
 #define DEX_SIZE 14
+#define DEX_NIGHTMARE_SIZE 9
 extern const EnemyKind DEX_ORDER[DEX_SIZE];
+extern const EnemyKind DEX_NIGHTMARE_ORDER[DEX_NIGHTMARE_SIZE];
 int dexSeenCount(void);
+int dexNightmareSeenCount(void);
+
+/** the change to the nightmare: how long it runs, and when pip is shown crying */
+#define TRANSITION_FRAMES 570
+bool heroCrying(void);
+/** 0..256: how bright the top screen is, and how far it's zoomed in on pip (256 = not at all) */
+int transitionLight(void);
+int transitionZoom(void);
 
 void gameReset(GameState state);
 /** the random number generator's state, kept with save states */

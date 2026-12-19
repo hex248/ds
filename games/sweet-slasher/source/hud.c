@@ -14,10 +14,15 @@
 
 static uint32_t *const frame = ss_screens + TOP_H * SCREENS_STRIDE;
 static uint32_t backdrop[W * H];
+static uint32_t darkBackdrop[W * H];
+/** the nightmare's colours for the touch screen, by palette index; 0 leaves a colour as it is */
+static uint8_t darkColours[256];
+static bool dark;
 static uint32_t lastKey = 0xffffffff;
 static uint32_t lastDraw;
 
 static inline uint32_t colour(int index) {
+  if (dark && darkColours[index]) index = darkColours[index];
   return game_palette_rgba[index];
 }
 
@@ -80,6 +85,15 @@ static void image(const Image8 *img, int x, int y, int scale) {
     for (int ix = 0; ix < img->width; ix++) {
       uint8_t p = img->pixels[iy * img->width + ix];
       if (p) fill(x + ix * scale, y + iy * scale, scale, scale, p);
+    }
+}
+
+/** an image at half size, every other pixel, for the biggest things in small spaces; one colour if `shape` isn't 0 */
+static void imageHalf(const Image8 *img, int x, int y, int shape) {
+  for (int iy = 0; iy < img->height; iy += 2)
+    for (int ix = 0; ix < img->width; ix += 2) {
+      uint8_t p = img->pixels[iy * img->width + ix];
+      if (p) fill(x + ix / 2, y + iy / 2, 1, 1, shape ? shape : p);
     }
 }
 
@@ -170,10 +184,29 @@ static const DexInfo dexInfo[ENEMY_KINDS] = {
   [ENEMY_JAWBREAKER] = { &img_jawbreaker_0, "JAWBREAKER", { "THREE HARD SHELLS ROUND A SOFT CORE.", "CRACK THEM ALL AND IT GETS ANGRY." } },
   [ENEMY_LICORICE] = { &img_licorice_0, "LICORICE", { "A LONG BLACK ROPE THAT SNAKES ABOUT.", "ONLY ITS HEAD CAN BE HURT." } },
   [ENEMY_BLOWER] = { &img_blower_0, "GUM BLOWER", { "BLOWS BUBBLES THAT FOLLOW YOU ABOUT.", "POP THEM WITH YOUR SWIRL." } },
+  [ENEMY_HUSK] = { &img_husk_0, "HUSK", { "WHAT'S LEFT OF A GUMMY. HOLLOW.", "IT STILL REMEMBERS BEING HUNGRY." } },
+  [ENEMY_CRAWLER] = { &img_crawler_0, "CRAWLER", { "IT DRAGS ITSELF ALONG BY WHAT'S", "LEFT. DON'T STEP IN THE TRAIL." } },
+  [ENEMY_LURCHER] = { &img_lurcher_0, "LURCHER", { "ALL MOUTH. IT TWITCHES, THEN", "LUNGES. THEN LUNGES AGAIN." } },
+  [ENEMY_WEEPER] = { &img_weeper_0, "WEEPER", { "IT KEEPS ITS DISTANCE AND CRIES.", "THE TEARS ARE NOT TEARS." } },
+  [ENEMY_BROOD] = { &img_brood_0, "BROOD SAC", { "SOMETHING INSIDE IS MOVING.", "MANY SOMETHINGS." } },
+  [ENEMY_MITE] = { &img_mite_0, "MITE", { "IT CAME OUT OF THE SAC.", "SO DID ITS BROTHERS." } },
+  [ENEMY_STALKER] = { &img_stalker_0, "STALKER", { "IT'S NOT THERE. THEN IT'S RIGHT", "BESIDE YOU. WATCH FOR THE SHADOW." } },
+  [ENEMY_BUTCHER] = { &img_butcher_0, "THE BUTCHER", { "IT WORKS THE NIGHTMARE'S KITCHEN.", "STAY OUT OF REACH OF THE CLEAVER." } },
+  [ENEMY_SWEETTOOTH] = { &img_sweettooth_0, "THE SWEET TOOTH", { "IT ATE PIP'S WORLD. EVERY LAST", "CRUMB. NOW IT WANTS DESSERT." } },
 };
 
 static bool seen(EnemyKind kind) {
   return (registry.seen >> kind) & 1;
+}
+
+static bool nightmareKnown(void) {
+  return registry.flags & REGISTRY_NIGHTMARE;
+}
+
+/** the candydex page on show: its entries and how many */
+static const EnemyKind *dexPage(int *size) {
+  *size = game.dexPage ? DEX_NIGHTMARE_SIZE : DEX_SIZE;
+  return game.dexPage ? DEX_NIGHTMARE_ORDER : DEX_ORDER;
 }
 
 #define DEX_COLUMNS (DEX_SIZE / 2)
@@ -194,9 +227,13 @@ static int dexCellY(int i) {
 #define DEX_BACK_Y 216
 #define DEX_BACK_W 76
 #define DEX_BACK_H 20
+#define DEX_PAGE_X 136
+#define DEX_PAGE_W 94
 
 int hudDexAt(int x, int y) {
   if (x >= DEX_BACK_X && x < DEX_BACK_X + DEX_BACK_W && y >= DEX_BACK_Y && y < DEX_BACK_Y + DEX_BACK_H) return HUD_DEX_BACK;
+  if (nightmareKnown() && x >= DEX_PAGE_X && x < DEX_PAGE_X + DEX_PAGE_W && y >= DEX_BACK_Y && y < DEX_BACK_Y + DEX_BACK_H)
+    return HUD_DEX_PAGE;
   for (int i = 0; i < DEX_SIZE; i++)
     if (x >= dexCellX(i) && x < dexCellX(i) + DEX_CELL_W && y >= dexCellY(i) && y < dexCellY(i) + DEX_CELL_H) return i;
   return -1;
@@ -223,7 +260,7 @@ int hudCardAt(int x, int y) {
 #define HEADER_H 24
 
 static void header(void) {
-  fill(0, 0, W, HEADER_H, COL_UI_DARK);
+  fill(0, 0, W, HEADER_H, dark ? COL_VOID : COL_UI_DARK);
   fill(0, HEADER_H, W, 2, COL_PINK);
   text(10, 9, "SWEET", 1, COL_PINK_LIGHT, 0);
   text(10 + textWidth("SWEET ", 1), 9, "SLASHER", 1, COL_CYAN_LIGHT, 0);
@@ -339,36 +376,44 @@ static void drawTitle(bool blink) {
   image(&img_gummy_cherry_0, cx - 16, TITLE_DEX_Y + 10, 2);
   textCentred(cx, TITLE_DEX_Y + 50, "CANDYDEX", 1, COL_UI_DARK, 0);
   char count[8];
-  char *p = formatInt(count, (uint32_t)dexSeenCount());
+  bool both = nightmareKnown();
+  char *p = formatInt(count, (uint32_t)(dexSeenCount() + (both ? dexNightmareSeenCount() : 0)));
   *p++ = '/';
-  formatInt(p, DEX_SIZE);
+  formatInt(p, DEX_SIZE + (both ? DEX_NIGHTMARE_SIZE : 0));
   textCentred(cx, TITLE_DEX_Y + 64, count, 1, COL_UI_SOFT, 0);
   textCentred(cx, TITLE_DEX_Y + 82, "Y BUTTON", 1, COL_UI_SOFT, 0);
 }
 
 static void drawDex(void) {
   char buf[24];
+  int size;
+  const EnemyKind *order = dexPage(&size);
   header();
-  char *p = formatInt(buf, (uint32_t)dexSeenCount());
+  char *p = formatInt(buf, (uint32_t)(game.dexPage ? dexNightmareSeenCount() : dexSeenCount()));
   *p++ = '/';
-  p = formatInt(p, DEX_SIZE);
+  p = formatInt(p, (uint32_t)size);
   strcpy(p, " SEEN");
   text(W - 10 - textWidth(buf, 1), 9, buf, 1, COL_LEMON_LIGHT, 0);
-  text(10 + textWidth("SWEET SLASHER ", 1), 9, "CANDYDEX", 1, COL_WHITE, 0);
+  text(10 + textWidth("SWEET SLASHER ", 1), 9, game.dexPage ? "NIGHTMARE" : "CANDYDEX", 1, COL_WHITE, 0);
 
-  for (int i = 0; i < DEX_SIZE; i++) {
-    EnemyKind kind = DEX_ORDER[i];
+  for (int i = 0; i < size; i++) {
+    EnemyKind kind = order[i];
     const DexInfo *info = &dexInfo[kind];
     int x = dexCellX(i);
     int y = dexCellY(i);
     bool selected = i == game.dexChoice;
     if (selected) fill(x - 2, y - 2, DEX_CELL_W + 4, DEX_CELL_H + 4, COL_LEMON);
     panel(x, y, DEX_CELL_W, DEX_CELL_H, selected ? COL_WHITE : COL_UI_LIGHT);
-    // small enemies at double size, the big ones as they are
-    int scale = info->image->width == 16 ? 2 : 1;
-    int ix = x + (DEX_CELL_W - info->image->width * scale) / 2;
-    if (seen(kind)) image(info->image, ix, y + 2, scale);
-    else silhouette(info->image, ix, y + 2, scale, COL_UI_PALE);
+    // small enemies at double size, big ones as they are, and the biggest at half
+    int w = info->image->width;
+    if (w > 32) {
+      imageHalf(info->image, x + (DEX_CELL_W - w / 2) / 2, y + 4, seen(kind) ? 0 : COL_UI_PALE);
+    } else {
+      int scale = w == 16 ? 2 : 1;
+      int ix = x + (DEX_CELL_W - w * scale) / 2;
+      if (seen(kind)) image(info->image, ix, y + 2, scale);
+      else silhouette(info->image, ix, y + 2, scale, COL_UI_PALE);
+    }
     uint32_t popped = registry.popped[kind];
     if (!seen(kind)) strcpy(buf, "?");
     else if (popped > 99999) strcpy(buf, "LOTS");
@@ -377,7 +422,7 @@ static void drawDex(void) {
   }
 
   // the entry picked
-  EnemyKind kind = DEX_ORDER[game.dexChoice];
+  EnemyKind kind = order[game.dexChoice];
   const DexInfo *info = &dexInfo[kind];
   panel(8, 132, 304, 78, COL_WHITE);
   if (seen(kind)) {
@@ -394,6 +439,10 @@ static void drawDex(void) {
   }
 
   text(10, 222, "D-PAD OR TAP TO PICK", 1, COL_UI_DARK, 0);
+  if (nightmareKnown()) {
+    panel(DEX_PAGE_X, DEX_BACK_Y, DEX_PAGE_W, DEX_BACK_H, COL_PINK_PALE);
+    textCentred(DEX_PAGE_X + DEX_PAGE_W / 2, DEX_BACK_Y + 7, game.dexPage ? "L/R: CANDY" : "L/R: NIGHTMARE", 1, COL_UI_DARK, 0);
+  }
   panel(DEX_BACK_X, DEX_BACK_Y, DEX_BACK_W, DEX_BACK_H, COL_PINK_PALE);
   textCentred(DEX_BACK_X + DEX_BACK_W / 2, DEX_BACK_Y + 7, "B: BACK", 1, COL_UI_DARK, 0);
 }
@@ -428,6 +477,26 @@ static void drawGameOver(bool blink) {
   }
 }
 
+static void drawWin(bool blink) {
+  char buf[16];
+  header();
+  panel(20, 40, 280, 124, COL_WHITE);
+  textCentred(W / 2, 52, "YOU SURVIVED THE NIGHTMARE", 1, COL_UI_SOFT, 0);
+  formatTime(buf, seconds());
+  textCentred(W / 2, 68, buf, 4, COL_PINK, COL_OUTLINE);
+  char line[32] = "POPPED ";
+  formatInt(line + strlen(line), game.kills);
+  strcat(line, "   LEVEL ");
+  formatInt(line + strlen(line), game.level);
+  textCentred(W / 2, 112, line, 1, COL_UI_DARK, 0);
+  if (game.newBest) textCentred(W / 2, 132, "NEW BEST!", 1, blink ? COL_LEMON : COL_PINK, COL_OUTLINE);
+  textCentred(W / 2, 148, "PIP IS SAFE. FOR NOW.", 1, COL_GRAPE, 0);
+  if (game.stateTimer > 120) {
+    panel(50, 180, 220, 36, COL_PINK_PALE);
+    textCentred(W / 2, 194, "TAP TO WAKE UP", 1, blink ? COL_PINK : COL_UI_DARK, 0);
+  }
+}
+
 static void drawPause(void) {
   drawPlay();
   panel(50, 116, 220, 54, COL_WHITE);
@@ -438,16 +507,32 @@ static void drawPause(void) {
 // --- frame ------------------------------------------------------------------------
 
 void hudInit(void) {
-  // candy stripes behind every page
+  // the nightmare's colours: bone on ash, blood for pink, rot for cyan
+  static const uint8_t pairs[][2] = {
+    { COL_UI_LIGHT, COL_DARK_FLOOR_ALT }, { COL_UI_PALE, COL_ASH },         { COL_PINK_PALE, COL_DARK_FLOOR },
+    { COL_WHITE, COL_DARK_FLOOR_LIGHT },  { COL_UI_DARK, COL_BONE },        { COL_UI_SOFT, COL_ASH_LIGHT },
+    { COL_PINK, COL_BLOOD },              { COL_PINK_LIGHT, COL_BLOOD_FRESH }, { COL_CYAN, COL_ROT_LIGHT },
+    { COL_CYAN_LIGHT, COL_ROT },          { COL_LEMON, COL_BONE_DIRTY },   { COL_LEMON_LIGHT, COL_BONE },
+    { COL_GRAPE, COL_BLOOD_FRESH },       { COL_OUTLINE, COL_VOID },
+  };
+  for (size_t i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) darkColours[pairs[i][0]] = pairs[i][1];
+  // stripes behind every page: candy, or the nightmare's
   for (int y = 0; y < H; y++)
-    for (int x = 0; x < W; x++) backdrop[y * W + x] = colour(((x + y) >> 3) & 1 ? COL_PINK_PALE : COL_UI_LIGHT);
+    for (int x = 0; x < W; x++) {
+      bool stripe = ((x + y) >> 3) & 1;
+      backdrop[y * W + x] = game_palette_rgba[stripe ? COL_PINK_PALE : COL_UI_LIGHT];
+      darkBackdrop[y * W + x] = game_palette_rgba[stripe ? COL_DARK_FLOOR : COL_DARK_FLOOR_SHADOW];
+    }
   lastKey = 0xffffffff;
 }
 
 void hudDraw(void) {
   bool blink = (game.frames + game.stateTimer) & 32;
+  // the nightmare's colours, except on its own candydex page in the light, and once it's over
+  dark = (game.phase == 2 && game.state != STATE_WIN && game.state != STATE_DEX) || (game.state == STATE_DEX && game.dexPage);
   uint32_t key = game.state | (blink << 4) | (game.choice << 5) | ((game.stateTimer > 60) << 8) | ((game.stateTimer > 20) << 9) |
-                 ((uint32_t)game.dexChoice << 10);
+                 ((uint32_t)game.dexChoice << 10) | ((uint32_t)game.dexPage << 15) | ((uint32_t)dark << 16) |
+                 ((game.stateTimer > 120) << 17);
   bool changed = key != lastKey || game.hudDirty;
   // stats can change every frame while playing; a few redraws a second is plenty
   if (!changed || (game.state == STATE_PLAY && key == lastKey && game.frames - lastDraw < 4)) return;
@@ -455,7 +540,8 @@ void hudDraw(void) {
   lastDraw = game.frames;
   game.hudDirty = false;
 
-  for (int y = 0; y < H; y++) memcpy(&frame[y * SCREENS_STRIDE], &backdrop[y * W], W * sizeof(uint32_t));
+  const uint32_t *back = dark ? darkBackdrop : backdrop;
+  for (int y = 0; y < H; y++) memcpy(&frame[y * SCREENS_STRIDE], &back[y * W], W * sizeof(uint32_t));
   switch (game.state) {
     case STATE_TITLE: drawTitle(blink); break;
     case STATE_PLAY: drawPlay(); break;
@@ -463,6 +549,7 @@ void hudDraw(void) {
     case STATE_LEVELUP: drawLevelUp(); break;
     case STATE_GAMEOVER: drawGameOver(blink); break;
     case STATE_DEX: drawDex(); break;
+    case STATE_WIN: drawWin(blink); break;
   }
 }
 

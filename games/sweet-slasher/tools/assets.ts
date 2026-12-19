@@ -38,6 +38,25 @@ import {
   stickyPatch,
   warningArrow,
 } from "./art";
+import {
+  bloodDrop,
+  bloodPopFrames,
+  brood,
+  butcherFrames,
+  crawler,
+  handFrames,
+  heroCrying,
+  husk,
+  lurcher,
+  markShadow,
+  mite,
+  nightmareFloor,
+  splats,
+  stalker,
+  sweetToothFrames,
+  tooth,
+  weeper,
+} from "./nightmare";
 import { encodePng } from "./png";
 
 const root = join(import.meta.dir, "..");
@@ -92,6 +111,8 @@ const colourNames: Record<string, string> = {
   O: "ORANGE", o: "ORANGE_LIGHT", R: "CHERRY", r: "CHERRY_LIGHT", B: "BLUE", b: "BLUE_LIGHT",
   N: "CHOC", n: "CHOC_LIGHT", f: "FLOOR", F: "FLOOR_DARK", h: "FLOOR_LIGHT", x: "FLOOR_SHADOW",
   u: "UI_DARK", U: "UI_MID", v: "UI_SOFT", L: "UI_LIGHT", l: "UI_PALE",
+  D: "BLOOD_DARK", E: "BLOOD", e: "BLOOD_FRESH", i: "VOID", j: "ASH", J: "ASH_LIGHT", s: "BONE", S: "BONE_DIRTY",
+  t: "ROT", T: "ROT_LIGHT", z: "DARK_FLOOR", Z: "DARK_FLOOR_ALT", H: "DARK_FLOOR_LIGHT", K: "DARK_FLOOR_SHADOW",
 };
 header.push(...chars.map((ch, i) => `#define COL_${colourNames[ch]} ${i + 1}`), "");
 // 0xaabbggrr, so a little-endian uint32 is r, g, b, a in memory, as the web build's frames want
@@ -135,6 +156,25 @@ add("licorice_body", licoriceBody, 16, 16);
 add("bubble", bubble, 16, 16);
 add("sticky", stickyPatch, 16, 16);
 add("arrow", warningArrow, 16, 16);
+
+// the nightmare
+heroCrying.forEach((g, i) => add(`hero_cry_${i}`, g, 16, 16));
+for (const [name, frames] of Object.entries({ husk, crawler, lurcher, weeper, brood, mite, stalker })) {
+  frames.forEach((g, i) => add(`${name}_${i}`, g, 16, 16));
+  add(`${name}_flash`, flash(frames[0]), 16, 16);
+}
+const butcher = butcherFrames();
+butcher.forEach((g, i) => add(`butcher_${i}`, g, 32, 32));
+add("butcher_flash", flash(butcher[0]), 32, 32);
+const sweetTooth = sweetToothFrames();
+sweetTooth.forEach((g, i) => add(`sweettooth_${i}`, g, 48, 48));
+add("sweettooth_flash", flash(sweetTooth[0]), 48, 48);
+add("blood_drop", bloodDrop, 8, 8);
+add("tooth", tooth, 8, 8);
+splats().forEach((g, i) => add(`splat_${i}`, g, 16, 16));
+handFrames().forEach((g, i) => add(`hands_${i}`, g, 16, 16));
+add("mark", markShadow, 16, 16);
+bloodPopFrames().forEach((g, i) => add(`bloodpop_${i}`, g, 16, 16));
 add("lollipop", lollipop(), 16, 16);
 gems.forEach((g, i) => add(`gem_${i}`, g, 8, 8));
 slashFrames().forEach((g, i) => add(`slash_${i}`, g, 32, 32));
@@ -207,8 +247,12 @@ for (let i = 0; i < 14; i++) {
     }),
   );
 }
+// the same floor, rotted dark, for the nightmare
+const darkFloor = nightmareFloor(FLOOR, random).map((row) => row.map(indexOf));
+const darkFloorMap: number[] = [];
 const floorMap: number[] = [];
 for (let ty = 0; ty < 32; ty++) for (let tx = 0; tx < 32; tx++) floorMap.push(tile(cut(floor, tx, ty)));
+for (let ty = 0; ty < 32; ty++) for (let tx = 0; tx < 32; tx++) darkFloorMap.push(tile(cut(darkFloor, tx, ty)));
 
 // big title text: the 5x7 font scaled up, with a gradient fill, outline and drop shadow
 function textCells(text: string, scale: number, fills: string[]) {
@@ -272,10 +316,12 @@ tileImage("crash", stack(centre(textCells("sugar", 3, ["R", "P", "p"]), 136), ce
 tileImage("paused", textCells("paused", 3, ["G", "g", "w"]));
 tileImage("levelup", textCells("level up!", 2, ["Y", "Y", "y"]));
 tileImage("boss", textCells("boss!", 3, ["G", "G", "g", "w"]));
+tileImage("dreams", stack(centre(textCells("sweet", 3, ["s", "s", "S"]), 136), centre(textCells("dreams", 3, ["s", "S", "J"]), 136)));
 
-header.push("", `#define BG_TILE_COUNT ${tiles.length}`, "extern const uint8_t bg_tiles[];", "extern const uint16_t floor_map[1024];", "");
+header.push("", `#define BG_TILE_COUNT ${tiles.length}`, "extern const uint8_t bg_tiles[];", "extern const uint16_t floor_map[1024];", "extern const uint16_t floor_dark_map[1024];", "");
 source.push(`const uint8_t bg_tiles[${tiles.length * 64}] __attribute__((aligned(4))) = {`, hexBytes(tiles.flat()), "};");
 source.push("const uint16_t floor_map[1024] = {", hexBytes(floorMap), "};", "");
+source.push("const uint16_t floor_dark_map[1024] = {", hexBytes(darkFloorMap), "};", "");
 if (tiles.length > 1024) throw new Error(`too many background tiles: ${tiles.length}`);
 
 // --- font: 96 ascii glyphs, 7 rows of 5 bits ------------------------------------------------------

@@ -35,6 +35,21 @@ export const palette: Record<string, string> = {
   v: "#7d4a95",
   L: "#fff0f7", // ui light
   l: "#ffe0ee",
+  // the nightmare: blood, bone, rot and the dark
+  D: "#4a0710", // dried blood
+  E: "#9e1022", // blood
+  e: "#e0332f", // fresh blood
+  i: "#120a0f", // void
+  j: "#33262d", // ash
+  J: "#6b5a61", // grey ash
+  s: "#d8c8b4", // bone
+  S: "#8c7a6b", // dirty bone
+  t: "#3f4a2c", // rot
+  T: "#76844c", // sick green
+  z: "#1d1218", // dark floor
+  Z: "#281820", // dark floor, the other square
+  H: "#3a2430", // dark floor, light
+  K: "#140b10", // dark floor, shadow
 };
 
 // --- characters ---------------------------------------------------------------
@@ -152,7 +167,7 @@ const jellyStill: Grid = [
   "...kkkkkkkkkk...",
 ];
 
-function shiftRows(grid: Grid, from: number, to: number, by: number): Grid {
+export function shiftRows(grid: Grid, from: number, to: number, by: number): Grid {
   return grid.map((row, i) => {
     if (i < from || i > to) return row;
     return by > 0 ? ".".repeat(by) + row.slice(0, row.length - by) : row.slice(-by) + ".".repeat(-by);
@@ -162,7 +177,7 @@ function shiftRows(grid: Grid, from: number, to: number, by: number): Grid {
 export const jelly: Grid[] = [jellyStill, shiftRows(shiftRows(jellyStill, 1, 4, 1), 5, 7, 0)];
 
 /** the second walk frame of a 16x16 grid: the whole thing one pixel lower */
-const bob = (grid: Grid): Grid => [".".repeat(grid[0].length), ...grid.slice(0, -1)];
+export const bob = (grid: Grid): Grid => [".".repeat(grid[0].length), ...grid.slice(0, -1)];
 
 /** a chocolate truffle with a pink drizzle; it winds up and charges */
 const bonbonStill: Grid = [
@@ -537,11 +552,11 @@ export const gems: Grid[] = [
 
 // --- procedural sprites ---------------------------------------------------------
 
-function blank(w: number, h: number): string[][] {
+export function blank(w: number, h: number): string[][] {
   return Array.from({ length: h }, () => Array.from({ length: w }, () => "."));
 }
 
-const toGrid = (cells: string[][]): Grid => cells.map((r) => r.join(""));
+export const toGrid = (cells: string[][]): Grid => cells.map((r) => r.join(""));
 
 /**
  * the rainbow swirl: a crescent facing +x around the sprite's centre, in three
@@ -631,7 +646,7 @@ export function popFrames(): Grid[] {
 }
 
 /** rings every filled shape with a one pixel outline */
-function outlined(cells: string[][]): Grid {
+export function outlined(cells: string[][]): Grid {
   const out = cells.map((r) => [...r]);
   for (let y = 0; y < cells.length; y++) {
     for (let x = 0; x < cells[y].length; x++) {

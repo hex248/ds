@@ -50,6 +50,45 @@ typedef enum {
   GFX_BUBBLE,
   GFX_STICKY,
   GFX_ARROW,
+  // the nightmare
+  GFX_HERO_CRY_0,
+  GFX_HERO_CRY_1,
+  GFX_HUSK_0,
+  GFX_HUSK_1,
+  GFX_HUSK_FLASH,
+  GFX_CRAWLER_0,
+  GFX_CRAWLER_1,
+  GFX_CRAWLER_FLASH,
+  GFX_LURCHER_0,
+  GFX_LURCHER_1,
+  GFX_LURCHER_FLASH,
+  GFX_WEEPER_0,
+  GFX_WEEPER_1,
+  GFX_WEEPER_FLASH,
+  GFX_BROOD_0,
+  GFX_BROOD_1,
+  GFX_BROOD_FLASH,
+  GFX_MITE_0,
+  GFX_MITE_1,
+  GFX_MITE_FLASH,
+  GFX_STALKER_0,
+  GFX_STALKER_1,
+  GFX_STALKER_FLASH,
+  GFX_BUTCHER_0,
+  GFX_BUTCHER_1,
+  GFX_BUTCHER_FLASH,
+  /** the sweet tooth: two calm frames, then its burst eye, then its flash */
+  GFX_TOOTH_0,
+  GFX_TOOTH_1,
+  GFX_TOOTH_WILD,
+  GFX_TOOTH_FLASH,
+  GFX_BLOOD_DROP,
+  GFX_TOOTH_SHOT,
+  GFX_SPLAT_0,
+  GFX_HANDS_0 = GFX_SPLAT_0 + 3,
+  GFX_MARK = GFX_HANDS_0 + 3,
+  GFX_BLOODPOP_0,
+  GFX_BLOODPOP_LAST = GFX_BLOODPOP_0 + 3,
   GFX_CAKE_0,
   GFX_CAKE_1,
   GFX_CAKE_FLASH,
@@ -72,7 +111,9 @@ static const Gfx enemyGfx[ENEMY_KINDS] = {
   [ENEMY_CORN] = GFX_CORN_0,   [ENEMY_GUMBALL] = GFX_GUMBALL_0, [ENEMY_CAKE] = GFX_CAKE_0,
   [ENEMY_KING] = GFX_KING_0,       [ENEMY_FIZZ] = GFX_FIZZ_0,       [ENEMY_MACARON] = GFX_MACARON_0,
   [ENEMY_FLOSS] = GFX_FLOSS_0,     [ENEMY_BLOWER] = GFX_BLOWER_0,   [ENEMY_SPRINKLE] = GFX_SPRINKLE_0,
-  [ENEMY_LICORICE] = GFX_LICORICE_0,
+  [ENEMY_LICORICE] = GFX_LICORICE_0,  [ENEMY_HUSK] = GFX_HUSK_0,       [ENEMY_CRAWLER] = GFX_CRAWLER_0,
+  [ENEMY_LURCHER] = GFX_LURCHER_0,    [ENEMY_WEEPER] = GFX_WEEPER_0,   [ENEMY_BROOD] = GFX_BROOD_0,
+  [ENEMY_MITE] = GFX_MITE_0,          [ENEMY_STALKER] = GFX_STALKER_0, [ENEMY_BUTCHER] = GFX_BUTCHER_0,
 };
 
 /** the pickup each boost came from, for its timer's icon */
@@ -101,6 +142,21 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_licorice_body,
   &img_jawbreaker_0, &img_jawbreaker_1, &img_jawbreaker_2, &img_jawbreaker_3, &img_jawbreaker_flash,
   &img_bubble, &img_sticky, &img_arrow,
+  &img_hero_cry_0, &img_hero_cry_1,
+  &img_husk_0, &img_husk_1, &img_husk_flash,
+  &img_crawler_0, &img_crawler_1, &img_crawler_flash,
+  &img_lurcher_0, &img_lurcher_1, &img_lurcher_flash,
+  &img_weeper_0, &img_weeper_1, &img_weeper_flash,
+  &img_brood_0, &img_brood_1, &img_brood_flash,
+  &img_mite_0, &img_mite_1, &img_mite_flash,
+  &img_stalker_0, &img_stalker_1, &img_stalker_flash,
+  &img_butcher_0, &img_butcher_1, &img_butcher_flash,
+  &img_sweettooth_0, &img_sweettooth_1, &img_sweettooth_2, &img_sweettooth_flash,
+  &img_blood_drop, &img_tooth,
+  &img_splat_0, &img_splat_1, &img_splat_2,
+  &img_hands_0, &img_hands_1, &img_hands_2,
+  &img_mark,
+  &img_bloodpop_0, &img_bloodpop_1, &img_bloodpop_2, &img_bloodpop_3,
   &img_cake_0, &img_cake_1, &img_cake_flash,
   &img_king_0, &img_king_1, &img_king_flash,
   &img_icon_heart, &img_pickup_soda, &img_pickup_fireball, &img_icon_magnet,
@@ -117,10 +173,10 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
 
 static uint32_t *const top = ss_screens;
 
-static void floorLayer(int32_t camX, int32_t camY) {
+static void floorLayer(const uint16_t *map, int32_t camX, int32_t camY) {
   for (int y = 0; y < TOP_H; y++) {
     int wy = (camY + y) & 255;
-    const uint16_t *mapRow = &floor_map[(wy >> 3) * 32];
+    const uint16_t *mapRow = &map[(wy >> 3) * 32];
     const uint8_t *tileRow = &bg_tiles[(wy & 7) * 8];
     uint32_t *out = &top[y * SCREENS_STRIDE];
     for (int x = 0; x < TOP_W; x++) {
@@ -131,7 +187,7 @@ static void floorLayer(int32_t camX, int32_t camY) {
 }
 
 /** how a sprite is coloured: as drawn, or every colour but its outline swapped for one */
-typedef enum { TINT_NONE, TINT_ICE, TINT_GOLD } Tint;
+typedef enum { TINT_NONE, TINT_ICE, TINT_GOLD, TINT_DRIED } Tint;
 
 /** paints an image with its top-left corner at (x, y), tinted; index 0 is see-through */
 static void spriteTinted(int x, int y, Gfx g, bool hflip, Tint tint) {
@@ -149,7 +205,8 @@ static void spriteTinted(int x, int y, Gfx g, bool hflip, Tint tint) {
       if (sx < 0 || sx >= TOP_W) continue;
       uint8_t p = row[hflip ? w - 1 - ix : ix];
       if (!p) continue;
-      if (tint != TINT_NONE && p != COL_OUTLINE && p != COL_WHITE) p = tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
+      if (tint == TINT_DRIED) p = COL_BLOOD_DARK;
+      else if (tint != TINT_NONE && p != COL_OUTLINE && p != COL_WHITE) p = tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
       out[sx] = game_palette_rgba[p];
     }
   }
@@ -274,17 +331,20 @@ static void bigImage(const Image8 *img, int cx, int cy, int scale, int shape) {
 static void renderDex(void) {
   static uint32_t ticks;
   ticks++;
-  floorLayer((int32_t)(ticks / 2), (int32_t)(ticks / 3));
+  floorLayer(game.dexPage ? floor_dark_map : floor_map, (int32_t)(ticks / 2), (int32_t)(ticks / 3));
   static const Image8 *const images[ENEMY_KINDS] = {
     [ENEMY_GUMMY] = &img_gummy_cherry_0, [ENEMY_JELLY] = &img_jelly_0,       [ENEMY_BONBON] = &img_bonbon_0,
     [ENEMY_FIZZ] = &img_fizz_0,          [ENEMY_GUMBALL] = &img_gumball_0,   [ENEMY_CORN] = &img_corn_0,
     [ENEMY_SPRINKLE] = &img_sprinkle_0,  [ENEMY_MACARON] = &img_macaron_0,   [ENEMY_CAKE] = &img_cake_0,
     [ENEMY_KING] = &img_king_0,          [ENEMY_FLOSS] = &img_floss_0,       [ENEMY_JAWBREAKER] = &img_jawbreaker_0,
-    [ENEMY_LICORICE] = &img_licorice_0,  [ENEMY_BLOWER] = &img_blower_0,
+    [ENEMY_LICORICE] = &img_licorice_0,  [ENEMY_BLOWER] = &img_blower_0,       [ENEMY_HUSK] = &img_husk_0,
+    [ENEMY_CRAWLER] = &img_crawler_0,    [ENEMY_LURCHER] = &img_lurcher_0,     [ENEMY_WEEPER] = &img_weeper_0,
+    [ENEMY_BROOD] = &img_brood_0,        [ENEMY_MITE] = &img_mite_0,           [ENEMY_STALKER] = &img_stalker_0,
+    [ENEMY_BUTCHER] = &img_butcher_0,    [ENEMY_SWEETTOOTH] = &img_sweettooth_0,
   };
-  EnemyKind kind = DEX_ORDER[game.dexChoice];
+  EnemyKind kind = (game.dexPage ? DEX_NIGHTMARE_ORDER : DEX_ORDER)[game.dexChoice];
   const Image8 *img = images[kind];
-  int scale = img->width == 16 ? 6 : 3;
+  int scale = img->width == 16 ? 6 : img->width == 32 ? 3 : 2;
   int bob = (int)((fixSin((int16_t)(ticks * 300)) * 4) >> 12);
   // a soft shadow under it
   for (int y = -5; y <= 5; y++)
@@ -292,10 +352,52 @@ static void renderDex(void) {
       if (x * x * 25 + y * y * 1936 <= 44 * 44 * 25) {
         int sx = TOP_W / 2 + x;
         int sy = TOP_H / 2 + 54 + y;
-        top[sy * SCREENS_STRIDE + sx] = game_palette_rgba[COL_FLOOR_SHADOW];
+        top[sy * SCREENS_STRIDE + sx] = game_palette_rgba[game.dexPage ? COL_DARK_FLOOR_SHADOW : COL_FLOOR_SHADOW];
       }
   bool known = (registry.seen >> kind) & 1;
   bigImage(img, TOP_W / 2, TOP_H / 2 + bob, scale, known ? 0 : COL_UI_SOFT);
+}
+
+/** darkens the top screen towards its edges (and all over by `light`, out of 256), and zooms in on pip */
+static void postEffects(int light, int zoom, bool vignette) {
+  static uint8_t shade[TOP_W * TOP_H];
+  static bool shadeReady;
+  if (!shadeReady) {
+    // a soft vignette: full in the middle, a third at the corners
+    for (int y = 0; y < TOP_H; y++)
+      for (int x = 0; x < TOP_W; x++) {
+        float dx = (x - TOP_W / 2.0f) / (TOP_W / 2.0f);
+        float dy = (y - TOP_H / 2.0f) / (TOP_H / 2.0f);
+        float d = dx * dx * 0.8f + dy * dy;
+        float v = d < 0.35f ? 1.0f : 1.0f - (d - 0.35f) * 0.6f;
+        shade[y * TOP_W + x] = (uint8_t)((v < 0.3f ? 0.3f : v) * 255);
+      }
+    shadeReady = true;
+  }
+  if (zoom != 256) {
+    static uint32_t copy[TOP_W * TOP_H];
+    for (int y = 0; y < TOP_H; y++)
+      for (int x = 0; x < TOP_W; x++) copy[y * TOP_W + x] = top[y * SCREENS_STRIDE + x];
+    for (int y = 0; y < TOP_H; y++) {
+      int sy = HERO_Y + (y - HERO_Y) * 256 / zoom;
+      for (int x = 0; x < TOP_W; x++) {
+        int sx = HERO_X + (x - HERO_X) * 256 / zoom;
+        top[y * SCREENS_STRIDE + x] = copy[sy * TOP_W + sx];
+      }
+    }
+  }
+  if (light >= 256 && !vignette) return;
+  for (int y = 0; y < TOP_H; y++) {
+    uint32_t *row = &top[y * SCREENS_STRIDE];
+    for (int x = 0; x < TOP_W; x++) {
+      uint32_t f = (uint32_t)light * (vignette ? shade[y * TOP_W + x] : 255) >> 8;
+      uint32_t p = row[x];
+      uint32_t r = (p & 0xff) * f >> 8;
+      uint32_t g = (p >> 8 & 0xff) * f >> 8;
+      uint32_t b = (p >> 16 & 0xff) * f >> 8;
+      row[x] = 0xff000000 | b << 16 | g << 8 | r;
+    }
+  }
 }
 
 void renderTop(void) {
@@ -306,14 +408,41 @@ void renderTop(void) {
   const Hero *h = &game.hero;
   int32_t camX = FROM_FIX(h->x) - HERO_X;
   int32_t camY = FROM_FIX(h->y) - HERO_Y;
-  floorLayer(camX, camY);
+  // the world shudders as the tape stalls
+  if (game.transition && game.transition < 90) {
+    camX += (int32_t)(game.frames + game.transition) % 3 - 1;
+    camY += (int32_t)(game.transition * 7) % 3 - 1;
+  }
+  bool nightmare = game.phase == 2 && game.state != STATE_WIN;
+  floorLayer(nightmare ? floor_dark_map : floor_map, camX, camY);
+  // blood on the floor: fresh as the world implodes, dried once the nightmare's settled in
+  if (nightmare || game.transition) {
+    Tint age = game.transition ? TINT_NONE : TINT_DRIED;
+    for (int i = 0; i < MAX_DECALS; i++) {
+      const Decal *d = &game.decals[i];
+      if (d->alive) spriteTinted(FROM_FIX(d->x) - camX - 8, FROM_FIX(d->y) - camY - 8, GFX_SPLAT_0 + d->variant, false, age);
+    }
+  }
 
   // back to front: floss and gems on the floor, then enemies, weapons, pops, pellets and pip on top
   for (int i = 0; i < MAX_HAZARDS; i++) {
     const Hazard *z = &game.hazards[i];
+    if (!z->alive) continue;
+    int zx = FROM_FIX(z->x) - camX - 8;
+    int zy = FROM_FIX(z->y) - camY - 8;
+    if (z->kind == HAZARD_HANDS) {
+      // a shadow while they're coming, then the hands, up and back down
+      if (z->life > 30) {
+        if (z->life & 4) sprite(zx, zy, GFX_MARK, false);
+      } else {
+        int f = z->life > 24 ? 0 : z->life > 18 ? 1 : z->life > 10 ? 2 : 0;
+        sprite(zx, zy - 4, GFX_HANDS_0 + f, false);
+      }
+      continue;
+    }
     // they fade out by blinking in their last second
-    if (!z->alive || (z->life < 60 && (z->life & 4))) continue;
-    sprite(FROM_FIX(z->x) - camX - 8, FROM_FIX(z->y) - camY - 8, GFX_STICKY, false);
+    if (z->life < 60 && (z->life & 4)) continue;
+    sprite(zx, zy, z->kind == HAZARD_BLOOD ? GFX_SPLAT_0 + i % 3 : GFX_STICKY, false);
   }
 
   for (int i = 0; i < MAX_GEMS; i++) {
@@ -337,9 +466,14 @@ void renderTop(void) {
   for (int i = MAX_ENEMIES - 1; i >= 0; i--) {
     const Enemy *e = &game.enemies[i];
     if (!e->alive) continue;
-    int half = e->kind == ENEMY_CAKE || e->kind == ENEMY_KING ? 16 : 8;
+    int half = e->kind == ENEMY_SWEETTOOTH ? 24 : e->kind == ENEMY_CAKE || e->kind == ENEMY_KING || e->kind == ENEMY_BUTCHER ? 16 : 8;
     int x = FROM_FIX(e->x) - camX - half;
     int y = FROM_FIX(e->y) - camY - half;
+    // a stalker that's vanished shows only the shadow of where it'll be
+    if (e->kind == ENEMY_STALKER && e->mode == LUNGE_GONE) {
+      if (e->timer & 4) sprite(FROM_FIX(e->tx) - camX - 8, FROM_FIX(e->ty) - camY - 2, GFX_MARK, false);
+      continue;
+    }
     int frame = ((game.frames >> 4) + i) & 1;
     bool flash = e->flash;
     // warnings: a bonbon shakes and blinks before it charges, corn blinks before it fires
@@ -348,7 +482,15 @@ void renderTop(void) {
       flash = flash || (e->timer & 4);
     }
     if (e->kind == ENEMY_CORN && e->timer < 14) flash = flash || (e->timer & 2);
-    if ((e->kind == ENEMY_BLOWER) && e->timer < 14) flash = flash || (e->timer & 2);
+    if ((e->kind == ENEMY_BLOWER || e->kind == ENEMY_WEEPER) && e->timer < 14) flash = flash || (e->timer & 2);
+    // the nightmare's warnings: lunging things twitch and flash before they go
+    if ((e->kind == ENEMY_LURCHER || e->kind == ENEMY_STALKER || e->kind == ENEMY_BUTCHER || e->kind == ENEMY_SWEETTOOTH) &&
+        e->mode == LUNGE_WINDUP) {
+      x += (e->timer >> 1) & 1 ? 1 : -1;
+      flash = flash || (e->timer & 4);
+      // the butcher's cleave: the reach of its blade
+      if (e->kind == ENEMY_BUTCHER && !e->aux) ring(x + half, y + half, 50, e->timer & 4 ? COL_BLOOD_FRESH : COL_BONE);
+    }
     if (e->kind == ENEMY_FIZZ && e->mode == FIZZ_ARMED) {
       // the fuse burns faster as it runs down
       flash = flash || (e->timer & (e->timer < 30 ? 2 : 8));
@@ -364,6 +506,7 @@ void renderTop(void) {
     if (e->kind == ENEMY_GUMMY) g = flash ? GFX_GUMMY_FLASH : GFX_GUMMY_0 + e->flavour * 2 + frame;
     else if (e->kind == ENEMY_JAWBREAKER) g = flash ? GFX_JAWBREAKER_FLASH : GFX_JAWBREAKER_0 + 3 - e->aux;
     else if (e->kind == ENEMY_LICORICE_BODY) g = GFX_LICORICE_BODY;
+    else if (e->kind == ENEMY_SWEETTOOTH) g = flash ? GFX_TOOTH_FLASH : e->flavour ? GFX_TOOTH_WILD : GFX_TOOTH_0 + frame;
     else g = enemyGfx[e->kind] + (flash ? 2 : frame);
     spriteTinted(x, y, g, FROM_FIX(e->x) > FROM_FIX(h->x), frozen && !flash ? TINT_ICE : TINT_NONE);
   }
@@ -391,20 +534,26 @@ void renderTop(void) {
   for (int i = 0; i < MAX_POPS; i++) {
     const Pop *p = &game.pops[i];
     if (!p->alive) continue;
-    sprite(FROM_FIX(p->x) - camX - 8, FROM_FIX(p->y) - camY - 8, GFX_POP_0 + p->frame / 4, false);
+    sprite(FROM_FIX(p->x) - camX - 8, FROM_FIX(p->y) - camY - 8, (p->blood ? GFX_BLOODPOP_0 : GFX_POP_0) + p->frame / 4, false);
   }
 
   for (int i = 0; i < MAX_SHOTS; i++) {
     const Shot *s = &game.shots[i];
     if (!s->alive) continue;
     if (s->kind == SHOT_BUBBLE) sprite(FROM_FIX(s->x) - camX - 8, FROM_FIX(s->y) - camY - 8, GFX_BUBBLE, false);
-    else sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, GFX_SHOT, false);
+    else {
+      Gfx g = s->kind == SHOT_BLOOD ? GFX_BLOOD_DROP : s->kind == SHOT_TOOTH ? GFX_TOOTH_SHOT : GFX_SHOT;
+      sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, g, false);
+    }
   }
 
   // pip, blinking while invincible and shimmering gold with a star; gone once crashed
   bool blink = h->invincible && (h->invincible & 4);
   if (game.state != STATE_GAMEOVER && !blink) {
     Gfx frame = h->moving && (h->walk & 8) ? GFX_HERO_1 : GFX_HERO_0;
+    // in the nightmare pip cries; the tears run as the frames swap
+    if (heroCrying() && game.state != STATE_WIN)
+      frame = (h->moving ? (h->walk & 8) : ((game.frames + game.transition) & 16)) ? GFX_HERO_CRY_1 : GFX_HERO_CRY_0;
     bool shimmer = game.boosts[BOOST_STAR] && (game.frames & 4);
     spriteTinted(HERO_X - 8, HERO_Y - 8, frame, h->facingLeft, shimmer ? TINT_GOLD : TINT_NONE);
   }
@@ -444,6 +593,10 @@ void renderTop(void) {
     case STATE_GAMEOVER:
       if (game.stateTimer > 20) text(&text_crash, 5);
       break;
+    case STATE_WIN:
+      if (game.stateTimer > 40) text(&text_dreams, 4);
+      break;
     default: break;
   }
+  postEffects(transitionLight(), transitionZoom(), nightmare && !game.transition);
 }

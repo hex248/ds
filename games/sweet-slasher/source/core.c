@@ -19,9 +19,10 @@ int16_t fixSinTable[4096];
 #define AUDIO_MAX 4096
 static int16_t audioBuffer[AUDIO_MAX * 2];
 
-static const uint8_t SAVE_TAG[4] = { 'S', 'S', 'B', '2' };
-/** the first saves held only the best time */
-static const uint8_t OLD_SAVE_TAG[4] = { 'S', 'S', 'B', '1' };
+static const uint8_t SAVE_TAG[4] = { 'S', 'S', 'B', '3' };
+/** the first saves held only the best time; the second, a candydex of sixteen kinds */
+static const uint8_t SAVE_TAG_V1[4] = { 'S', 'S', 'B', '1' };
+static const uint8_t SAVE_TAG_V2[4] = { 'S', 'S', 'B', '2' };
 static uint8_t save[SS_SAVE_SIZE];
 static int saveChanged;
 
@@ -62,6 +63,7 @@ static void pickUpgrade(int card) {
 static void openDex(void) {
   game.state = STATE_DEX;
   game.dexChoice = 0;
+  game.dexPage = 0;
   game.hudDirty = true;
   sfxPlay(SFX_SELECT);
 }
@@ -69,14 +71,28 @@ static void openDex(void) {
 static void handleDex(uint32_t down, bool tapped, int tx, int ty) {
   int choice = game.dexChoice;
   int columns = DEX_SIZE / 2;
+  int size = game.dexPage ? DEX_NIGHTMARE_SIZE : DEX_SIZE;
   if (down & SS_KEY_LEFT && choice % columns > 0) choice--;
-  if (down & SS_KEY_RIGHT && choice % columns < columns - 1) choice++;
+  if (down & SS_KEY_RIGHT && choice % columns < columns - 1 && choice + 1 < size) choice++;
   if (down & SS_KEY_UP && choice >= columns) choice -= columns;
-  if (down & SS_KEY_DOWN && choice < columns) choice += columns;
+  if (down & SS_KEY_DOWN && choice + columns < size) choice += columns;
+  int page = game.dexPage;
+  // the nightmare's page, once there's been a nightmare
+  if (registry.flags & REGISTRY_NIGHTMARE) {
+    if (down & (SS_KEY_L | SS_KEY_R)) page ^= 1;
+  }
   if (tapped) {
     int at = hudDexAt(tx, ty);
     if (at == HUD_DEX_BACK) down |= SS_KEY_B;
-    else if (at >= 0) choice = at;
+    else if (at == HUD_DEX_PAGE && (registry.flags & REGISTRY_NIGHTMARE)) page ^= 1;
+    else if (at >= 0 && at < size) choice = at;
+  }
+  if (page != game.dexPage) {
+    game.dexPage = (uint8_t)page;
+    game.dexChoice = 0;
+    game.hudDirty = true;
+    sfxPlay(SFX_SELECT);
+    return;
   }
   if (choice != game.dexChoice) {
     game.dexChoice = (uint8_t)choice;
@@ -131,16 +147,26 @@ static void handleInput(uint32_t down, bool tapped, int tx, int ty) {
     case STATE_GAMEOVER:
       if (game.stateTimer > 60 && (tapped || (down & (SS_KEY_START | SS_KEY_A)))) startRun();
       break;
+    case STATE_WIN:
+      // a moment to take it in, then back to the title
+      if (game.stateTimer > 120 && (tapped || (down & (SS_KEY_START | SS_KEY_A)))) {
+        ss_reset();
+        sfxPlay(SFX_SELECT);
+      }
+      break;
   }
 }
 
 // --- saves --------------------------------------------------------------------------
 
-// the save, little endian: tag, best, seen bits, then a pop count per kind
+// the save, little endian: tag, best, seen bits, flags, then a pop count per kind
 #define SAVE_BEST 4
 #define SAVE_SEEN 8
+#define SAVE_FLAGS 12
 #define SAVE_POPPED 16
-#define SAVE_KINDS 16
+#define SAVE_KINDS 32
+/** kinds in the second version's save */
+#define SAVE_KINDS_V2 16
 _Static_assert(SAVE_POPPED + SAVE_KINDS * 4 == SS_SAVE_SIZE, "save layout");
 _Static_assert(ENEMY_KINDS <= SAVE_KINDS, "every kind needs a slot in the save");
 
@@ -160,6 +186,7 @@ static void syncSave(void) {
   memcpy(save, SAVE_TAG, 4);
   put32(SAVE_BEST, game.best);
   put32(SAVE_SEEN, registry.seen);
+  put32(SAVE_FLAGS, registry.flags);
   for (int k = 0; k < ENEMY_KINDS; k++) put32(SAVE_POPPED + k * 4, registry.popped[k]);
   if (memcmp(before, save, sizeof(save)) != 0) saveChanged = 1;
 }
@@ -171,10 +198,14 @@ void gameRunEnded(void) {
 /** reads the save the platform loaded into the game; returns the best time */
 static uint32_t loadSave(void) {
   memset(&registry, 0, sizeof(registry));
-  if (memcmp(save, OLD_SAVE_TAG, 4) == 0) return get32(SAVE_BEST);
-  if (memcmp(save, SAVE_TAG, 4) != 0) return 0;
+  if (memcmp(save, SAVE_TAG_V1, 4) == 0) return get32(SAVE_BEST);
+  // the second version is the same layout, with fewer kinds and no flags
+  bool v2 = memcmp(save, SAVE_TAG_V2, 4) == 0;
+  if (!v2 && memcmp(save, SAVE_TAG, 4) != 0) return 0;
   registry.seen = get32(SAVE_SEEN);
-  for (int k = 0; k < ENEMY_KINDS; k++) registry.popped[k] = get32(SAVE_POPPED + k * 4);
+  registry.flags = v2 ? 0 : get32(SAVE_FLAGS);
+  int kinds = v2 ? SAVE_KINDS_V2 : ENEMY_KINDS;
+  for (int k = 0; k < kinds; k++) registry.popped[k] = get32(SAVE_POPPED + k * 4);
   return get32(SAVE_BEST);
 }
 
@@ -284,9 +315,9 @@ int ss_state_load(int size) {
   game = state.game;
   game.best = best;
   gameSetRngState(state.rng);
-  if (game.state == STATE_TITLE || game.state == STATE_GAMEOVER) musicStop();
+  if (game.state == STATE_TITLE || game.state == STATE_GAMEOVER || game.state == STATE_WIN) musicStop();
   else {
-    musicStart();
+    musicPlay(game.phase == 2 ? MUSIC_NIGHTMARE : MUSIC_CANDY);
     musicVolume(game.state == STATE_PAUSE ? 20 : 60);
   }
   hudInvalidate();
