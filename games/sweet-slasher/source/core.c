@@ -263,6 +263,14 @@ int ss_event(void) {
   return event;
 }
 
+void ss_skip_to_win(void) {
+  if (game.state == STATE_WIN) return;
+  // out of a run, there's no run to end: start one, so the win screen has one to show
+  if (game.state == STATE_TITLE || game.state == STATE_DEX || game.state == STATE_GAMEOVER) gameReset(STATE_PLAY);
+  gameShowWin();
+  hudInvalidate();
+}
+
 int ss_on_title(void) {
   return game.state == STATE_TITLE;
 }

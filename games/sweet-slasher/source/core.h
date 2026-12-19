@@ -49,6 +49,11 @@ void ss_init(int sampleRate);
 /** where the platform puts the save it loaded, before ss_boot */
 uint8_t *ss_save_buffer(void);
 void ss_boot(void);
+/**
+ * jumps straight to the win screen (and so to the ending after it), from
+ * anywhere, recording nothing: for showing the ending without playing to it
+ */
+void ss_skip_to_win(void);
 /** runs one frame; touch is in bottom screen pixels */
 void ss_frame(uint32_t keys, int touching, int touchX, int touchY);
 /** mixes this many stereo frames into ss_audio_buffer, returning the count */

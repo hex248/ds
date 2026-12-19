@@ -5,6 +5,7 @@ import { DS_LAYOUT, frameSize } from "./emu/protocol";
 import type { Action } from "./input/bindings";
 import { DS } from "./input/bindings";
 import { Input } from "./input/input";
+import { onTypedWord } from "./input/typed";
 import type { Cart, CartSpec } from "./scene/carts";
 import { Scare } from "./scene/scare";
 import { Stage } from "./scene/stage";
@@ -234,6 +235,18 @@ async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
     updateDuck();
   }
 }
+
+// typed while sweet slasher is running: straight to its win screen, and the ending after it
+onTypedWord("sweetdreams", () => {
+  if (
+    busy ||
+    emulator.paused ||
+    stage.director.inserted?.spec.id !== "sweet-slasher" ||
+    stage.director.phase !== "playing"
+  )
+    return;
+  emulator.skipToWin();
+});
 
 /**
  * The game's been beaten: the ending plays out on the handheld itself (see

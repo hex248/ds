@@ -144,6 +144,11 @@ export class Emulator {
     this.send({ type: "reset" });
   }
 
+  /** Has a native game jump straight to its win screen; ds roms ignore it. */
+  skipToWin() {
+    this.send({ type: "skip-win" });
+  }
+
   /** Snapshot of the whole machine, or null if the core couldn't make one. */
   async saveState(): Promise<ArrayBuffer | null> {
     const reply = await this.request((id) => ({ type: "state-save", id }));

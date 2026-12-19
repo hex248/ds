@@ -32,6 +32,8 @@ export type ToWorker =
   | { type: "input"; keys: number; touch: TouchInput }
   | { type: "pause"; paused: boolean }
   | { type: "reset" }
+  /** A native game jumps straight to its win screen, and the ending after it. */
+  | { type: "skip-win" }
   | { type: "state-save"; id: number }
   | { type: "state-load"; id: number; data: ArrayBuffer }
   /** Post any battery save not yet sent, then answer. */

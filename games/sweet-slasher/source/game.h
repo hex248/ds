@@ -323,6 +323,8 @@ void gameSetRngState(uint32_t state);
 /** called by the game when a run ends, to store the best time and the candydex */
 void gameRunEnded(void);
 void gameUpdate(uint32_t held, uint32_t down);
+/** the win screen and its fanfare, with nothing recorded: no best time, no win, no candydex */
+void gameShowWin(void);
 void gameApplyUpgrade(Upgrade up);
 void gameRollChoices(void);
 uint8_t upgradeMax(Upgrade up);

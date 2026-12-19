@@ -825,20 +825,27 @@ static void die(void) {
   game.hudDirty = true;
 }
 
-/** the sweet tooth falls: the nightmare is over */
-static void win(void) {
+void gameShowWin(void) {
   // everything left in the nightmare is gone with it
   for (int i = 0; i < MAX_ENEMIES; i++) game.enemies[i].alive = false;
   for (int i = 0; i < MAX_SHOTS; i++) game.shots[i].alive = false;
   for (int i = 0; i < MAX_HAZARDS; i++) game.hazards[i].alive = false;
+  game.phase = 2;
+  game.transition = 0;
   game.state = STATE_WIN;
   game.stateTimer = 0;
-  game.newBest = seconds() > game.best;
-  if (game.newBest) game.best = seconds();
-  registry.flags |= REGISTRY_WON;
+  game.newBest = false;
   musicStop();
   sfxPlay(SFX_WIN);
   game.hudDirty = true;
+}
+
+/** the sweet tooth falls: the nightmare is over */
+static void win(void) {
+  gameShowWin();
+  game.newBest = seconds() > game.best;
+  if (game.newBest) game.best = seconds();
+  registry.flags |= REGISTRY_WON;
   gameRunEnded();
 }
 

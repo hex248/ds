@@ -32,6 +32,7 @@ interface NativeGame {
   ss_state_load(size: number): number;
   ss_screens_pointer(): number;
   ss_event(): number;
+  ss_skip_to_win(): void;
 }
 
 /** The game's event codes (SS_EVENT_*), as the site names them. */
@@ -180,6 +181,9 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
       break;
     case "reset":
       game?.ss_reset();
+      break;
+    case "skip-win":
+      game?.ss_skip_to_win();
       break;
     case "state-save":
       saveState(message.id);
