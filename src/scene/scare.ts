@@ -37,7 +37,7 @@ const BROKEN_POSE = { tilt: 0.4, y: -0.75 };
 /** Where the pieces come to once it's gone: the middle of the frame, turned to the player, to be mended. */
 const REPAIR_POSE = { tilt: 1.0, y: -0.1 };
 /** Where its face hangs to stare, in world space, and how big it is there (a real head would fill the frame). */
-const STARE = { face: new Vector3(0, 0.3, -1.25), scale: 3.6 };
+const STARE = { face: new Vector3(0, 0.55, -1.25), scale: 3.6 };
 /** Seconds a piece takes to fly home, and the rising scale its snaps play (semitones). */
 const SNAP_TIME = 0.32;
 const SNAP_STEPS = [0, 2, 4, 7, 9];
@@ -318,15 +318,18 @@ export class Scare {
     const wraith = this.stage.wraith;
     const hanging = this.hanging as NonNullable<Scare["hanging"]>;
     const scale = wraith.root.scale.x;
-    // fingers up, the back of the hand to the player
-    const rotation = Wraith.basis(new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1));
-    const lips = wraith.face().add(new Vector3(0, -0.068, 0.05).multiplyScalar(scale));
+    // as people shush: fingers up, the hand side-on with its thumb to the player, the palm
+    // across the face, so the curled fingers' knuckles point across it (to the player's left)
+    const rotation = Wraith.basis(new Vector3(0, 0, -1), new Vector3(0, 1, 0), new Vector3(1, 0, 0));
+    // against the philtrum, above the upper teeth
+    const lips = wraith.face().add(new Vector3(0, -0.05, 0.058).multiplyScalar(scale));
     const pole = wraith.jointPosition("UpperArm_L").add(new Vector3(0.5, -0.8, 0.2).multiplyScalar(scale));
+    let turn = rotation;
     const pose = (wrist: Vector3, amount: number) => {
       wraith.relaxArm("L");
       wraith.reach("L", {
         wrist: hanging.wrist.clone().lerp(wrist, amount),
-        rotation: hanging.rotation.clone().slerp(rotation, amount),
+        rotation: hanging.rotation.clone().slerp(turn, amount),
         pole,
       });
       wraith.curl("L", "index", [-0.1 * amount, 0, 0]);
@@ -334,9 +337,15 @@ export class Scare {
         wraith.curl("L", finger, [1.4 * amount, 1.5 * amount, 0.9 * amount]);
       wraith.curl("L", "thumb", [0.3 * amount, 0.6 * amount, 0.7 * amount]);
     };
-    // where the wrist must be for the fingertip to touch: a guess, corrected by how far it missed
+    // where the wrist must be, and how the hand is turned, for the index finger to stand
+    // upright against the lips: a guess, corrected by how far the finger missed
     const wrist = lips.clone().add(new Vector3(0, -0.17, -0.01).multiplyScalar(scale));
-    for (let i = 0; i < 2; i++) {
+    const up = new Vector3(0, 1, 0);
+    for (let i = 0; i < 3; i++) {
+      pose(wrist, 1);
+      const tip = wraith.fingertip("L", "index");
+      const finger = tip.clone().sub(wraith.jointPosition("Proximal_index_L")).normalize();
+      turn = new Quaternion().setFromUnitVectors(finger, up).multiply(turn);
       pose(wrist, 1);
       wrist.add(lips.clone().sub(wraith.fingertip("L", "index")));
     }
