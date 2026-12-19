@@ -104,8 +104,13 @@ typedef enum { FIZZ_CHASE, FIZZ_ARMED } FizzMode;
 /** a macaron rests on the ground between hops */
 typedef enum { MACARON_GROUND, MACARON_AIR } MacaronMode;
 
-/** lunging things: stalking, winding up, lunging, resting */
-typedef enum { LUNGE_STALK, LUNGE_WINDUP, LUNGE_DASH, LUNGE_REST, LUNGE_GONE } LungeMode;
+/** lunging things: stalking, winding up, lunging, resting; the sweet tooth also rears up to stomp */
+typedef enum { LUNGE_STALK, LUNGE_WINDUP, LUNGE_DASH, LUNGE_REST, LUNGE_GONE, LUNGE_STOMP } LungeMode;
+
+/** the sweet tooth's stomp: how close pip must be to set it off, and how far it reaches (pixels) */
+#define STOMP_TRIGGER 56
+#define STOMP_RADIUS 58
+#define STOMP_RADIUS_WILD 66
 
 typedef enum { SHOT_PELLET, SHOT_BUBBLE, SHOT_BLOOD, SHOT_TOOTH } ShotKind;
 
@@ -141,11 +146,13 @@ typedef struct {
   /** per-kind behaviour: a bonbon's mode, and a countdown for it or a corn's next shot */
   uint8_t mode;
   uint8_t timer;
+  /** frames before the sweet tooth can stomp again (it sits in what was padding, so states still load) */
+  uint8_t cooldown;
   /** a bonbon's dash, a macaron's hop or a sprinkle's run, fixed point pixels per frame */
   int16_t vx, vy;
   /** a jawbreaker's shells left; for a licorice segment, the enemy it follows; 1 once an elite's been hit */
   uint8_t aux;
-  /** a licorice segment's head */
+  /** a licorice segment's head; for the sweet tooth, lunges left in a wild flurry */
   uint8_t head;
   /** where a macaron will land */
   int32_t tx, ty;

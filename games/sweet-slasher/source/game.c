@@ -240,6 +240,16 @@ static bool onRails(const Enemy *e) {
 #define SWEETTOOTH_AT 480
 /** nightmare enemies are this many percent quicker on top of the usual rise */
 #define NIGHTMARE_HASTE 25
+/**
+ * the nightmare gets worse: after its first minute it climbs to its worst
+ * over the next two (see nightmareRamp), and at its worst its monsters have
+ * this much more health (percent), speed (percent) and bite (points)
+ */
+#define RAMP_START (NIGHTMARE_AT + 60)
+#define RAMP_LENGTH 120
+#define RAMP_HP 120
+#define RAMP_HASTE 15
+#define RAMP_BITE 4
 /** crawlers leave blood this often; it lasts this long and stings this much */
 #define TRAIL_DROP 12
 #define TRAIL_LIFE 240
@@ -255,6 +265,12 @@ static bool onRails(const Enemy *e) {
 #define LUNGE_FRAMES 18
 #define WEEP_SPEED 380
 #define TOOTH_SPEED 420
+/** the sweet tooth's stomp: how long it rears up first, its bite, and its wait before the next */
+#define STOMP_WINDUP 44
+#define STOMP_WINDUP_WILD 34
+#define STOMP_BITE 24
+#define STOMP_COOLDOWN 110
+#define STOMP_COOLDOWN_WILD 70
 
 // --- upgrades ---------------------------------------------------------------------
 
@@ -361,6 +377,14 @@ static float runMinutes(void) {
   return (float)game.frames / 3600.0f;
 }
 
+/** how far the nightmare has worsened, 0 (as it arrives) to 256 (at its worst); 0 outside it */
+static int nightmareRamp(void) {
+  if (game.phase != 2) return 0;
+  int into = (int)seconds() - RAMP_START;
+  if (into <= 0) return 0;
+  return into >= RAMP_LENGTH ? 256 : into * 256 / RAMP_LENGTH;
+}
+
 /**
  * hit points grow with the square of the time, to keep up with upgrades that
  * compound, then 20% a minute on top in overtime. elites and the boss are
@@ -371,6 +395,7 @@ static int32_t enemyHp(EnemyKind kind) {
   float hp = (stats[kind].hp + stats[kind].hpPerMinute * t) * (1.0f + t * t / 4.0f);
   if (t > OVERTIME) hp *= powf(1.2f, t - OVERTIME);
   if (heavyKind(kind)) hp = hp * game.heavyScale / 256.0f;
+  else hp += hp * RAMP_HP / 100.0f * nightmareRamp() / 256.0f;
   return hp > 1e9f ? 1000000000 : (int32_t)hp;
 }
 
@@ -393,7 +418,7 @@ static void heavyBeaten(float seconds) {
 /** extra bite as the run goes on: a point every two minutes, then every 30 seconds in overtime */
 static int biteBonus(void) {
   float t = runMinutes();
-  int bonus = minutes() / 2;
+  int bonus = minutes() / 2 + RAMP_BITE * nightmareRamp() / 256;
   if (t > OVERTIME) bonus += (int)((t - OVERTIME) * 2.0f);
   return bonus;
 }
@@ -524,14 +549,16 @@ static int aliveEnemies(EnemyKind kind) {
 /** how often each kind turns up at a given time, out of the total of all weights */
 static int spawnWeight(EnemyKind kind, int s) {
   if (game.phase == 2) {
-    // the nightmare: its own kinds, arriving quickly one after another
+    // the nightmare: its own kinds, arriving quickly one after another; as it worsens,
+    // fewer husks and more of the dangerous ones
+    int r = nightmareRamp();
     switch (kind) {
-      case ENEMY_HUSK: return 100;
+      case ENEMY_HUSK: return 100 - 45 * r / 256;
       case ENEMY_CRAWLER: return s < 310 ? 0 : 25;
-      case ENEMY_LURCHER: return s < 320 ? 0 : 22;
-      case ENEMY_WEEPER: return s < 340 || aliveEnemies(ENEMY_WEEPER) >= 4 ? 0 : 15;
-      case ENEMY_BROOD: return s < 360 ? 0 : 15;
-      case ENEMY_STALKER: return s < 380 || aliveEnemies(ENEMY_STALKER) >= 3 ? 0 : 12;
+      case ENEMY_LURCHER: return s < 320 ? 0 : 22 + 18 * r / 256;
+      case ENEMY_WEEPER: return s < 340 || aliveEnemies(ENEMY_WEEPER) >= 4 + 2 * r / 256 ? 0 : 15 + 5 * r / 256;
+      case ENEMY_BROOD: return s < 360 ? 0 : 15 + 10 * r / 256;
+      case ENEMY_STALKER: return s < 380 || aliveEnemies(ENEMY_STALKER) >= 3 + 3 * r / 256 ? 0 : 12 + 12 * r / 256;
       default: return 0;
     }
   }
@@ -570,7 +597,7 @@ static void dropHazardKind(HazardKind kind, int32_t x, int32_t y, uint16_t life)
 /** the nightmare's events: rings of husks, hands from the floor, butchers, and at the last the sweet tooth */
 static void nightmareEvents(int s) {
   if (game.handsTimer && --game.handsTimer == 0) {
-    game.handsTimer = HANDS_EVERY;
+    game.handsTimer = HANDS_EVERY - HANDS_EVERY / 2 * nightmareRamp() / 256;
     // one under pip, two close by
     dropHazardKind(HAZARD_HANDS, game.hero.x, game.hero.y, HANDS_LIFE);
     for (int i = 0; i < 2; i++) {
@@ -583,7 +610,7 @@ static void nightmareEvents(int s) {
     int ring = 20 + (s - NIGHTMARE_AT) / 20;
     for (int i = 0; i < ring; i++) spawnEnemy(ENEMY_HUSK, i * 32768 / ring, 0);
   }
-  if (s == 360 || s == 450) {
+  if (s == 360 || s == 420 || s == 450) {
     sfxPlay(SFX_ROAR);
     spawnEnemy(ENEMY_BUTCHER, rngRange(32768), 8);
   }
@@ -606,8 +633,8 @@ static void spawnTick(void) {
     if (game.phase == 2) {
       // the nightmare comes on thick and fast
       interval = 30 - (s - NIGHTMARE_AT) / 8;
-      floor = 6;
-      count = 3 + (s - NIGHTMARE_AT) / 30;
+      floor = 6 - 2 * nightmareRamp() / 256;
+      count = 3 + (s - NIGHTMARE_AT) / 30 + 2 * nightmareRamp() / 256;
     }
     game.spawnTimer = interval < floor ? floor : interval;
     for (int i = 0; i < count && aliveEnemies(ENEMY_KINDS) < MAX_ENEMIES; i++) {
@@ -879,6 +906,17 @@ static bool hurtHero(int damage) {
   game.hero.hp = 0;
   die();
   return false;
+}
+
+/**
+ * a blow pip was clearly warned of, like the sweet tooth's stomp: the brief
+ * grace after an ordinary hit doesn't save pip from it, though longer graces
+ * (after a level-up, or the star) still do
+ */
+static bool hurtHeroWarned(int damage) {
+  if (game.hero.invincible > HURT_GRACE) return true;
+  game.hero.invincible = 0;
+  return hurtHero(damage);
 }
 
 // --- damage -----------------------------------------------------------------------
@@ -1161,6 +1199,20 @@ static int16_t angleTo(int32_t dx, int32_t dy) {
 static void aimLunge(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
   e->vx = (int16_t)(FROM_FIX(dx) * speed / d);
   e->vy = (int16_t)(FROM_FIX(dy) * speed / d);
+}
+
+/** the sweet tooth comes down: a shockwave that hurts pip if near, and teeth flung out from it */
+static void stomp(Enemy *e, bool wild) {
+  int radius = wild ? STOMP_RADIUS_WILD : STOMP_RADIUS;
+  if (game.state == STATE_PLAY) sfxPlay(SFX_BOOM);
+  addPop(e->x, e->y);
+  int32_t px = game.hero.x - e->x;
+  int32_t py = game.hero.y - e->y;
+  if (absi(px) < TO_FIX(radius) && absi(py) < TO_FIX(radius) && lengthPx(px, py) < radius)
+    hurtHeroWarned(STOMP_BITE + biteBonus());
+  int count = wild ? 20 : 12;
+  int16_t turn = (int16_t)rngRange(32768);
+  for (int i = 0; i < count; i++) fireKind(e, SHOT_TOOTH, (int16_t)(turn + i * 32768 / count), TOOTH_SPEED * 3 / 4);
 }
 
 /** a fizz bomb goes off: it hurts pip and every enemy in the blast, and leaves nothing behind */
@@ -1505,8 +1557,16 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
       if (wild) speed = speed * 3 / 2;
       switch (e->mode) {
         case LUNGE_STALK:
+          if (e->cooldown) e->cooldown--;
+          // staying close is punished: it rears up, then stomps
+          if (!e->cooldown && d < STOMP_TRIGGER) {
+            e->mode = LUNGE_STOMP;
+            e->timer = wild ? STOMP_WINDUP_WILD : STOMP_WINDUP;
+            if (game.state == STATE_PLAY) sfxPlay(SFX_ROAR);
+            return;
+          }
           if (--e->timer) break;
-          e->timer = wild ? 100 : 150;
+          e->timer = wild ? 70 : 150;
           e->aux = (uint8_t)((e->aux + 1) % 3);
           if (e->aux == 0) {
             // a spray of teeth: a fan at pip, or a full ring when wild
@@ -1518,18 +1578,29 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
             }
             if (game.state == STATE_PLAY) sfxPlay(SFX_SHOOT);
           } else if (e->aux == 1) {
-            for (int i = 0; i < (wild ? 8 : 6); i++) {
-              int16_t a = (int16_t)(i * 32768 / (wild ? 8 : 6));
-              spawnEnemyAt(ENEMY_HUSK, e->x + fixCos(a) * 30 / 16, e->y + fixSin(a) * 30 / 16);
+            // it calls the nightmare in; wild, lurchers come with the husks
+            for (int i = 0; i < (wild ? 9 : 6); i++) {
+              int16_t a = (int16_t)(i * 32768 / (wild ? 9 : 6));
+              EnemyKind kind = wild && i % 3 == 0 ? ENEMY_LURCHER : ENEMY_HUSK;
+              spawnEnemyAt(kind, e->x + fixCos(a) * 30 / 16, e->y + fixSin(a) * 30 / 16);
             }
           } else {
             e->mode = LUNGE_WINDUP;
             e->timer = wild ? 34 : 50;
+            // wild, it lunges again straight after
+            e->head = wild ? 1 : 0;
             aimLunge(e, dx, dy, d, wild ? 720 : 640);
             if (game.state == STATE_PLAY) sfxPlay(SFX_ROAR);
             return;
           }
           break;
+        case LUNGE_STOMP:
+          if (--e->timer) return;
+          stomp(e, wild);
+          e->mode = LUNGE_STALK;
+          e->timer = wild ? 40 : 60;
+          e->cooldown = wild ? STOMP_COOLDOWN_WILD : STOMP_COOLDOWN;
+          return;
         case LUNGE_WINDUP:
           if (--e->timer == 0) {
             e->mode = LUNGE_DASH;
@@ -1540,6 +1611,15 @@ static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
           e->x += e->vx;
           e->y += e->vy;
           if (--e->timer == 0) {
+            if (e->head) {
+              // round again, quicker
+              e->head--;
+              e->mode = LUNGE_WINDUP;
+              e->timer = 18;
+              aimLunge(e, dx, dy, d, 760);
+              if (game.state == STATE_PLAY) sfxPlay(SFX_LUNGE);
+              return;
+            }
             e->mode = LUNGE_STALK;
             e->timer = wild ? 60 : 90;
           }
@@ -1604,7 +1684,7 @@ static void updateEnemies(void) {
     if (d == 0) d = 1;
     int32_t speed = stats[e->kind].speed + (e->kind == ENEMY_GUMMY ? e->flavour * 6 : 0);
     speed += speed * m * SPEEDUP / 100;
-    if (game.phase == 2) speed += speed * NIGHTMARE_HASTE / 100;
+    if (game.phase == 2) speed += speed * (NIGHTMARE_HASTE * 256 + RAMP_HASTE * nightmareRamp()) / 25600;
     if (e->flash) speed /= 3;
     steer(e, dx, dy, d, speed);
     if (!e->alive || airborne(e)) continue;

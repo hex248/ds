@@ -113,7 +113,10 @@ const colourNames: Record<string, string> = {
   u: "UI_DARK", U: "UI_MID", v: "UI_SOFT", L: "UI_LIGHT", l: "UI_PALE",
   D: "BLOOD_DARK", E: "BLOOD", e: "BLOOD_FRESH", i: "VOID", j: "ASH", J: "ASH_LIGHT", s: "BONE", S: "BONE_DIRTY",
   t: "ROT", T: "ROT_LIGHT", z: "DARK_FLOOR", Z: "DARK_FLOOR_ALT", H: "DARK_FLOOR_LIGHT", K: "DARK_FLOOR_SHADOW",
+  a: "OUTLINE_RED", V: "GLOW", W: "GLOW_EDGE", Q: "BILE", A: "VIOLET",
 };
+const unnamed = chars.filter((ch) => !colourNames[ch]);
+if (unnamed.length) throw new Error(`palette colours without a name: ${unnamed.join(" ")}`);
 header.push(...chars.map((ch, i) => `#define COL_${colourNames[ch]} ${i + 1}`), "");
 // 0xaabbggrr, so a little-endian uint32 is r, g, b, a in memory, as the web build's frames want
 const rgba = (hex: string) => {

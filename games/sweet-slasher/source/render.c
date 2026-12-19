@@ -206,7 +206,7 @@ static void spriteTinted(int x, int y, Gfx g, bool hflip, Tint tint) {
       uint8_t p = row[hflip ? w - 1 - ix : ix];
       if (!p) continue;
       if (tint == TINT_DRIED) p = COL_BLOOD_DARK;
-      else if (tint != TINT_NONE && p != COL_OUTLINE && p != COL_WHITE) p = tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
+      else if (tint != TINT_NONE && p != COL_OUTLINE && p != COL_OUTLINE_RED && p != COL_WHITE) p = tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
       out[sx] = game_palette_rgba[p];
     }
   }
@@ -490,6 +490,13 @@ void renderTop(void) {
       flash = flash || (e->timer & 4);
       // the butcher's cleave: the reach of its blade
       if (e->kind == ENEMY_BUTCHER && !e->aux) ring(x + half, y + half, 50, e->timer & 4 ? COL_BLOOD_FRESH : COL_BONE);
+    }
+    // the sweet tooth rearing up to stomp: it trembles, and the ring is where the shockwave reaches
+    if (e->kind == ENEMY_SWEETTOOTH && e->mode == LUNGE_STOMP) {
+      x += (e->timer >> 1) & 1 ? 2 : -2;
+      y -= 3;
+      flash = flash || (e->timer & 4);
+      ring(x + half, y + half + 3, e->flavour ? STOMP_RADIUS_WILD : STOMP_RADIUS, e->timer & 4 ? COL_BLOOD_FRESH : COL_GLOW);
     }
     if (e->kind == ENEMY_FIZZ && e->mode == FIZZ_ARMED) {
       // the fuse burns faster as it runs down
