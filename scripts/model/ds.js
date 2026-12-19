@@ -6,6 +6,8 @@
 // screens are quads with 0..1 uvs, v up towards the top of the picture.
 // the site finds parts by object name and styles them by material name.
 
+import { renderFavicon } from "./favicon.js";
+
 const BODY_WIDTH = 1.4;
 const BASE_DEPTH = 0.76;
 const BASE_HEIGHT = 0.115;
@@ -221,6 +223,8 @@ bpy.ops.object.shade_smooth_by_angle({ angle: (35 * Math.PI) / 180, keep_sharp_e
 // exported flat open (rotation 0); the site poses the lid itself
 const glb = await ba.export.glb({ path: params.out, objects: Array.from(D.objects).map((o) => o.name) });
 
+const favicon = params.favicon ? await renderFavicon({ ba, D, C, lid, path: params.favicon }) : null;
+
 let preview = null;
 if (params.preview) {
   lid.rotation_euler = [(30 * Math.PI) / 180, 0, 0];
@@ -240,4 +244,4 @@ if (params.preview) {
   });
 }
 
-return { glb: { bytes: glb.bytes, triangles: glb.triangles, bounds: glb.bounds_yup }, preview: preview?.path };
+return { glb: { bytes: glb.bytes, triangles: glb.triangles, bounds: glb.bounds_yup }, favicon: favicon?.path, preview: preview?.path };

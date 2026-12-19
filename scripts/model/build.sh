@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# builds public/models/ds.glb from ds.js with baku (blender).
+# builds public/models/ds.glb and public/favicon.png from ds.js with baku (blender).
 # pass --preview to also write a contact sheet to scripts/model/preview.png.
 set -euo pipefail
 
@@ -13,5 +13,5 @@ if [ "${1:-}" = "--preview" ]; then
 fi
 
 ba --session ds-model script "$here/ds.js" --root "$root" \
-  --params "{\"out\":\"$root/public/models/ds.glb\",\"preview\":$preview}"
+  --params "{\"out\":\"$root/public/models/ds.glb\",\"favicon\":\"$root/public/favicon.png\",\"preview\":$preview}"
 ba --session ds-model session.shutdown >/dev/null

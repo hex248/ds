@@ -32,7 +32,7 @@ DEBUG=1 bun run build:core  # symbols and runtime assertions, for stack traces
 Needs Baku (`ba`, headless Blender).
 
 ```sh
-bun run build:model                        # public/models/ds.glb
+bun run build:model                        # public/models/ds.glb and public/favicon.png
 ./scripts/model/build.sh --preview         # also scripts/model/preview.png
 ```
 
