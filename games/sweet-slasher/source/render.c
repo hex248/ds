@@ -25,6 +25,31 @@ typedef enum {
   GFX_GUMBALL_0,
   GFX_GUMBALL_1,
   GFX_GUMBALL_FLASH,
+  GFX_FIZZ_0,
+  GFX_FIZZ_1,
+  GFX_FIZZ_FLASH,
+  GFX_MACARON_0,
+  GFX_MACARON_1,
+  GFX_MACARON_FLASH,
+  GFX_FLOSS_0,
+  GFX_FLOSS_1,
+  GFX_FLOSS_FLASH,
+  GFX_BLOWER_0,
+  GFX_BLOWER_1,
+  GFX_BLOWER_FLASH,
+  GFX_SPRINKLE_0,
+  GFX_SPRINKLE_1,
+  GFX_SPRINKLE_FLASH,
+  GFX_LICORICE_0,
+  GFX_LICORICE_1,
+  GFX_LICORICE_FLASH,
+  GFX_LICORICE_BODY,
+  /** a jawbreaker by shells left: three, two, one, then its core */
+  GFX_JAWBREAKER_0,
+  GFX_JAWBREAKER_FLASH = GFX_JAWBREAKER_0 + 4,
+  GFX_BUBBLE,
+  GFX_STICKY,
+  GFX_ARROW,
   GFX_CAKE_0,
   GFX_CAKE_1,
   GFX_CAKE_FLASH,
@@ -45,7 +70,9 @@ typedef enum {
 static const Gfx enemyGfx[ENEMY_KINDS] = {
   [ENEMY_GUMMY] = GFX_GUMMY_0, [ENEMY_JELLY] = GFX_JELLY_0,     [ENEMY_BONBON] = GFX_BONBON_0,
   [ENEMY_CORN] = GFX_CORN_0,   [ENEMY_GUMBALL] = GFX_GUMBALL_0, [ENEMY_CAKE] = GFX_CAKE_0,
-  [ENEMY_KING] = GFX_KING_0,
+  [ENEMY_KING] = GFX_KING_0,       [ENEMY_FIZZ] = GFX_FIZZ_0,       [ENEMY_MACARON] = GFX_MACARON_0,
+  [ENEMY_FLOSS] = GFX_FLOSS_0,     [ENEMY_BLOWER] = GFX_BLOWER_0,   [ENEMY_SPRINKLE] = GFX_SPRINKLE_0,
+  [ENEMY_LICORICE] = GFX_LICORICE_0,
 };
 
 /** the pickup each boost came from, for its timer's icon */
@@ -65,6 +92,15 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_bonbon_0, &img_bonbon_1, &img_bonbon_flash,
   &img_corn_0, &img_corn_1, &img_corn_flash,
   &img_gumball_0, &img_gumball_1, &img_gumball_flash,
+  &img_fizz_0, &img_fizz_1, &img_fizz_flash,
+  &img_macaron_0, &img_macaron_1, &img_macaron_flash,
+  &img_floss_0, &img_floss_1, &img_floss_flash,
+  &img_blower_0, &img_blower_1, &img_blower_flash,
+  &img_sprinkle_0, &img_sprinkle_1, &img_sprinkle_flash,
+  &img_licorice_0, &img_licorice_1, &img_licorice_flash,
+  &img_licorice_body,
+  &img_jawbreaker_0, &img_jawbreaker_1, &img_jawbreaker_2, &img_jawbreaker_3, &img_jawbreaker_flash,
+  &img_bubble, &img_sticky, &img_arrow,
   &img_cake_0, &img_cake_1, &img_cake_flash,
   &img_king_0, &img_king_1, &img_king_flash,
   &img_icon_heart, &img_pickup_soda, &img_pickup_fireball, &img_icon_magnet,
@@ -121,6 +157,38 @@ static void spriteTinted(int x, int y, Gfx g, bool hflip, Tint tint) {
 
 static void sprite(int x, int y, Gfx g, bool hflip) {
   spriteTinted(x, y, g, hflip, TINT_NONE);
+}
+
+/** the warning arrow, turned to point right (0), left (1), down (2) or up (3) */
+static void arrow(int x, int y, int facing) {
+  const Image8 *img = gfxImages[GFX_ARROW];
+  for (int iy = 0; iy < 16; iy++)
+    for (int ix = 0; ix < 16; ix++) {
+      // sample the right-pointing arrow, turned
+      int u = facing == 0 ? ix : facing == 1 ? 15 - ix : facing == 2 ? iy : 15 - iy;
+      int v = facing < 2 ? iy : ix;
+      uint8_t p = img->pixels[v * 16 + u];
+      int sx = x + ix;
+      int sy = y + iy;
+      if (p && sx >= 0 && sx < TOP_W && sy >= 0 && sy < TOP_H) top[sy * SCREENS_STRIDE + sx] = game_palette_rgba[p];
+    }
+}
+
+/** a dotted circle outline, for warnings: where a blast or a landing will hit */
+static void ring(int cx, int cy, int r, int index) {
+  uint32_t c = game_palette_rgba[index];
+  int steps = r * 6;
+  for (int i = 0; i < steps; i++) {
+    // dashes that crawl round, so the ring reads as alive among the sprites
+    if (((i + (int)(game.frames >> 1)) & 3) == 3) continue;
+    int16_t a = (int16_t)(i * 32768 / steps);
+    int x = cx + (fixCos(a) * r >> 12);
+    int y = cy + (fixSin(a) * r >> 12);
+    for (int t = 0; t < 2; t++) {
+      int sx = x + (t ? (fixCos(a) > 0 ? -1 : 1) : 0);
+      if (sx >= 0 && sx < TOP_W && y >= 0 && y < TOP_H) top[y * SCREENS_STRIDE + sx] = c;
+    }
+  }
 }
 
 static void fillRect(int x, int y, int w, int h, int index) {
@@ -192,7 +260,14 @@ void renderTop(void) {
   int32_t camY = FROM_FIX(h->y) - HERO_Y;
   floorLayer(camX, camY);
 
-  // back to front: gems on the floor, then enemies, weapons, pops, pellets and pip on top
+  // back to front: floss and gems on the floor, then enemies, weapons, pops, pellets and pip on top
+  for (int i = 0; i < MAX_HAZARDS; i++) {
+    const Hazard *z = &game.hazards[i];
+    // they fade out by blinking in their last second
+    if (!z->alive || (z->life < 60 && (z->life & 4))) continue;
+    sprite(FROM_FIX(z->x) - camX - 8, FROM_FIX(z->y) - camY - 8, GFX_STICKY, false);
+  }
+
   for (int i = 0; i < MAX_GEMS; i++) {
     const Gem *g = &game.gems[i];
     if (!g->alive) continue;
@@ -225,8 +300,22 @@ void renderTop(void) {
       flash = flash || (e->timer & 4);
     }
     if (e->kind == ENEMY_CORN && e->timer < 14) flash = flash || (e->timer & 2);
+    if ((e->kind == ENEMY_BLOWER) && e->timer < 14) flash = flash || (e->timer & 2);
+    if (e->kind == ENEMY_FIZZ && e->mode == FIZZ_ARMED) {
+      // the fuse burns faster as it runs down
+      flash = flash || (e->timer & (e->timer < 30 ? 2 : 8));
+      ring(x + half, y + half, 34, e->timer & 4 ? COL_CHERRY : COL_LEMON);
+    }
+    if (e->kind == ENEMY_MACARON && e->mode == MACARON_AIR) {
+      // the landing spot, and the macaron up in the air on its way there
+      ring(FROM_FIX(e->tx) - camX, FROM_FIX(e->ty) - camY, 18, COL_GRAPE);
+      int t = 40 - e->timer;
+      y -= t * (40 - t) / 16;
+    }
     Gfx g;
     if (e->kind == ENEMY_GUMMY) g = flash ? GFX_GUMMY_FLASH : GFX_GUMMY_0 + e->flavour * 2 + frame;
+    else if (e->kind == ENEMY_JAWBREAKER) g = flash ? GFX_JAWBREAKER_FLASH : GFX_JAWBREAKER_0 + 3 - e->aux;
+    else if (e->kind == ENEMY_LICORICE_BODY) g = GFX_LICORICE_BODY;
     else g = enemyGfx[e->kind] + (flash ? 2 : frame);
     spriteTinted(x, y, g, FROM_FIX(e->x) > FROM_FIX(h->x), frozen && !flash ? TINT_ICE : TINT_NONE);
   }
@@ -259,7 +348,9 @@ void renderTop(void) {
 
   for (int i = 0; i < MAX_SHOTS; i++) {
     const Shot *s = &game.shots[i];
-    if (s->alive) sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, GFX_SHOT, false);
+    if (!s->alive) continue;
+    if (s->kind == SHOT_BUBBLE) sprite(FROM_FIX(s->x) - camX - 8, FROM_FIX(s->y) - camY - 8, GFX_BUBBLE, false);
+    else sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, GFX_SHOT, false);
   }
 
   // pip, blinking while invincible and shimmering gold with a star; gone once crashed
@@ -287,6 +378,16 @@ void renderTop(void) {
     bar(26, y + 6, 32, 4, left, game.boostLength[b], COL_LEMON, COL_LEMON_LIGHT);
   }
   if (game.bossWarning && (game.bossWarning & 16) && game.state == STATE_PLAY) text(&text_boss, 10);
+  // a stampede's warning: arrows along the edge it'll charge in from
+  if (game.stampedeWarning && (game.stampedeWarning & 8) && game.state == STATE_PLAY) {
+    int side = game.stampedeSide;
+    // arrows point the way the stampede runs: in from its side
+    static const int facing[4] = { 0, 1, 2, 3 };
+    for (int i = 0; i < 5; i++) {
+      if (side < 2) arrow(side == 0 ? 4 : TOP_W - 20, 24 + i * 44, facing[side]);
+      else arrow(40 + i * 76, side == 2 ? 4 : TOP_H - 20, facing[side]);
+    }
+  }
 
   switch (game.state) {
     case STATE_TITLE: text(&text_logo, 3); break;

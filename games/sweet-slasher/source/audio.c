@@ -27,6 +27,11 @@ static const Sample samples[SFX_COUNT] = {
   [SFX_BURST] = SAMPLE(burst, 80),
   [SFX_WARN] = SAMPLE(warn, 110),
   [SFX_POWERUP] = SAMPLE(powerup, 100),
+  [SFX_FUSE] = SAMPLE(fuse, 55),
+  [SFX_BOOM] = SAMPLE(boom, 100),
+  [SFX_HOP] = SAMPLE(hop, 60),
+  [SFX_BUBBLE] = SAMPLE(bubble, 70),
+  [SFX_STAMPEDE] = SAMPLE(stampede, 100),
 };
 
 /** frames an effect waits before it can play again, where once a frame is too often */
@@ -34,6 +39,10 @@ static const uint8_t minGap[SFX_COUNT] = {
   // a crowd of bonbons would otherwise whoosh constantly
   [SFX_DASH] = 30,
   [SFX_SHOOT] = 6,
+  [SFX_FUSE] = 12,
+  [SFX_BOOM] = 4,
+  [SFX_HOP] = 8,
+  [SFX_BUBBLE] = 4,
 };
 
 /** effects can overlap this much; the oldest is cut off when they run out */

@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #define FIX 8
-#define TO_FIX(px) ((int32_t)(px) << FIX)
+#define TO_FIX(px) ((int32_t)(px) * (1 << FIX))
 #define FROM_FIX(v) ((v) >> FIX)
 
 #define MAX_ENEMIES 80
@@ -17,6 +17,9 @@
 #define MAX_SHOTS 32
 #define MAX_LOLLIES 3
 #define MAX_PICKUPS 8
+#define MAX_HAZARDS 24
+/** a licorice rope is its head and this many segments */
+#define LICORICE_SEGMENTS 6
 
 #define SLASH_FRAMES 14
 
@@ -31,6 +34,22 @@ typedef enum {
   ENEMY_CORN,
   /** splits into gummies when popped */
   ENEMY_GUMBALL,
+  /** arms when close, then explodes, hurting everything nearby */
+  ENEMY_FIZZ,
+  /** hops in arcs; can't be hit in the air, and lands with a shockwave */
+  ENEMY_MACARON,
+  /** drifts, leaving sticky patches that slow pip */
+  ENEMY_FLOSS,
+  /** three shells, each cracked by a hit, before it can be hurt */
+  ENEMY_JAWBREAKER,
+  /** a rope's head: only it can be hurt, and the rope goes with it */
+  ENEMY_LICORICE,
+  /** one of a licorice rope's segments */
+  ENEMY_LICORICE_BODY,
+  /** keeps its distance and blows bubbles that drift after pip */
+  ENEMY_BLOWER,
+  /** a stampede runner: crosses the screen in a straight line */
+  ENEMY_SPRINKLE,
   /** the elite, every couple of minutes */
   ENEMY_CAKE,
   /** the boss: fires rings of pellets and calls in gummies */
@@ -61,6 +80,12 @@ typedef enum { BOOST_SODA, BOOST_FIREBALL, BOOST_FREEZE, BOOST_STAR, BOOSTS } Bo
 
 /** what a bonbon is doing */
 typedef enum { BONBON_STALK, BONBON_WINDUP, BONBON_DASH, BONBON_REST } BonbonMode;
+/** a fizz bomb chases, then arms and counts down */
+typedef enum { FIZZ_CHASE, FIZZ_ARMED } FizzMode;
+/** a macaron rests on the ground between hops */
+typedef enum { MACARON_GROUND, MACARON_AIR } MacaronMode;
+
+typedef enum { SHOT_PELLET, SHOT_BUBBLE } ShotKind;
 
 typedef enum {
   UP_DAMAGE,
@@ -84,7 +109,7 @@ typedef struct {
   uint8_t flavour;
   uint8_t flash;
   int32_t x, y;
-  int16_t hp;
+  int32_t hp;
   /** serial of the last swirl that hit this enemy, so each swirl hits once */
   uint16_t hitBy;
   /** frames before a lollipop can hit this enemy again */
@@ -92,16 +117,32 @@ typedef struct {
   /** per-kind behaviour: a bonbon's mode, and a countdown for it or a corn's next shot */
   uint8_t mode;
   uint8_t timer;
-  /** a bonbon's dash, fixed point pixels per frame */
+  /** a bonbon's dash, a macaron's hop or a sprinkle's run, fixed point pixels per frame */
   int16_t vx, vy;
+  /** a jawbreaker's shells left; for a licorice segment, the enemy it follows; 1 once an elite's been hit */
+  uint8_t aux;
+  /** a licorice segment's head */
+  uint8_t head;
+  /** where a macaron will land */
+  int32_t tx, ty;
+  /** the frame it arrived, or for an elite the frame it was first hit, to time the fight */
+  uint32_t born;
 } Enemy;
 
 typedef struct {
   bool alive;
+  uint8_t kind;
   uint8_t life;
   int32_t x, y;
   int16_t vx, vy;
 } Shot;
+
+/** sticky floss on the floor */
+typedef struct {
+  bool alive;
+  uint16_t life;
+  int32_t x, y;
+} Hazard;
 
 typedef struct {
   bool alive;
@@ -155,6 +196,14 @@ typedef struct {
   Pop pops[MAX_POPS];
   Shot shots[MAX_SHOTS];
   Pickup pickups[MAX_PICKUPS];
+  Hazard hazards[MAX_HAZARDS];
+  /** frames pip stays slowed after leaving sticky floss */
+  uint8_t sticky;
+  /** elites' and the boss's hit points are scaled by this (8.8 fixed), from how quickly the last one fell */
+  uint16_t heavyScale;
+  /** frames until a stampede arrives, and the side it comes from (0 left, 1 right, 2 top, 3 bottom) */
+  uint8_t stampedeWarning;
+  uint8_t stampedeSide;
   /** frames left on each boost, and how long it lasted when it started */
   uint16_t boosts[BOOSTS];
   uint16_t boostLength[BOOSTS];
@@ -162,7 +211,7 @@ typedef struct {
   /** frames left to show the boss warning */
   uint8_t bossWarning;
   /** the boss's hit points when it arrived, for its health bar */
-  int16_t bossMaxHp;
+  int32_t bossMaxHp;
 
   /** the lollipops' turn about pip, in fixed.h angle units */
   uint16_t orbitAngle;

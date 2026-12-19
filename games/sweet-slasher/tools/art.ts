@@ -227,6 +227,279 @@ const gumballStill: Grid = [
 ];
 export const gumball: Grid[] = [gumballStill, bob(gumballStill)];
 
+/** a fizzing soda bomb with a sparkler fuse; arms when it gets close, then goes off */
+const fizzStill: Grid = [
+  "..........Y.....",
+  ".........YwY....",
+  "..........kY....",
+  ".........k......",
+  "......kkkk......",
+  "....kkCCCCkk....",
+  "...kCcwCCCCCk...",
+  "..kCcwCCCCCCCk..",
+  "..kCCCkCCkCCCk..",
+  "..kCCCkCCkCCCk..",
+  "..kCCCCCCCCCCk..",
+  "..kCwCCkkCCCCk..",
+  "...kCCCCCCCCk...",
+  "....kkBBBBkk....",
+  "......kkkk......",
+  "................",
+];
+export const fizz: Grid[] = [fizzStill, fizzStill.map((r, y) => (y < 3 ? r.replaceAll("Y", "O").replaceAll("w", "Y") : r))];
+
+/** a lavender macaron that hops in arcs */
+const macaronStill: Grid = [
+  "................",
+  "................",
+  "................",
+  ".....kkkkkk.....",
+  "...kkggggggkk...",
+  "..kgwwgggggggk..",
+  "..kggkggggkggk..",
+  "..kggkggggkggk..",
+  "..kkkkkkkkkkkk..",
+  "..kwwwwwwwwwwk..",
+  "..kkkkkkkkkkkk..",
+  "..kggggggggggk..",
+  "..kgGGGGGGGGgk..",
+  "...kkGGGGGGkk...",
+  ".....kkkkkk.....",
+  "................",
+];
+export const macaron: Grid[] = [macaronStill, bob(macaronStill)];
+
+/** a sleepy cotton candy cloud that drifts and leaves sticky floss behind */
+const flossStill: Grid = [
+  "................",
+  "................",
+  "....kkk..kkk....",
+  "...kpppkkcccck..",
+  "..kppwpppccwcck.",
+  ".kpppppppcccccck",
+  ".kppkkpppcckkcck",
+  ".kpppppppcccccck",
+  "..kppppkkkcccck.",
+  "...kkppppcccckk.",
+  ".....kkkkkkkk...",
+  "........kok.....",
+  "........kok.....",
+  ".........k......",
+  "................",
+  "................",
+];
+export const floss: Grid[] = [flossStill, shiftRows(flossStill, 2, 10, 1)];
+
+/**
+ * a layered jawbreaker: three shells crack off one by one (teal, pink, yellow),
+ * down to a white core
+ */
+function jawbreakerLayer(outer: string, inner: string): Grid {
+  return [
+    "................",
+    ".....kkkkkk.....",
+    "...kkAAAAAAkk...",
+    "..kAAwwAAAAAAk..",
+    "..kAwBBBBBBAAk..",
+    ".kAABBBBBBBBAAk.",
+    ".kAABkBBBBkBAAk.",
+    ".kAABkBBBBkBAAk.",
+    ".kAABBBBBBBBAAk.",
+    ".kAABBBkkBBBAAk.",
+    ".kAAABBBBBBAAAk.",
+    "..kAAABBBBAAAk..",
+    "..kAAAAAAAAAAk..",
+    "...kkAAAAAAkk...",
+    ".....kkkkkk.....",
+    "................",
+  ].map((row) => row.replaceAll("A", outer).replaceAll("B", inner));
+}
+export const jawbreaker: Grid[] = [
+  jawbreakerLayer("C", "c"),
+  jawbreakerLayer("P", "p"),
+  jawbreakerLayer("Y", "y"),
+  jawbreakerLayer("w", "q"),
+];
+
+/** a licorice rope: the head leads, the segments follow */
+export const licoriceHead: Grid[] = [
+  [
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "....kNNNNNNk....",
+    "...kNkkkkkkNk...",
+    "..kkkkkkkkkkkk..",
+    "..kkwwkkkkwwkk..",
+    "..kkwkkkkkkwkk..",
+    "..kkkkkkkkkkkk..",
+    "..kkkkRRRRkkkk..",
+    "...kkkRrRRkkk...",
+    "....kkkRRkkk....",
+    ".....kkkkkk.....",
+    "................",
+    "................",
+    "................",
+  ],
+  [
+    "................",
+    "................",
+    "................",
+    ".....kkkkkk.....",
+    "....kNNNNNNk....",
+    "...kNkkkkkkNk...",
+    "..kkkkkkkkkkkk..",
+    "..kkwwkkkkwwkk..",
+    "..kkwkkkkkkwkk..",
+    "..kkkkkkkkkkkk..",
+    "..kkkkkRRkkkkk..",
+    "...kkkkRRkkkk...",
+    "....kkkkkkkk....",
+    ".....kkkkkk.....",
+    "................",
+    "................",
+  ],
+];
+export const licoriceBody: Grid = [
+  "................",
+  "................",
+  "................",
+  "................",
+  ".....kkkkkk.....",
+  "....kNnNNNNk....",
+  "...kNnkkkkkNk...",
+  "...kkkkkkkkkk...",
+  "...kkkkkkkkkk...",
+  "...kkkkkkkkkk...",
+  "....kkkkkkkk....",
+  ".....kkkkkk.....",
+  "................",
+  "................",
+  "................",
+  "................",
+];
+
+/** a wad of bubble gum, cheeks puffed, blowing bubbles at pip */
+const blowerStill: Grid = [
+  "................",
+  "................",
+  ".....kkkkkk.....",
+  "...kkppppppkk...",
+  "..kppwpppppppk..",
+  "..kpwppppppppk..",
+  ".kppkkppppkkppk.",
+  ".kpppppppppppppk",
+  ".kPPpppppppppPPk",
+  ".kPPppppkkkppPPk",
+  ".kpppppkqqqkpppk",
+  "..kpppppkkkppk..",
+  "..kkppppppppkk..",
+  "....kkkkkkkk....",
+  "................",
+  "................",
+];
+export const blower: Grid[] = [blowerStill, bob(blowerStill)];
+
+/** the gum bubble, drifting after pip */
+export const bubble: Grid = [
+  "................",
+  ".....kkkkkk.....",
+  "...kkqqqqqqkk...",
+  "..kqwwqqqqqqqk..",
+  "..kqwqqqqqqqqk..",
+  ".kqwqqqqqqqqqqk.",
+  ".kqqqqqqqqqqqqk.",
+  ".kqqqqqqqqqqqqk.",
+  ".kqqqqqqqqqqqqk.",
+  ".kqqqqqqqqqqppk.",
+  ".kqqqqqqqqqqppk.",
+  "..kqqqqqqqqppk..",
+  "..kqqqqqqqpppk..",
+  "...kkqqqqqqkk...",
+  ".....kkkkkk.....",
+  "................",
+];
+
+/** a stampede sprinkle, charging in a straight line */
+export const sprinkle: Grid[] = [
+  [
+    "................",
+    "................",
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "...kOOOOOOOOk...",
+    "..kOwwOOOOOOOk..",
+    "..kOOkOOOOkOOk..",
+    "..kOOkOOOOkOOk..",
+    "..kOOOOOOOOOOk..",
+    "...kOOOOOOOOk...",
+    "....kkkkkkkk....",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+  [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "....kkkkkkkk....",
+    "...kOOOOOOOOk...",
+    "..kOwwOOOOOOOk..",
+    "..kOOkOOOOkOOk..",
+    "..kOOkOOOOkOOk..",
+    "..kOOOOOOOOOOk..",
+    "...kOOOOOOOOk...",
+    "....kkkkkkkk....",
+    "................",
+    "................",
+    "................",
+  ],
+];
+
+/** a sticky patch of floss on the floor */
+export const stickyPatch: Grid = [
+  "................",
+  "................",
+  "....qq...pp.....",
+  "...qppq.pccp....",
+  "..qpccppcccpq...",
+  "..pcqccpcqcppq..",
+  ".qpccqcccccqcp..",
+  ".pcqcccqccqccpq.",
+  ".qpcccqccqcccp..",
+  "..pcqcccqcccqp..",
+  "..qppcccccqpp...",
+  "...qqppcqppq....",
+  ".....qq.pq......",
+  "................",
+  "................",
+  "................",
+];
+
+/** the stampede warning: an arrow pointing in from the screen's edge (this one points right) */
+export const warningArrow: Grid = [
+  "................",
+  "......kk........",
+  "......kRk.......",
+  "......kRRk......",
+  "kkkkkkkRrRk.....",
+  "kRRRRRRRrrRk....",
+  "kRrrrrrrrrrRk...",
+  "kRrrrrrrrrrrRk..",
+  "kRrrrrrrrrrRk...",
+  "kRRRRRRRrrRk....",
+  "kkkkkkkRrRk.....",
+  "......kRRk......",
+  "......kRk.......",
+  "......kk........",
+  "................",
+  "................",
+];
+
 /** the candy corn's pellet, 8x8 */
 export const shot: Grid = [
   "..kkkk..",

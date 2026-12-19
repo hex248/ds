@@ -19,6 +19,11 @@ typedef enum {
   SFX_BURST,
   SFX_WARN,
   SFX_POWERUP,
+  SFX_FUSE,
+  SFX_BOOM,
+  SFX_HOP,
+  SFX_BUBBLE,
+  SFX_STAMPEDE,
   SFX_COUNT,
 } Sfx;
 

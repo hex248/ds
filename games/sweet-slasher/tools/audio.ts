@@ -101,6 +101,22 @@ const sounds: Record<string, Float32Array> = {
       return triangle(phase) * 0.6 * Math.exp(-(t % 0.05) * 10) * Math.exp(-t * 3);
     });
   })(),
+  // a fizz bomb arming: a short fizzing hiss with a rising tick
+  fuse: render(0.3, (t) => noise() * 0.3 * (0.5 + 0.5 * Math.sin(t * 90)) * Math.exp(-t * 4) + square(t * (600 + t * 2000), 0.5) * 0.08),
+  // a fizz bomb going off: a deep thump under a burst of noise
+  boom: (() => {
+    let phase = 0;
+    return render(0.45, (t) => {
+      phase += (110 * Math.exp(-t * 6) + 40) / RATE;
+      return sine(phase) * 0.7 * Math.exp(-t * 7) + noise() * 0.45 * Math.exp(-t * 10);
+    });
+  })(),
+  // a macaron landing: a soft, low boing
+  hop: glide(0.12, (t) => 220 - t * 900, sine, decay(20)).map((v) => v * 0.8),
+  // a gum bubble popping
+  bubble: glide(0.06, (t) => 900 + t * 6000, (p) => square(p, 0.5), decay(45)).map((v, i) => v * 0.5 + noise() * 0.2 * Math.exp((-i / RATE) * 60)),
+  // a stampede on its way: a rising two-tone whistle
+  stampede: glide(0.5, (t) => (t < 0.25 ? 900 + t * 2400 : 1500 + (t - 0.25) * 2400), triangle, (t) => Math.min(1, t * 20) * Math.exp(-t * 2)),
   // a cake on its way: two low, slow notes
   warn: (() => {
     let phase = 0;
