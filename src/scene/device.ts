@@ -11,6 +11,8 @@ export const SCREEN_LAYER = 1;
 const PRESS_DEPTH = 0.012;
 /** D-pad tilt towards the pressed direction, in radians. */
 const DPAD_TILT = 0.12;
+/** How far the circle pad slides towards the pressed direction, in model units. */
+const CIRCLE_PAD_TRAVEL = 0.016;
 /** Rate buttons move, per second. */
 const BUTTON_RATE = 30;
 /** Self-lit share of the shell's colour. */
@@ -63,6 +65,8 @@ export class Device {
 
   private lid: Object3D;
   private dpad: Object3D;
+  private circlePad: Object3D;
+  private circlePadRest: { x: number; z: number };
   private led: ShaderMaterial;
   private buttons: Button[] = [];
   private ledFlicker = 0;
@@ -81,8 +85,10 @@ export class Device {
     const surfaces: Record<string, Material> = {
       Body: createSurfaceMaterial(PALETTE.body, BODY_EMISSION),
       Trim: createSurfaceMaterial(PALETTE.trim, 0.12),
-      // speaker slots
+      // speaker grilles, camera and the slot
       Bezel: createSurfaceMaterial(PALETTE.bezel, 0.4),
+      // buttons with no ds input of their own (home, power)
+      Button: createSurfaceMaterial(PALETTE.button, 0.05),
     };
 
     const find = (name: string) => {
@@ -109,6 +115,9 @@ export class Device {
     }
     this.dpad = find("DPad");
     (this.dpad as Mesh).material = buttonMaterial();
+    this.circlePad = find("CirclePad");
+    (this.circlePad as Mesh).material = buttonMaterial();
+    this.circlePadRest = { x: this.circlePad.position.x, z: this.circlePad.position.z };
 
     this.led = createSurfaceMaterial(PALETTE.led, 0);
     (find("Led") as Mesh).material = this.led;
@@ -170,6 +179,11 @@ export class Device {
     this.dpad.rotation.z = damp(this.dpad.rotation.z, -dx * DPAD_TILT, BUTTON_RATE, dt);
     this.dpad.rotation.x = damp(this.dpad.rotation.x, dy * DPAD_TILT, BUTTON_RATE, dt);
     (this.dpad as Mesh<never, ShaderMaterial>).material.uniforms.uGlow.value = dx || dy ? 0.6 : 0;
+    // the circle pad slides with the same input (towards the player is +z)
+    const pad = this.circlePad;
+    pad.position.x = damp(pad.position.x, this.circlePadRest.x + dx * CIRCLE_PAD_TRAVEL, BUTTON_RATE, dt);
+    pad.position.z = damp(pad.position.z, this.circlePadRest.z + dy * CIRCLE_PAD_TRAVEL, BUTTON_RATE, dt);
+    (pad as Mesh<never, ShaderMaterial>).material.uniforms.uGlow.value = dx || dy ? 0.6 : 0;
 
     this.ledFlicker = Math.max(0, this.ledFlicker - dt);
     const flicker = this.ledFlicker > 0 && Math.sin(this.time * 60) > 0 ? 0.3 : 1;

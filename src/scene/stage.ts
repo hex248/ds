@@ -25,9 +25,9 @@ import { sharedUniforms } from "./shared-uniforms";
 import { TRACKING_WIDTH, trackingPosition } from "./tracking";
 
 const FOV = 30;
-/** Model units kept in view around the open device (it is 1.4 wide, about 1.6 tall). */
+/** Model units kept in view around the open device (it is 1.4 wide, about 1.7 tall). */
 const FRAME_WIDTH = 1.75;
-const FRAME_HEIGHT = 1.95;
+const FRAME_HEIGHT = 2.15;
 const FLASH_PEAK = 0.85;
 /** Exponential decay time constant of a flash, in seconds. */
 const FLASH_DECAY = 0.25;
