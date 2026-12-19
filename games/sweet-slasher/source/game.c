@@ -210,8 +210,25 @@ static Enemy *spawnEnemyAt(EnemyKind kind, int32_t x, int32_t y) {
   return NULL;
 }
 
-static void spawnEnemy(EnemyKind kind, int16_t angle, int32_t radius) {
-  spawnEnemyAt(kind, game.hero.x + cosLerp(angle) * radius / 16, game.hero.y + sinLerp(angle) * radius / 16);
+/** half the top screen, which is centred on pip */
+#define VIEW_HALF_W 128
+#define VIEW_HALF_H 96
+
+/**
+ * spawns an enemy off screen in the direction `angle`, `beyond` pixels past
+ * the point where it would first be hidden: the screen's edge, pushed out by
+ * half the sprite and a little more.
+ */
+static void spawnEnemy(EnemyKind kind, int16_t angle, int32_t beyond) {
+  int32_t margin = (kind == ENEMY_CAKE ? 16 : 8) + 4;
+  int32_t c = cosLerp(angle);
+  int32_t s = sinLerp(angle);
+  // distance along the ray to the hidden rectangle's edge, whichever side it crosses first
+  int32_t distance = 0x7fffffff;
+  if (c != 0) distance = (VIEW_HALF_W + margin) * 4096 / absi(c);
+  if (s != 0 && (VIEW_HALF_H + margin) * 4096 / absi(s) < distance) distance = (VIEW_HALF_H + margin) * 4096 / absi(s);
+  distance += beyond;
+  spawnEnemyAt(kind, game.hero.x + c * distance / 16, game.hero.y + s * distance / 16);
 }
 
 static int aliveEnemies(EnemyKind kind) {
@@ -257,19 +274,19 @@ static void spawnTick(void) {
       int16_t angle = (int16_t)rngRange(32768);
       // running away only runs into more of them: most spawns land ahead of pip
       if (game.hero.moving && rngRange(100) < 60) angle = (int16_t)(game.hero.facing - 4500 + rngRange(9000));
-      spawnEnemy(pickKind(s), angle, 150 + rngRange(24));
+      spawnEnemy(pickKind(s), angle, rngRange(24));
     }
   }
   if (game.state != STATE_PLAY || s == 0 || game.frames % 60 != 0) return;
   // every minute a ring closes in, denser each time, with jellies in it from three minutes
   if (s % 60 == 0) {
     int ring = 18 + s / 30;
-    for (int i = 0; i < ring; i++) spawnEnemy(i % 3 == 0 && s >= 180 ? ENEMY_JELLY : ENEMY_GUMMY, i * 32768 / ring, 130);
+    for (int i = 0; i < ring; i++) spawnEnemy(i % 3 == 0 && s >= 180 ? ENEMY_JELLY : ENEMY_GUMMY, i * 32768 / ring, 0);
   }
   // every two minutes a cake, with more of them as the run goes on
   if (s % 120 == 0) {
     sfxPlay(SFX_WARN);
-    for (int i = 0; i < s / 240 + 1; i++) spawnEnemy(ENEMY_CAKE, rngRange(32768), 160);
+    for (int i = 0; i < s / 240 + 1; i++) spawnEnemy(ENEMY_CAKE, rngRange(32768), 8);
   }
 }
 
