@@ -1,4 +1,13 @@
-import { type Material, type Mesh, Object3D, type ShaderMaterial, type Texture } from "three";
+import {
+  type Color,
+  type Material,
+  type Mesh,
+  type MeshStandardMaterial,
+  NoColorSpace,
+  Object3D,
+  type ShaderMaterial,
+  type Texture,
+} from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { frameSize, type ScreenLayout } from "../emu/protocol";
 import { DS, type DsButton } from "../input/bindings";
@@ -69,6 +78,7 @@ export class Device {
   /** Set by the director every frame. */
   pose: Pose = { tilt: 0, spin: 0, lid: Math.PI, y: 0 };
 
+  private detail: Texture;
   private lid: Object3D;
   private dpad: Object3D;
   private circlePad: Object3D;
@@ -92,13 +102,26 @@ export class Device {
     this.root.add(broken);
     this.broken = broken;
 
+    // the model carries its baked detail atlas as its materials' base colour
+    // texture (scripts/model/detail.js); the pieces share the same atlas
+    const maps: Texture[] = [];
+    model.traverse((object) => {
+      const map = ((object as Mesh).material as MeshStandardMaterial | undefined)?.map;
+      if (map) maps.push(map);
+    });
+    const detail = maps[0];
+    if (!detail) throw new Error("model is missing its detail texture");
+    detail.colorSpace = NoColorSpace;
+    this.detail = detail;
+    const surface = (color: Color, emission: number) => createSurfaceMaterial(color, emission, { detail });
+
     const surfaces: Record<string, Material> = {
-      Body: createSurfaceMaterial(PALETTE.body, BODY_EMISSION),
-      Trim: createSurfaceMaterial(PALETTE.trim, 0.12),
+      Body: surface(PALETTE.body, BODY_EMISSION),
+      Trim: surface(PALETTE.trim, 0.12),
       // speaker grilles, camera and the slot
-      Bezel: createSurfaceMaterial(PALETTE.bezel, 0.4),
+      Bezel: surface(PALETTE.bezel, 0.4),
       // buttons with no ds input of their own (home, power)
-      Button: createSurfaceMaterial(PALETTE.button, 0.05),
+      Button: surface(PALETTE.button, 0.05),
     };
 
     const find = (name: string) => {
@@ -115,11 +138,10 @@ export class Device {
     });
 
     // buttons each get their own material, to light up on their own
-    const buttonMaterial = () => createSurfaceMaterial(PALETTE.button, 0.05);
+    const buttonMaterial = () => surface(PALETTE.button, 0.05);
     for (const [button, name] of Object.entries(BUTTON_OBJECTS) as [DsButton, string][]) {
       const object = find(name);
-      const material =
-        name === "Btn_L" || name === "Btn_R" ? createSurfaceMaterial(PALETTE.trim, 0.12) : buttonMaterial();
+      const material = name === "Btn_L" || name === "Btn_R" ? surface(PALETTE.trim, 0.12) : buttonMaterial();
       (object as Mesh).material = material;
       this.buttons.push({ mask: DS[button], object, material, restY: object.position.y, amount: 0 });
     }
@@ -129,7 +151,7 @@ export class Device {
     (this.circlePad as Mesh).material = buttonMaterial();
     this.circlePadRest = { x: this.circlePad.position.x, z: this.circlePad.position.z };
 
-    this.led = createSurfaceMaterial(PALETTE.led, 0);
+    this.led = surface(PALETTE.led, 0);
     (find("Led") as Mesh).material = this.led;
 
     this.lid = find("Lid");
@@ -161,18 +183,19 @@ export class Device {
    * materials, so one can glow under the pointer on its own.
    */
   private stylePieces() {
+    const surface = (color: Color, emission: number) => createSurfaceMaterial(color, emission, { detail: this.detail });
     const style = (name: string) => {
       switch (name) {
         case "Trim":
-          return createSurfaceMaterial(PALETTE.trim, 0.12);
+          return surface(PALETTE.trim, 0.12);
         case "Bezel":
         case "Screen":
-          return createSurfaceMaterial(PALETTE.bezel, 0.1);
+          return surface(PALETTE.bezel, 0.1);
         case "Button":
         case "Led":
-          return createSurfaceMaterial(PALETTE.button, 0.05);
+          return surface(PALETTE.button, 0.05);
         default:
-          return createSurfaceMaterial(PALETTE.body, BODY_EMISSION);
+          return surface(PALETTE.body, BODY_EMISSION);
       }
     };
     for (const child of this.broken.children) {
