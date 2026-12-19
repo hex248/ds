@@ -1,47 +1,45 @@
 #include "audio.h"
 
-#include <stdbool.h>
-
 #include "sounds.h"
+#include "synth.h"
 
 typedef struct {
-  const int8_t *data;
+  const int16_t *data;
   uint32_t length;
   uint8_t volume;
 } Sample;
 
-#define SAMPLE(name, vol) { snd_##name, sizeof(snd_##name), vol }
+#define SAMPLE(name, vol) { snd_##name, sizeof(snd_##name) / sizeof(int16_t), vol }
 
+// the sounds are levelled when they're made (tools/sounds.ts), so these mostly sit together
 static const Sample samples[SFX_COUNT] = {
-  [SFX_SLASH] = SAMPLE(slash, 70),
-  [SFX_HIT] = SAMPLE(hit, 80),
-  [SFX_POP] = SAMPLE(pop, 70),
-  [SFX_GEM] = SAMPLE(gem, 60),
+  [SFX_SLASH] = SAMPLE(slash, 100),
+  [SFX_HIT] = SAMPLE(hit, 100),
+  [SFX_POP] = SAMPLE(pop, 100),
+  [SFX_GEM] = SAMPLE(gem, 90),
   [SFX_LEVELUP] = SAMPLE(levelup, 110),
   [SFX_HURT] = SAMPLE(hurt, 110),
   [SFX_CRASH] = SAMPLE(crash, 120),
-  [SFX_SELECT] = SAMPLE(select, 90),
+  [SFX_SELECT] = SAMPLE(select, 105),
   [SFX_START] = SAMPLE(start, 110),
-  [SFX_DASH] = SAMPLE(dash, 45),
-  [SFX_SHOOT] = SAMPLE(shoot, 70),
-  [SFX_BURST] = SAMPLE(burst, 80),
+  [SFX_DASH] = SAMPLE(dash, 90),
+  [SFX_SHOOT] = SAMPLE(shoot, 100),
+  [SFX_BURST] = SAMPLE(burst, 105),
   [SFX_WARN] = SAMPLE(warn, 110),
-  [SFX_POWERUP] = SAMPLE(powerup, 100),
-  [SFX_FUSE] = SAMPLE(fuse, 55),
-  [SFX_BOOM] = SAMPLE(boom, 100),
-  [SFX_HOP] = SAMPLE(hop, 60),
-  [SFX_BUBBLE] = SAMPLE(bubble, 70),
-  [SFX_STAMPEDE] = SAMPLE(stampede, 100),
+  [SFX_POWERUP] = SAMPLE(powerup, 110),
+  [SFX_FUSE] = SAMPLE(fuse, 90),
+  [SFX_BOOM] = SAMPLE(boom, 110),
+  [SFX_HOP] = SAMPLE(hop, 90),
+  [SFX_BUBBLE] = SAMPLE(bubble, 100),
+  [SFX_STAMPEDE] = SAMPLE(stampede, 110),
   [SFX_SPLAT] = SAMPLE(splat, 120),
-  [SFX_SOB] = SAMPLE(sob, 100),
-  [SFX_LUNGE] = SAMPLE(lunge, 70),
-  [SFX_WEEP] = SAMPLE(weep, 60),
-  [SFX_BLINK] = SAMPLE(blink, 70),
-  [SFX_HANDS] = SAMPLE(hands, 80),
+  [SFX_SOB] = SAMPLE(sob, 110),
+  [SFX_LUNGE] = SAMPLE(lunge, 100),
+  [SFX_WEEP] = SAMPLE(weep, 90),
+  [SFX_BLINK] = SAMPLE(blink, 100),
+  [SFX_HANDS] = SAMPLE(hands, 105),
   [SFX_ROAR] = SAMPLE(roar, 120),
-  [SFX_CLEAVE] = SAMPLE(cleave, 90),
-  [SFX_WIN] = SAMPLE(win, 110),
-  [SFX_SOUR] = SAMPLE(sour, 100),
+  [SFX_CLEAVE] = SAMPLE(cleave, 110),
 };
 
 /** frames an effect waits before it can play again, where once a frame is too often */
@@ -61,26 +59,43 @@ static const uint8_t minGap[SFX_COUNT] = {
 
 /** effects can overlap this much; the oldest is cut off when they run out */
 #define VOICES 12
-/** sample positions are 20.12 fixed point: room for the music's half a million samples */
+/** sample positions are 20.12 fixed point */
 #define POS_SHIFT 12
+#define POS_MASK ((1u << POS_SHIFT) - 1)
+/** music frames rendered at a time, read back at the tape's speed */
+#define MUSIC_BLOCK 256
+/** the music's level against the effects */
+#define MUSIC_LEVEL 0.8f
+/** seconds the old track takes to fade when another starts over it */
+#define MUSIC_FADE 0.15f
+/** the length of the win chord's curdle, in seconds */
+#define CURDLE_SECONDS 2.4f
 
 typedef struct {
-  const int8_t *data;
+  const int16_t *data;
   uint32_t length;
   uint32_t position;
   uint32_t step;
   int volume;
-  bool loop;
   bool active;
   uint32_t started;
 } Voice;
 
 static Voice voices[VOICES];
-static Voice music;
 static uint8_t quiet[SFX_COUNT];
 static int outputRate = 32000;
 static int gemPitch;
 static uint32_t starts;
+
+static bool musicOn;
+static MusicTrack track;
+static bool pending;
+static float musicL[MUSIC_BLOCK + 1], musicR[MUSIC_BLOCK + 1];
+static float musicPos;
+static int musicFilled = 1;
+static float musicStep = 1.0f;
+static float musicGain, musicTarget;
+static float fade = 1.0f, fadeStep;
 
 static uint32_t stepFor(int rate) {
   return (uint32_t)(((uint64_t)rate << POS_SHIFT) / (uint32_t)outputRate);
@@ -89,7 +104,11 @@ static uint32_t stepFor(int rate) {
 void audioInit(int sampleRate) {
   outputRate = sampleRate > 0 ? sampleRate : 32000;
   for (int i = 0; i < VOICES; i++) voices[i].active = false;
-  music.active = false;
+  synthInit(outputRate);
+  fadeStep = 1.0f / (MUSIC_FADE * (float)outputRate);
+  musicOn = false;
+  pending = false;
+  musicTarget = MUSIC_LEVEL;
 }
 
 void sfxPlay(Sfx sfx) {
@@ -99,7 +118,7 @@ void sfxPlay(Sfx sfx) {
   // gems climb in pitch while you hoover them up
   if (sfx == SFX_GEM) {
     gemPitch = (gemPitch + 1) % 6;
-    rate += gemPitch * 1200;
+    rate += gemPitch * 1600;
   }
   Voice *voice = &voices[0];
   for (int i = 0; i < VOICES; i++) {
@@ -124,60 +143,108 @@ void audioFrame(void) {
     if (quiet[i]) quiet[i]--;
 }
 
-void musicPlay(MusicTrack track) {
-  int volume = music.active ? music.volume : 60;
-  music = (Voice){
-    .data = track == MUSIC_NIGHTMARE ? snd_nightmare : snd_music,
-    .length = track == MUSIC_NIGHTMARE ? sizeof(snd_nightmare) : sizeof(snd_music),
-    .step = stepFor(SOUND_RATE),
-    .volume = volume,
-    .loop = true,
-    .active = true,
-  };
+static void musicStart(void) {
+  synthPlay(&songs[track]);
+  musicL[0] = musicR[0] = 0.0f;
+  musicPos = 0.0f;
+  musicFilled = 1;
+  musicStep = 1.0f;
+  fade = 1.0f;
+  pending = false;
+  musicOn = true;
 }
 
-void musicStart(void) {
-  if (music.active) return;
-  musicPlay(MUSIC_CANDY);
+void musicPlay(MusicTrack next) {
+  track = next;
+  if (musicOn && synthActive()) pending = true;
+  else musicStart();
+}
+
+bool musicPlaying(MusicTrack which) {
+  return musicOn && track == which;
 }
 
 void musicWarp(int permille) {
   if (permille < 1) permille = 1;
-  music.step = stepFor(SOUND_RATE * permille / 1000);
+  musicStep = (float)permille / 1000.0f;
+}
+
+void musicCurdle(void) {
+  synthCurdle(CURDLE_SECONDS);
 }
 
 void musicStop(void) {
-  music.active = false;
+  musicOn = false;
+  pending = false;
+  synthStop();
 }
 
 void musicVolume(int volume) {
-  music.volume = volume;
+  musicTarget = (float)volume / 60.0f * MUSIC_LEVEL;
+}
+
+/** the music's next frame, read through the tape at its current speed */
+static void musicNext(float *left, float *right) {
+  while (musicPos + 1.0f >= (float)musicFilled) {
+    // keep the last frame, to read between it and the next block
+    musicL[0] = musicL[musicFilled - 1];
+    musicR[0] = musicR[musicFilled - 1];
+    musicPos -= (float)(musicFilled - 1);
+    synthRender(musicL + 1, musicR + 1, MUSIC_BLOCK);
+    musicFilled = MUSIC_BLOCK + 1;
+  }
+  int i = (int)musicPos;
+  float f = musicPos - (float)i;
+  *left = musicL[i] + (musicL[i + 1] - musicL[i]) * f;
+  *right = musicR[i] + (musicR[i + 1] - musicR[i]) * f;
+  musicPos += musicStep;
 }
 
 static int32_t next(Voice *v) {
   if (!v->active) return 0;
   uint32_t index = v->position >> POS_SHIFT;
-  if (index >= v->length) {
-    if (!v->loop) {
-      v->active = false;
-      return 0;
-    }
-    v->position -= v->length << POS_SHIFT;
-    index = v->position >> POS_SHIFT;
+  if (index + 1 >= v->length) {
+    v->active = false;
+    return 0;
   }
-  int32_t sample = v->data[index] * v->volume;
+  int32_t a = v->data[index], b = v->data[index + 1];
+  int32_t sample = a + (((b - a) * (int32_t)(v->position & POS_MASK)) >> POS_SHIFT);
   v->position += v->step;
-  return sample;
+  return sample * v->volume;
+}
+
+/** a gentle limiter: untouched below 0.7, leaning over smoothly towards 1 */
+static float limit(float x) {
+  float a = x < 0.0f ? -x : x;
+  if (a <= 0.7f) return x;
+  float over = (a - 0.7f) / 0.3f;
+  float y = 0.7f + 0.3f * over / (1.0f + over);
+  return x < 0.0f ? -y : y;
+}
+
+static int16_t pcm(float x) {
+  return (int16_t)(limit(x) * 32767.0f);
 }
 
 void audioMix(int16_t *out, int frames) {
   for (int f = 0; f < frames; f++) {
-    // 8-bit samples times 0..127 volume: a loud voice peaks near 15000
-    int32_t mix = next(&music);
-    for (int i = 0; i < VOICES; i++) mix += next(&voices[i]);
-    if (mix > 32767) mix = 32767;
-    if (mix < -32768) mix = -32768;
-    out[f * 2] = (int16_t)mix;
-    out[f * 2 + 1] = (int16_t)mix;
+    float left = 0.0f, right = 0.0f;
+    if (musicOn) {
+      if (pending) {
+        fade -= fadeStep;
+        if (fade <= 0.0f) musicStart();
+      }
+      musicGain += (musicTarget - musicGain) * 0.002f;
+      musicNext(&left, &right);
+      left *= musicGain * fade;
+      right *= musicGain * fade;
+      if (!synthActive() && !pending) musicOn = false;
+    }
+    // 16-bit samples times 0..127 volume
+    int32_t sfx = 0;
+    for (int i = 0; i < VOICES; i++) sfx += next(&voices[i]);
+    float effects = (float)sfx * (1.0f / (32768.0f * 127.0f));
+    out[f * 2] = pcm(left + effects);
+    out[f * 2 + 1] = pcm(right + effects);
   }
 }

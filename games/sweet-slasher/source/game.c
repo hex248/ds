@@ -769,6 +769,12 @@ int32_t gameBossMaxHp(void) {
   return game.bossMaxHp;
 }
 
+MusicTrack gameMusic(void) {
+  const Enemy *boss = gameBoss();
+  if (boss) return boss->kind == ENEMY_SWEETTOOTH ? MUSIC_SWEETTOOTH : MUSIC_KING;
+  return game.phase == 2 ? MUSIC_NIGHTMARE : MUSIC_CANDY;
+}
+
 static void dropPickup(PickupKind kind, int32_t x, int32_t y) {
   for (int i = 0; i < MAX_PICKUPS; i++) {
     Pickup *p = &game.pickups[i];
@@ -902,7 +908,7 @@ static void die(void) {
   game.newBest = seconds() > game.best;
   if (game.newBest) game.best = seconds();
   gameRunEnded();
-  musicStop();
+  musicPlay(MUSIC_GAMEOVER);
   sfxPlay(SFX_CRASH);
   game.hudDirty = true;
 }
@@ -920,8 +926,8 @@ void gameShowWin(void) {
   game.state = STATE_WIN;
   game.stateTimer = 0;
   game.newBest = false;
-  musicStop();
-  sfxPlay(SFX_WIN);
+  musicPlay(MUSIC_WIN);
+  musicVolume(60);
   game.hudDirty = true;
 }
 
@@ -2306,6 +2312,8 @@ void gameUpdate(uint32_t held, uint32_t down) {
         game.transition = 1;
         break;
       }
+      // the king's music plays on after it falls, until the tape stalls
+      if (!game.nightmareDue && !musicPlaying(gameMusic())) musicPlay(gameMusic());
       game.frames++;
       if (game.frames % 60 == 0) game.hudDirty = true;
       if (game.hero.invincible) game.hero.invincible--;
@@ -2338,7 +2346,7 @@ void gameUpdate(uint32_t held, uint32_t down) {
       // confetti while it says you've won
       if (game.stateTimer < WIN_CHEER && game.stateTimer % 5 == 0)
         addPop(game.hero.x + TO_FIX(rngRange(240) - 120), game.hero.y + TO_FIX(rngRange(150) - 75));
-      if (game.stateTimer == WIN_CHEER) sfxPlay(SFX_SOUR);
+      if (game.stateTimer == WIN_CHEER) musicCurdle();
       game.stateTimer++;
       updatePops();
       break;

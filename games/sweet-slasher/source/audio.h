@@ -1,8 +1,12 @@
 // sweet slasher's sound: effects and music mixed in software, so any platform
-// only has to play a stream of 16-bit stereo samples.
+// only has to play a stream of 16-bit stereo samples. effects are samples
+// (tools/sounds.ts); music is played by the synth (synth.h, tools/music.ts).
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
+
+#include "music.h"
 
 typedef enum {
   SFX_SLASH,
@@ -32,8 +36,6 @@ typedef enum {
   SFX_HANDS,
   SFX_ROAR,
   SFX_CLEAVE,
-  SFX_WIN,
-  SFX_SOUR,
   SFX_COUNT,
 } Sfx;
 
@@ -43,13 +45,15 @@ void audioMix(int16_t *out, int frames);
 /** plays an effect; repeats too close together (the same frame, or closer for some) are dropped */
 void sfxPlay(Sfx sfx);
 void audioFrame(void);
-typedef enum { MUSIC_CANDY, MUSIC_NIGHTMARE } MusicTrack;
 
-/** starts the candy track, if nothing is playing */
-void musicStart(void);
-/** switches to a track from its start */
+/** switches to a track from its start, after a moment's fade if another is playing */
 void musicPlay(MusicTrack track);
+/** true if the track is playing, or about to */
+bool musicPlaying(MusicTrack track);
 /** bends the music's pitch and speed, in thousandths (1000 is as written), for the tape stall */
 void musicWarp(int permille);
+/** the music's held notes sink out of tune and drain away */
+void musicCurdle(void);
 void musicStop(void);
+/** 60 is full */
 void musicVolume(int volume);

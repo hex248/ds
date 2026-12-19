@@ -52,7 +52,11 @@ Sweet Slasher is one portable C core (`source/`, see `source/core.h`) that draws
 - `platform/3ds`: a homebrew `.3dsx` for a real 3DS or an emulator such as Azahar. Copy it to `/3ds/` on the SD card and start it from the Homebrew Launcher. Sound needs the DSP firmware dumped to the SD card. The best time is kept in `/3ds/sweet-slasher/best.sav`.
 - WebAssembly with no imports or JS glue, which the site loads as a native cartridge.
 
-The scripts in `tools` generate the art, label, icon and sounds into `gen/`.
+The scripts in `tools` generate the art, label, icon and sounds into `gen/`:
+
+- Sound effects are [murmur](https://www.npmjs.com/package/murmur-audio) sounds in `tools/sfx`, rendered by `tools/sounds.ts` into 16-bit samples.
+- Music is written as text, bar by bar, in `tools/music/songs` (the notation is described in `tools/music/format.ts`). `tools/music.ts` checks each song (bar lengths, key, range, leaps, chord tones, the loop's seam) and compiles it into note data that `source/synth.c`, a small stereo synth and sequencer, plays at runtime.
+- `bun tools/listen.ts [song...] [--stems]`, run from the game's directory after `tools/music.ts`, renders the songs with the same synth (built with the host's `cc`) into `gen/listen/*.wav` and measures them.
 
 ## Rebuilding the audio
 
