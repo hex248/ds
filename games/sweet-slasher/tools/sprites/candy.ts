@@ -53,8 +53,8 @@ export const pipCrying = (): Sprite => sprite("hero_cry", R.marsh, [pipFrame(0, 
 
 // --- gummy bears, in four flavours --------------------------------------------------------
 
-function bearFrame(r: Ramp, step: number) {
-  const b = blank(24);
+/** a gummy bear's body in a ramp: belly, head, ears, muzzle, arms and feet; `step` swaps the limbs */
+export function bearBody(b: Buf, r: Ramp, step: number, o: Record<string, unknown> = {}) {
   const lift = step;
   blobs(b, [
     P.ell(11.5, 14.6, 5.8, 6.2),
@@ -66,7 +66,12 @@ function bearFrame(r: Ramp, step: number) {
     P.ell(17.2, 11.4 + lift, 1.9, 2.5, -0.5),
     P.ell(7.8, 19.6 - lift, 2.6, 2),
     P.ell(15.2, 18.6 + lift, 2.6, 2),
-  ], r, { ambient: 0.3, gloss: 0.25, shine: 24 });
+  ], r, { ambient: 0.3, gloss: 0.25, shine: 24, ...o });
+}
+
+function bearFrame(r: Ramp, step: number) {
+  const b = blank(24);
+  bearBody(b, r, step);
   // light passing through: a glowing band just inside the shadow-side edge
   const glow: number[] = [];
   for (let y = 6; y < 24; y++)

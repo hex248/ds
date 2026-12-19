@@ -59,9 +59,6 @@ export const palette: Record<string, string> = {
   A: "#6a3cc4", // violet
 };
 
-/** the second walk frame of a 16x16 grid: the whole thing one pixel lower */
-export const bob = (grid: Grid): Grid => [".".repeat(grid[0].length), ...grid.slice(0, -1)];
-
 /** white silhouette with the outline kept, for hit flashes */
 export function flash(grid: Grid): Grid {
   return grid.map((row) => row.replace(/[^.k]/g, "w"));
@@ -87,46 +84,6 @@ export function blank(w: number, h: number): string[][] {
 }
 
 export const toGrid = (cells: string[][]): Grid => cells.map((r) => r.join(""));
-
-/** confetti pop when an enemy bursts: four frames, 16x16 */
-export function popFrames(): Grid[] {
-  const colours = ["P", "Y", "C", "M", "G", "O", "w", "R"];
-  return [0, 1, 2, 3].map((f) => {
-    const cells = blank(16, 16);
-    if (f === 0) {
-      for (const [x, y] of [
-        [7, 5],
-        [8, 5],
-        [5, 7],
-        [6, 7],
-        [7, 7],
-        [8, 7],
-        [9, 7],
-        [10, 7],
-        [6, 8],
-        [7, 8],
-        [8, 8],
-        [9, 8],
-        [7, 9],
-        [8, 9],
-        [7, 10],
-        [8, 10],
-      ])
-        cells[y][x] = y === 7 || y === 8 ? "w" : "y";
-    }
-    const radius = 2 + f * 2;
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + f * 0.3;
-      const x = Math.round(7.5 + Math.cos(a) * radius);
-      const y = Math.round(7.5 + Math.sin(a) * radius);
-      const c = colours[i];
-      const size = f < 3 ? 2 : 1;
-      for (let oy = 0; oy < size; oy++)
-        for (let ox = 0; ox < size; ox++) if (cells[y + oy]?.[x + ox] !== undefined) cells[y + oy][x + ox] = c;
-    }
-    return toGrid(cells);
-  });
-}
 
 /** rings every filled shape with a one pixel outline */
 export function outlined(cells: string[][]): Grid {

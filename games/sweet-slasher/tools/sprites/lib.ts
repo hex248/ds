@@ -32,7 +32,25 @@ export const R = {
   cola: ramp(6, 24, 0.6, [0.14, 0.56], 24),
   sponge: ramp(5, 44, 0.6, [0.5, 0.86], 20),
   floor: ramp(5, 335, 0.55, [0.8, 0.96], 16),
+  // the nightmare
+  bone: ramp(6, 38, 0.22, [0.3, 0.88], 28),
+  flesh: ramp(6, 356, 0.5, [0.2, 0.64], 22),
+  guts: ramp(5, 345, 0.45, [0.32, 0.72], 20),
+  bile: ramp(6, 72, 0.55, [0.16, 0.6], 26),
+  violet: ramp(6, 272, 0.42, [0.12, 0.58], 24),
+  sac: ramp(6, 24, 0.68, [0.2, 0.66], 22),
+  void: ramp(5, 285, 0.22, [0.04, 0.26], 18),
+  blood: ramp(5, 354, 0.78, [0.1, 0.46], 14),
+  char: ramp(4, 20, 0.25, [0.05, 0.2], 16),
+  toast: ramp(6, 30, 0.55, [0.18, 0.66], 22),
+  steel: ramp(5, 215, 0.1, [0.25, 0.85], 14),
+  rot: ramp(5, 330, 0.2, [0.07, 0.2], 18),
 };
+
+/** the nightmare's outline: a dull red, as the named OUTLINE_RED in tools/art.ts */
+export const OUTLINE_RED = P.col([0x7a, 0x14, 0x26]);
+/** glowing eyes: the hot centre, and the orange around it */
+export const GLOW = [P.col([0xff, 0xf4, 0xb0]), P.col([0xff, 0x8a, 0x2a])];
 
 export const WHITE = P.col([255, 255, 255]);
 export const C = (r: Ramp, i: number) => r[Math.max(0, Math.min(r.length - 1, Math.round(i)))];
@@ -101,6 +119,15 @@ export function mouth(b: Buf, x: number, y: number, kind: "smile" | "flat" | "fr
   else if (kind === "grin") box(b, x - 1, y, 5, 2, c), box(b, x, y, 3, 1, WHITE);
 }
 
+/** glowing eyes, each `size` across: a hot centre ringed in orange */
+export function glowEyes(b: Buf, xs: number[], y: number, size = 2) {
+  for (const x of xs) {
+    box(b, x, y, size, size, GLOW[1]);
+    b.pset(x + (size > 2 ? 1 : 0), y, GLOW[0]);
+    if (size > 2) box(b, x + 1, y + 1, size - 2, size - 2, GLOW[0]);
+  }
+}
+
 /** a frame's content must keep a pixel clear on every side for its outline */
 export function checkMargin(name: string, b: Buf) {
   for (let y = 0; y < b.h; y++)
@@ -112,6 +139,12 @@ export function checkMargin(name: string, b: Buf) {
 export function finish(name: string, b: Buf, r: Ramp): Buf {
   checkMargin(name, b);
   return P.crop(P.selout(b, C(r, 1), C(R.ink, 1)), 1, 1, b.w, b.h);
+}
+
+/** the nightmare's outline: its own mid-dark on the lit side, dull red on the rest */
+export function finishNightmare(name: string, b: Buf, r: Ramp): Buf {
+  checkMargin(name, b);
+  return P.crop(P.selout(b, C(r, 1), OUTLINE_RED), 1, 1, b.w, b.h);
 }
 
 /** moves a frame's pixels down by `by` (a bob) */

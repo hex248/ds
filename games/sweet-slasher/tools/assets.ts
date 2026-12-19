@@ -4,31 +4,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Grid, flash, font, icons, palette } from "./art";
-import {
-  bloodDrop,
-  bloodPopFrames,
-  brood,
-  ghostTooth,
-  nightmareIcons,
-  pool,
-  scytheFrames,
-  butcherFrames,
-  crawler,
-  handFrames,
-  husk,
-  lurcher,
-  markShadow,
-  mite,
-  nightmareFloor,
-  splats,
-  stalker,
-  sweetToothFrames,
-  tooth,
-  weeper,
-} from "./nightmare";
+import { nightmareIcons } from "./nightmare";
 import { encodePng } from "./png";
 import { type Sprite, flash as flashBuf, floor as candyFloor, phaseOne } from "./sprites/candy";
 import { type Buf, P, R } from "./sprites/lib";
+import { nightmare, rottenFloor } from "./sprites/nightmare";
 
 const root = join(import.meta.dir, "..");
 const gen = join(root, "gen");
@@ -57,12 +37,15 @@ const indices = (grid: Grid) => grid.flatMap((row) => [...row].map(indexOf));
 // colours of the drawn sprites (tools/sprites) join the palette after the named ones
 const hex = (c: number) => `#${P.unpack(c).slice(0, 3).map((v: number) => v.toString(16).padStart(2, "0")).join("")}`;
 const drawnColours: string[] = [];
+/** once the palette's written, a colour that isn't in it is a mistake */
+let paletteWritten = false;
 function colourIndex(c: number) {
   if (!(c >>> 24)) return 0;
   const h = hex(c);
   const named = chars.findIndex((ch) => palette[ch] === h);
   if (named >= 0) return named + 1;
   let i = drawnColours.indexOf(h);
+  if (i < 0 && paletteWritten) throw new Error(`colour ${h} isn't in the palette`);
   if (i < 0) i = drawnColours.push(h) - 1;
   return chars.length + 1 + i;
 }
@@ -110,32 +93,16 @@ for (const s of Object.values(candy)) {
 }
 addBuf("gummy_flash", flashBuf(candy.gummy_cherry.frames[0]));
 
-// the nightmare. its monsters are outlined in dull red rather than the candy's dark, so
-// each stays its own shape in a crowd on the dark floor
-const haunted = (g: Grid) => g.map((row) => row.replaceAll("k", "a"));
-for (const [name, frames] of Object.entries({ husk, crawler, lurcher, weeper, brood, mite, stalker })) {
-  frames.forEach((g, i) => add(`${name}_${i}`, haunted(g), 16, 16));
-  add(`${name}_flash`, flash(frames[0]), 16, 16);
+// the nightmare, drawn (tools/sprites/nightmare.ts): its monsters flash when hit too
+const haunts = new Set(["husk", "crawler", "lurcher", "weeper", "brood", "mite", "stalker", "butcher", "sweettooth"]);
+for (const s of nightmare()) {
+  if (s.frames.length === 1) addBuf(s.name, s.frames[0]);
+  else s.frames.forEach((f, i) => addBuf(`${s.name}_${i}`, f));
+  if (haunts.has(s.name)) addBuf(`${s.name}_flash`, flashBuf(s.frames[0]));
 }
-const butcher = butcherFrames().map(haunted);
-butcher.forEach((g, i) => add(`butcher_${i}`, g, 32, 32));
-add("butcher_flash", flash(butcher[0]), 32, 32);
-const sweetTooth = sweetToothFrames().map(haunted);
-sweetTooth.forEach((g, i) => add(`sweettooth_${i}`, g, 48, 48));
-add("sweettooth_flash", flash(sweetTooth[0]), 48, 48);
-// pip's nightmare weapons
-scytheFrames().forEach((g, i) => add(`scythe_${i}`, g, 32, 32));
-add("ghost_tooth", ghostTooth, 8, 8);
-pool.forEach((g, i) => add(`pool_${i}`, g, 16, 16));
-add("blood_drop", bloodDrop, 8, 8);
-add("tooth", tooth, 8, 8);
-splats().forEach((g, i) => add(`splat_${i}`, g, 16, 16));
-handFrames().forEach((g, i) => add(`hands_${i}`, g, 16, 16));
-add("mark", markShadow, 16, 16);
-bloodPopFrames().forEach((g, i) => add(`bloodpop_${i}`, g, 16, 16));
 for (const [name, g] of Object.entries({ ...icons, ...nightmareIcons })) add(`icon_${name}`, g, 16, 16);
 
-// the floors: the picnic, drawn, and the same floor rotted dark for the nightmare
+// the floors: the picnic, and the same cloth rotted for the nightmare
 // deterministic random, so the floors are the same every build
 let seed = 0x5eed;
 const random = () => {
@@ -145,6 +112,8 @@ const random = () => {
 const FLOOR = 256;
 const floorBuf = candyFloor(FLOOR, random);
 const floor: number[][] = Array.from({ length: FLOOR }, (_, y) => Array.from({ length: FLOOR }, (_, x) => colourIndex(floorBuf.get(x, y))));
+const darkBuf = rottenFloor(FLOOR, random);
+const darkFloor: number[][] = Array.from({ length: FLOOR }, (_, y) => Array.from({ length: FLOOR }, (_, x) => colourIndex(darkBuf.get(x, y))));
 
 // --- palette -------------------------------------------------------------------------
 
@@ -171,6 +140,7 @@ const rgba = (hex: string) => {
 };
 header.push("extern const uint32_t game_palette_rgba[256];");
 source.push(`const uint32_t game_palette_rgba[256] = { 0, ${paletteHex.map(rgba).join(", ")} };`, "");
+paletteWritten = true;
 
 // --- tints: every colour's stand-in when a sprite is frozen, starred, or pip's shadow ------------
 //
@@ -224,8 +194,6 @@ function cut(cells: number[][], tx: number, ty: number) {
   return out;
 }
 
-// the same floor, rotted dark, for the nightmare
-const darkFloor = nightmareFloor(FLOOR, random).map((row) => row.map(indexOf));
 const darkFloorMap: number[] = [];
 const floorMap: number[] = [];
 for (let ty = 0; ty < 32; ty++) for (let tx = 0; tx < 32; tx++) floorMap.push(tile(cut(floor, tx, ty)));

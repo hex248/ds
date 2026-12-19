@@ -469,7 +469,7 @@ void renderTop(void) {
         if (z->life & 4) centred(zx, zy, GFX_MARK, false);
       } else {
         int f = z->life > 24 ? 0 : z->life > 18 ? 1 : z->life > 10 ? 2 : 0;
-        centred(zx, zy - 4, GFX_HANDS_0 + f, false);
+        centred(zx, zy - 6, GFX_HANDS_0 + f, false);
       }
       continue;
     }
@@ -594,7 +594,8 @@ void renderTop(void) {
   // the bone scythe, sweeping round, with a fading afterimage behind it
   int reach = scytheReach();
   if (reach && game.state == STATE_PLAY) {
-    int32_t scale = reach * 256 * 2 / 31;
+    // the blade's outer edge sits 23.5 px from the image's centre
+    int32_t scale = reach * 256 * 2 / 47;
     for (int k = 2; k >= 1; k--) affineSprite(HERO_X, HERO_Y, GFX_SCYTHE_GHOST, (int16_t)(scytheAngle() - k * 1800), scale);
     affineSprite(HERO_X, HERO_Y, GFX_SCYTHE, scytheAngle(), scale);
   }

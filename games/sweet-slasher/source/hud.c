@@ -88,12 +88,12 @@ static void image(const Image8 *img, int x, int y, int scale) {
     }
 }
 
-/** an image at half size, every other pixel, for the biggest things in small spaces; one colour if `shape` isn't 0 */
-static void imageHalf(const Image8 *img, int x, int y, int shape) {
-  for (int iy = 0; iy < img->height; iy += 2)
-    for (int ix = 0; ix < img->width; ix += 2) {
+/** an image shrunk by `step`, keeping every step-th pixel, for the biggest things in small spaces; one colour if `shape` isn't 0 */
+static void imageShrunk(const Image8 *img, int x, int y, int step, int shape) {
+  for (int iy = 0; iy < img->height; iy += step)
+    for (int ix = 0; ix < img->width; ix += step) {
       uint8_t p = img->pixels[iy * img->width + ix];
-      if (p) fill(x + ix / 2, y + iy / 2, 1, 1, shape ? shape : p);
+      if (p) fill(x + ix / step, y + iy / step, 1, 1, shape ? shape : p);
     }
 }
 
@@ -416,10 +416,12 @@ static void drawDex(void) {
     bool selected = i == game.dexChoice;
     if (selected) fill(x - 2, y - 2, DEX_CELL_W + 4, DEX_CELL_H + 4, COL_LEMON);
     panel(x, y, DEX_CELL_W, DEX_CELL_H, selected ? COL_WHITE : COL_UI_LIGHT);
-    // small enemies at double size, big ones as they are, and the biggest at half
+    // small enemies at double size, big ones as they are, the heavies at half and the sweet tooth at a third
     int w = info->image->width;
     if (w > 32) {
-      imageHalf(info->image, x + (DEX_CELL_W - w / 2) / 2, y + 4, seen(kind) ? 0 : COL_UI_PALE);
+      int step = w > 48 ? 3 : 2;
+      int iy = y + 2 + (32 - info->image->height / step) / 2;
+      imageShrunk(info->image, x + (DEX_CELL_W - w / step) / 2, iy, step, seen(kind) ? 0 : COL_UI_PALE);
     } else {
       int scale = w == 16 ? 2 : 1;
       int ix = x + (DEX_CELL_W - w * scale) / 2;
