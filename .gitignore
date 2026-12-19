@@ -7,3 +7,6 @@ core/build-debug
 scripts/model/preview.cells.json
 scripts/model/cart-preview.png
 scripts/model/cart-preview.cells.json
+scripts/model/wraith-preview.png
+scripts/model/wraith-preview.cells.json
+scripts/model/vendor

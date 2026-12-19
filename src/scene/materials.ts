@@ -300,6 +300,33 @@ export function createLabelMaterial(texture: Texture) {
   });
 }
 
+// skinned (its sleeves bend with its arms), carrying the occlusion baked into its
+// vertex colours: red for a surface's outside, green for its inside
+const wraithVertex = /* glsl */ `
+#include <common>
+#include <skinning_pars_vertex>
+varying vec3 vNormal;
+varying vec3 vViewPosition;
+varying vec2 vOcclusion;
+
+void main() {
+#if defined( USE_COLOR_ALPHA ) || defined( USE_COLOR )
+  vOcclusion = color.rg;
+#else
+  vOcclusion = vec2(1.0);
+#endif
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <defaultnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  #include <project_vertex>
+  vNormal = normalize(transformedNormal);
+  vViewPosition = -mvPosition.xyz;
+}
+`;
+
 const wraithFragment = /* glsl */ `
 ${sharedUniformsGlsl}
 uniform vec3 uColor;
@@ -311,17 +338,21 @@ uniform float uFade;
 uniform float uUnderlight;
 varying vec3 vNormal;
 varying vec3 vViewPosition;
+varying vec2 vOcclusion;
 ${shadeGlsl}
 
 void main() {
-  vec3 n = normalize(vNormal);
+  // cloth is seen from both sides, each with its own shading
+  vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+  float occlusion = gl_FrontFacing ? vOcclusion.r : vOcclusion.g;
+  occlusion *= occlusion;
   vec3 v = normalize(vViewPosition);
   // lit from below and in front, as if by the broken screen's last glow, with a thin cold rim
   vec3 under = normalize(vec3(0.15, -0.75, 0.65));
   float light = clamp((dot(n, under) + 0.1) / 1.1, 0.0, 1.0);
   float rim = pow(1.0 - max(dot(n, v), 0.0), 4.0);
   vec3 cold = vec3(0.78, 0.86, 1.0);
-  vec3 color = uColor * cold * (light * light * uUnderlight + 0.02) + cold * rim * 0.08 * uUnderlight;
+  vec3 color = uColor * cold * (light * light * uUnderlight + 0.02) * occlusion + cold * rim * 0.08 * uUnderlight * occlusion;
   color += uColor * uEmission;
   // faded last, so out of sight means black, not the fog's colour
   gl_FragColor = vec4(finish(color, vViewPosition) * uFade, 1.0);
@@ -329,15 +360,16 @@ void main() {
 `;
 
 /**
- * The thing behind the handheld: lit only from below, in cold light, and
- * faded out of (and back into) the dark by `uFade`. Seen from both sides, for
- * the inside of its hood.
+ * The thing behind the handheld: lit only from below, in cold light, shaded by
+ * its baked occlusion, and faded out of (and back into) the dark by `uFade`.
+ * Seen from both sides, for the inside of its hood.
  */
 export function createWraithMaterial(color: Color, emission = 0) {
   return new ShaderMaterial({
-    vertexShader: surfaceVertex,
+    vertexShader: wraithVertex,
     fragmentShader: wraithFragment,
     side: DoubleSide,
+    vertexColors: true,
     uniforms: {
       ...sharedUniforms,
       uColor: { value: color.clone() },

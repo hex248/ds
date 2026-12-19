@@ -77,7 +77,7 @@ export class Stage {
   private shakeAmount = 0;
   private baseDistance = 4;
   readonly scene = new Scene();
-  private camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
+  readonly camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
   private post = createPost();
   private frameTexture: DataTexture;
   private layout: ScreenLayout = DS_LAYOUT;
