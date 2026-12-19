@@ -170,6 +170,26 @@ const sounds: Record<string, Float32Array> = {
     note(bass.length * step * 2, step * 6, midi(48), triangle, 0.35);
     return out;
   })(),
+  // straight after the fanfare: its last chord sags out of tune and drains away, the
+  // first sign something's wrong (the site's drone carries on from here)
+  sour: (() => {
+    const length = 2.4;
+    const chord = [48, 60, 64, 67, 72];
+    const out = new Float32Array(Math.ceil(length * RATE));
+    chord.forEach((m, k) => {
+      let phase = 0;
+      for (let i = 0; i < out.length; i++) {
+        const t = i / RATE;
+        // each note sinks its own way, so the chord curdles as it goes
+        const bend = (k % 2 ? 1.5 : 2.5) * (t / length) ** 1.5 + 0.08 * k * t;
+        const wobble = 1 + 0.012 * Math.sin(t * (5 + k)) * Math.min(1, t);
+        phase += (midi(m - bend) * wobble) / RATE;
+        const wave = k === 0 ? triangle(phase) : square(phase, 0.25 + 0.2 * Math.min(1, t / length));
+        out[i] += wave * (k === 0 ? 0.35 : 0.12) * Math.min(1, t * 80) * Math.exp(-t * 1.6);
+      }
+    });
+    return out;
+  })(),
   // a cake on its way: two low, slow notes
   warn: (() => {
     let phase = 0;

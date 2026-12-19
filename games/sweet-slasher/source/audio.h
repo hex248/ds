@@ -33,6 +33,7 @@ typedef enum {
   SFX_ROAR,
   SFX_CLEAVE,
   SFX_WIN,
+  SFX_SOUR,
   SFX_COUNT,
 } Sfx;
 

@@ -282,6 +282,7 @@ void ss_frame(uint32_t keys, int touching, int touchX, int touchY) {
   lastTouching = touching;
   handleInput(down, tapped, touchX, touchY);
   gameUpdate(keys, down);
+  if (game.state == STATE_WIN && game.stateTimer == WIN_CHEER + 1) pendingEvent = SS_EVENT_DREAD;
   if (game.state == STATE_WIN && game.stateTimer == WIN_FINISHED) pendingEvent = SS_EVENT_FINISHED;
   renderTop();
   hudDraw();

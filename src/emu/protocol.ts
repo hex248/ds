@@ -53,7 +53,7 @@ export type FromWorker =
   | { type: "event"; event: GameEvent };
 
 /** What a native game can tell the site (see games/sweet-slasher/source/core.h). */
-export type GameEvent = "finished";
+export type GameEvent = "finished" | "dread";
 
 /** Load errors reported by the core (see core/bridge.cpp). */
 export const ERROR_ENCRYPTED_ROM = -1001;

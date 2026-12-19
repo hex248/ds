@@ -1,5 +1,6 @@
 import { type Object3D, Quaternion, Vector3 } from "three";
 import type { Ambience } from "../audio/ambience";
+import { DS } from "../input/bindings";
 import type { Cart } from "./carts";
 import type { Pose } from "./device";
 import type { Stage } from "./stage";
@@ -8,13 +9,15 @@ import { type Finger, HUMAN_SCALE, Wraith } from "./wraith";
 /**
  * The ending, once the game inside has been beaten: bony fingers creep over
  * the top of the handheld's lid from behind, hook over it, and yank it shut so
- * hard it breaks. Behind it, a face stares out at the player, and shushes
- * them, then sinks back into the dark. The pieces are left floating, for the
- * player to click back together.
+ * hard it breaks. Then, in the same take, the arm draws back into the dark,
+ * and as the camera pulls away the dark draws back with it: the arm was a
+ * skeleton's, standing in its cloak behind the handheld all along, staring.
+ * It raises the same hand to shush the player, then sinks back into the dark.
+ * The pieces are left floating, for the player to put back together.
  *
- * Beats, in seconds from the start: a silence, the slow creep and the grip,
- * the slam (the jump) and the stare (the dread) kept apart, and a long hold on
- * the stare.
+ * Beats, in seconds from the start: the dread already playing (it began under
+ * "sweet dreams"), the slow creep and the grip, the slam (the jump), the arm
+ * withdrawing as it's revealed (the dread), and a long hold on the stare.
  */
 const BEAT = {
   silence: 0,
@@ -23,21 +26,35 @@ const BEAT = {
   grip: 3.3,
   slam: 4.1,
   shatter: 4.25,
-  rise: 5.1,
-  shush: 8.5,
-  whisper: 9.3,
-  sink: 11.1,
-  repair: 14.1,
+  retract: 4.5,
+  reveal: 4.7,
+  shush: 8.6,
+  whisper: 9.4,
+  sink: 11.2,
+  repair: 14.2,
 };
 
 /** How long the lid takes to slam, in seconds. */
 const SLAM_TIME = 0.08;
+/** How long the arm takes to draw back to its side, and the camera to pull back. */
+const RETRACT_TIME = 2.4;
+const REVEAL_TIME = 2.6;
 /** Where the handheld settles once broken: tipped back and low, out of the face's way. */
 const BROKEN_POSE = { tilt: 0.4, y: -0.75 };
 /** Where the pieces come to once it's gone: the middle of the frame, turned to the player, to be mended. */
 const REPAIR_POSE = { tilt: 1.0, y: -0.1 };
-/** Where its face hangs to stare, in world space, and how big it is there (a real head would fill the frame). */
-const STARE = { face: new Vector3(0, 0.55, -1.25), scale: 3.6 };
+/**
+ * Where its face is for the whole scene, in world space: it stands at human
+ * size, close enough behind the handheld to reach over it.
+ */
+const FACE = new Vector3(0, 1.45, -3.1);
+/** The camera for the reveal: pulled back (a negative push) and raised, to see all of it. */
+const REVEAL = { push: -2.4, lift: 0.9 };
+/**
+ * How far its dark draws back, in world units: first just enough to follow
+ * the arm back, then once it's revealed, all of it.
+ */
+const DARKNESS = { arm: 2.2, revealed: 4.5 };
 /** Seconds a piece takes to fly home, and the rising scale its snaps play (semitones). */
 const SNAP_TIME = 0.32;
 const SNAP_STEPS = [0, 2, 4, 7, 9];
@@ -68,10 +85,8 @@ const GRIP = {
   thumb: [-0.7, -0.4, -0.2],
   /** Extra curl while it strains, before the yank. */
   strain: 0.14,
-  /** The right shoulder, from the lid's top edge, in world space: up, back and to the player's left. */
-  shoulder: new Vector3(-1.3, 2.3, -2.6),
-  /** Where the elbow bends towards, from the shoulder. */
-  elbow: new Vector3(-2.5, -0.6, -1.2),
+  /** Where the elbow bends towards, from the shoulder: out and down. */
+  elbow: new Vector3(-2.2, -1.6, -0.4),
 };
 
 const ease = (t: number) => {
@@ -119,10 +134,13 @@ export class Scare {
   private shakeScale: number;
   /** The hand's last place on the lid, to let go from. */
   private letGo: { wrist: Vector3; rotation: Quaternion; pole: Vector3 } | null = null;
-  /** Where the arm hangs before the shush, to raise it from. */
+  /** Where its right hand hangs at its side, to draw back to and raise from. */
   private hanging: { wrist: Vector3; rotation: Quaternion } | null = null;
-  /** Where it stands to stare, before it sinks away. */
-  private stareAt = new Vector3();
+  /** Where it stands, before it sinks away. */
+  private standAt = new Vector3();
+  /** The piece the d-pad has picked out, and the keys held last frame. */
+  private selected: Object3D | null = null;
+  private lastKeys = 0;
 
   constructor(
     private stage: Stage,
@@ -166,11 +184,6 @@ export class Scare {
     return { wrist, rotation };
   }
 
-  /** The lid's far edge, in the middle, in world space. */
-  private lidEdge() {
-    return this.lid.localToWorld(new Vector3(GRIP.hold.x, -0.04, -0.86));
-  }
-
   update(dt: number) {
     if (!this.finished) return;
     this.time += dt;
@@ -179,19 +192,24 @@ export class Scare {
     const device = stage.device;
     const wraith = stage.wraith;
 
-    // the cut to silence, and the camera starting to creep in
+    // the cut to silence, the camera creeping in, then pulling back for the reveal, and home again
     this.once("silence", BEAT.silence, () => this.events.hush(true));
-    stage.push = ease(t / 7) * 0.08;
+    const reveal = ease((t - BEAT.reveal) / REVEAL_TIME) * (1 - ease((t - BEAT.sink) / (BEAT.repair - BEAT.sink)));
+    stage.push = lerp(ease(t / 7) * 0.08, REVEAL.push, reveal);
+    stage.lift = REVEAL.lift * reveal;
 
-    // the hand, alone: everything else is still lost in the dark
+    // it stands behind the handheld from the start, all of it but the arm lost in the dark
     this.once("reach", BEAT.reach, () => {
       wraith.root.scale.setScalar(HUMAN_SCALE);
       wraith.root.position.set(0, 0, 0);
       wraith.relax();
       wraith.root.updateWorldMatrix(true, true);
-      // stand it so its right shoulder is up and behind the lid
-      const shoulder = this.lidEdge().add(GRIP.shoulder);
-      wraith.root.position.copy(shoulder.sub(wraith.jointPosition("UpperArm_R")));
+      wraith.root.position.copy(FACE.clone().sub(wraith.face()));
+      this.standAt.copy(wraith.root.position);
+      wraith.root.updateWorldMatrix(true, true);
+      const hand = wraith.root.getObjectByName("Hand_R") as Object3D;
+      this.hanging = { wrist: wraith.jointPosition("Hand_R"), rotation: hand.getWorldQuaternion(new Quaternion()) };
+      wraith.setDarkness(0);
       wraith.root.visible = true;
       wraith.setFade({ body: 0, right: 0 });
     });
@@ -207,8 +225,8 @@ export class Scare {
       const knuckle = GRIP.from.clone().lerp(GRIP.crest, rise).lerp(GRIP.hold, closeIn);
       const hand = this.handOnLid(knuckle);
       wraith.relax();
-      const shoulder = wraith.jointPosition("UpperArm_R");
-      wraith.reach("R", { ...hand, pole: shoulder.add(GRIP.elbow) });
+      const pole = wraith.jointPosition("UpperArm_R").add(GRIP.elbow);
+      wraith.reach("R", { ...hand, pole });
       // the fingers hook over one by one, each with a little life of its own
       GRIP.order.forEach((finger, i) => {
         const hook = ease((t - BEAT.curl - i * GRIP.stagger) / 0.55);
@@ -221,7 +239,7 @@ export class Scare {
         );
       });
       wraith.curl("R", "thumb", GRIP.thumb);
-      this.letGo = { ...hand, pole: shoulder.clone().add(GRIP.elbow) };
+      this.letGo = { ...hand, pole };
       wraith.setFade({ body: 0, right: ease((t - BEAT.reach) / 0.8) });
     }
     this.once("creak", BEAT.grip, () => ambience.effect("creak", { volume: 0.9 }));
@@ -236,24 +254,9 @@ export class Scare {
       stage.powerOff();
       stage.shake(0.06 * this.shakeScale);
       stage.flash();
+      ambience.dread(false);
       ambience.effect("slam");
     });
-
-    // it lets go and draws back into the dark
-    if (t >= BEAT.shatter && t < BEAT.rise && this.letGo) {
-      const away = ease((t - BEAT.shatter - 0.25) / 0.8);
-      wraith.relax();
-      const wrist = this.letGo.wrist.clone().add(new Vector3(-0.4, 1.2, -1.6).multiplyScalar(away));
-      wraith.reach("R", { ...this.letGo, wrist });
-      const open = 1 - ease((t - BEAT.shatter) / 0.5);
-      for (const finger of GRIP.order)
-        wraith.curl(
-          "R",
-          finger,
-          GRIP.hooked.map((c) => c * (0.25 + 0.75 * open)),
-        );
-      wraith.setFade({ body: 0, right: 1 - away });
-    }
 
     // it breaks, drops back and the pieces drift apart
     this.once("shatter", BEAT.shatter, () => this.shatter());
@@ -268,44 +271,42 @@ export class Scare {
       this.updatePieces(dt);
     }
 
-    // it rises out of the dark behind, its face lit from below, and stares
-    this.once("rise", BEAT.rise, () => {
-      wraith.relax();
-      wraith.root.scale.setScalar(STARE.scale);
-      wraith.root.position.set(0, 0, 0);
-      wraith.root.updateWorldMatrix(true, true);
-      wraith.root.position.copy(STARE.face.clone().sub(wraith.face()));
-      this.stareAt.copy(wraith.root.position);
-      wraith.root.updateWorldMatrix(true, true);
-      const hand = wraith.jointPosition("Hand_L");
-      const bone = wraith.root.getObjectByName("Hand_L") as Object3D;
-      this.hanging = { wrist: hand, rotation: bone.getWorldQuaternion(new Quaternion()) };
+    // the arm lets go and draws back to its side; the dark draws back with it, and there it
+    // stands, its face lit from below, staring; it shushes the player with the same hand,
+    // then the dark closes over it again
+    this.once("reveal", BEAT.reveal, () => {
       ambience.effect("drone", { volume: 0.9 });
+      // the camera pulls back far enough to see the shelf's cartridges
+      for (const cart of stage.director.carts) if (cart !== this.cart) cart.root.visible = false;
     });
-    if (t >= BEAT.rise && t < BEAT.repair) {
-      const up = ease((t - BEAT.rise) / 1.0);
+    if (t >= BEAT.shatter && t < BEAT.repair) {
       const away = ease((t - BEAT.sink) / (BEAT.repair - BEAT.sink));
-      wraith.root.position.copy(this.stareAt).add(new Vector3(0, 0, -2.8 * away));
+      wraith.root.position.copy(this.standAt).add(new Vector3(0, 0, -3 * away));
       wraith.relax();
-      // the head tips, slowly, as if to see the player better; the eyes never leave them
-      wraith.tiltHead(0.2 * ease((t - BEAT.rise - 0.6) / 5), 0.06);
-      wraith.lookAt(stage.camera.position);
-      // a finger to its lips
-      if (this.hanging) {
-        const raise = ease((t - BEAT.shush) / (BEAT.whisper - BEAT.shush)) * (1 - away);
-        if (raise > 0) this.shush(raise);
+      if (t >= BEAT.reveal) {
+        // the head tips, slowly, as if to see the player better; the eyes never leave them
+        wraith.tiltHead(0.2 * ease((t - BEAT.reveal - 1.5) / 5), 0.06);
+        wraith.lookAt(stage.camera.position);
       }
+      if (t < BEAT.shush) this.withdraw(t);
+      else this.shush(ease((t - BEAT.shush) / (BEAT.whisper - BEAT.shush)) * (1 - away));
+      const seen = ease((t - BEAT.reveal) / REVEAL_TIME);
+      const followed = ease((t - BEAT.shatter) / 1.0);
+      wraith.setDarkness(lerp(DARKNESS.arm * followed, DARKNESS.revealed, seen) * (1 - away));
+      const body = 0.9 * seen * (1 - Math.min(1, away * 1.6));
       wraith.setFade({
-        body: 0.9 * up * (1 - Math.min(1, away * 1.6)),
-        face: up * (1 - away),
-        right: 0,
-        left: 0.9 * up * (1 - Math.min(1, away * 1.6)),
+        body,
+        face: ease((t - BEAT.reveal - 0.4) / 2) * (1 - away),
+        right: Math.max(body, 1 - away),
+        left: body,
       });
     }
     this.once("whisper", BEAT.whisper, () => ambience.effect("shh", { volume: 1 }));
 
     this.once("gone", BEAT.repair, () => {
       wraith.root.visible = false;
+      for (const cart of stage.director.carts) cart.root.visible = true;
+      wraith.setDarkness(0);
       this.events.hush(false);
       this.startRepair();
     });
@@ -313,29 +314,58 @@ export class Scare {
     if (t >= BEAT.repair) this.updateRepair(dt);
   }
 
-  /** The left hand raised, its index finger upright against its teeth; `raise` 0 hanging to 1 there. */
+  /** The right hand letting go of the lid and drawing back to hang at its side. */
+  private withdraw(t: number) {
+    const wraith = this.stage.wraith;
+    const from = this.letGo;
+    const to = this.hanging;
+    if (!from || !to) return;
+    const back = ease((t - BEAT.retract) / RETRACT_TIME);
+    // up and back in an arc, rather than through the pieces
+    const wrist = from.wrist
+      .clone()
+      .lerp(to.wrist, back)
+      .add(new Vector3(0, 0.5, -0.6).multiplyScalar(Math.sin(back * Math.PI)));
+    wraith.reach("R", { wrist, rotation: from.rotation.clone().slerp(to.rotation, back), pole: from.pole });
+    // the fingers spring open as it lets go, then fall loose
+    const open = ease((t - BEAT.shatter) / 0.4);
+    for (const finger of GRIP.order)
+      wraith.curl(
+        "R",
+        finger,
+        GRIP.hooked.map((c) => c * (1 - open) * 0.6 + c * 0.25 * (1 - back)),
+      );
+    wraith.curl(
+      "R",
+      "thumb",
+      GRIP.thumb.map((c) => c * (1 - back)),
+    );
+  }
+
+  /** The right hand raised, its index finger upright against its teeth; `raise` 0 hanging to 1 there. */
   private shush(raise: number) {
     const wraith = this.stage.wraith;
-    const hanging = this.hanging as NonNullable<Scare["hanging"]>;
+    const hanging = this.hanging;
+    if (!hanging) return;
     const scale = wraith.root.scale.x;
-    // as people shush: fingers up, the hand side-on with its thumb to the player, the palm
-    // across the face, so the curled fingers' knuckles point across it (to the player's left)
-    const rotation = Wraith.basis(new Vector3(0, 0, -1), new Vector3(0, 1, 0), new Vector3(1, 0, 0));
+    // as people shush: fingers up, the hand side-on with its thumb to the player and its
+    // palm across the face, so the curled fingers' knuckles point across it
+    const rotation = Wraith.basis(new Vector3(0, 0, 1), new Vector3(0, 1, 0), new Vector3(-1, 0, 0));
     // against the philtrum, above the upper teeth
     const lips = wraith.face().add(new Vector3(0, -0.05, 0.058).multiplyScalar(scale));
-    const pole = wraith.jointPosition("UpperArm_L").add(new Vector3(0.5, -0.8, 0.2).multiplyScalar(scale));
+    const pole = wraith.jointPosition("UpperArm_R").add(new Vector3(-0.5, -0.8, 0.2).multiplyScalar(scale));
     let turn = rotation;
     const pose = (wrist: Vector3, amount: number) => {
-      wraith.relaxArm("L");
-      wraith.reach("L", {
+      wraith.relaxArm("R");
+      wraith.reach("R", {
         wrist: hanging.wrist.clone().lerp(wrist, amount),
         rotation: hanging.rotation.clone().slerp(turn, amount),
         pole,
       });
-      wraith.curl("L", "index", [-0.1 * amount, 0, 0]);
+      wraith.curl("R", "index", [-0.1 * amount, 0, 0]);
       for (const finger of ["middle", "ring", "little"] as Finger[])
-        wraith.curl("L", finger, [1.4 * amount, 1.5 * amount, 0.9 * amount]);
-      wraith.curl("L", "thumb", [0.3 * amount, 0.6 * amount, 0.7 * amount]);
+        wraith.curl("R", finger, [1.4 * amount, 1.5 * amount, 0.9 * amount]);
+      wraith.curl("R", "thumb", [0.3 * amount, 0.6 * amount, 0.7 * amount]);
     };
     // where the wrist must be, and how the hand is turned, for the index finger to stand
     // upright against the lips: a guess, corrected by how far the finger missed
@@ -343,13 +373,42 @@ export class Scare {
     const up = new Vector3(0, 1, 0);
     for (let i = 0; i < 3; i++) {
       pose(wrist, 1);
-      const tip = wraith.fingertip("L", "index");
-      const finger = tip.clone().sub(wraith.jointPosition("Proximal_index_L")).normalize();
+      const tip = wraith.fingertip("R", "index");
+      const finger = tip.clone().sub(wraith.jointPosition("Proximal_index_R")).normalize();
       turn = new Quaternion().setFromUnitVectors(finger, up).multiply(turn);
       pose(wrist, 1);
-      wrist.add(lips.clone().sub(wraith.fingertip("L", "index")));
+      wrist.add(lips.clone().sub(wraith.fingertip("R", "index")));
     }
     pose(wrist, raise);
+  }
+
+  /** The d-pad picks out a piece, and a (or start) puts it back: for players without a pointer. */
+  press(keys: number) {
+    const pressed = keys & ~this.lastKeys;
+    this.lastKeys = keys;
+    if (!pressed || !this.stage.picker) return;
+    // the pieces still out, left to right as the player sees them
+    const open = this.pieces
+      .filter((p) => !p.done && p.returning === null)
+      .map((p) => p.object)
+      .sort((a, b) => a.getWorldPosition(new Vector3()).x - b.getWorldPosition(new Vector3()).x);
+    if (!open.length) return;
+    const index = this.selected ? open.indexOf(this.selected) : -1;
+    if (pressed & (DS.left | DS.up)) this.select(open[index <= 0 ? open.length - 1 : index - 1]);
+    else if (pressed & (DS.right | DS.down)) this.select(open[(index + 1) % open.length]);
+    else if (pressed & (DS.a | DS.start)) {
+      if (!this.selected || index < 0) this.select(open[0]);
+      else {
+        this.place(this.selected);
+        const rest = open.filter((o) => o !== this.selected);
+        this.select(rest[Math.min(index, rest.length - 1)] ?? null);
+      }
+    }
+  }
+
+  private select(object: Object3D | null) {
+    this.selected = object;
+    this.hovered = object;
   }
 
   // --- the pieces -------------------------------------------------------------------

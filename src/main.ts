@@ -50,6 +50,7 @@ const emulator = new Emulator({
     stage.device.blink();
   },
   gameEvent(event) {
+    if (event === "dread" && !busy && stage.director.phase === "playing") ambience.dread(true);
     if (event === "finished") void finale();
   },
 });
@@ -88,6 +89,7 @@ const stage = await Stage.create(
     frame(dt) {
       const state = input.poll(dt);
       browseShelf(state.keys);
+      scare?.press(state.keys);
       scare?.update(dt);
       stage.director.update(dt);
       stage.device.update(dt, emulator.paused ? 0 : state.keys);
@@ -281,6 +283,7 @@ async function finale() {
 /** Stops the game, keeping its save, and takes the cartridge back out to the shelf. */
 async function ejectCart() {
   const cart = stage.director.inserted;
+  ambience.dread(false);
   stage.playing = false;
   ui.playing = false;
   ui.setGameTitle(null);
@@ -322,6 +325,7 @@ function runCommand(command: Command) {
     case "reset":
       if (!emulator.game) break;
       emulator.reset();
+      ambience.dread(false);
       ui.closePanels();
       impact();
       break;
@@ -403,6 +407,7 @@ async function loadState(slot: number) {
     ui.message(`slot ${slot} is empty`);
     return;
   }
+  ambience.dread(false);
   if (!(await emulator.loadState(state.data))) {
     ui.message(`couldn't load slot ${slot}`);
     return;

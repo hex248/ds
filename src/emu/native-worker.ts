@@ -36,7 +36,7 @@ interface NativeGame {
 }
 
 /** The game's event codes (SS_EVENT_*), as the site names them. */
-const EVENTS: Record<number, GameEvent> = { 1: "finished" };
+const EVENTS: Record<number, GameEvent> = { 1: "finished", 2: "dread" };
 
 /** The 3DS XL's screens. */
 const LAYOUT: ScreenLayout = { top: { width: 400, height: 240 }, bottom: { width: 320, height: 240 } };

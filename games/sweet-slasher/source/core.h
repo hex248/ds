@@ -71,6 +71,8 @@ enum {
   SS_EVENT_NONE = 0,
   /** the game has been beaten, and its ending has played: the site takes over from here */
   SS_EVENT_FINISHED = 1,
+  /** the fanfare's over and has turned sour: something's coming */
+  SS_EVENT_DREAD = 2,
 };
 
 /** the game's latest news for its host, once, then SS_EVENT_NONE */

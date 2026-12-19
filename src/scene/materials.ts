@@ -336,6 +336,8 @@ uniform float uEmission;
 uniform float uFade;
 /** How strong the cold light from below is. */
 uniform float uUnderlight;
+/** How far its dark has drawn back, in world units: the fog, pushed away as it's revealed. */
+uniform float uDarkness;
 varying vec3 vNormal;
 varying vec3 vViewPosition;
 varying vec2 vOcclusion;
@@ -354,8 +356,10 @@ void main() {
   vec3 cold = vec3(0.78, 0.86, 1.0);
   vec3 color = uColor * cold * (light * light * uUnderlight + 0.02) * occlusion + cold * rim * 0.08 * uUnderlight * occlusion;
   color += uColor * uEmission;
+  color = mix(color, vec3(1.0, 0.7, 0.8), uFlash * 0.4);
+  float fog = smoothstep(uFogNear + uDarkness, uFogFar + uDarkness * 1.6, length(vViewPosition));
   // faded last, so out of sight means black, not the fog's colour
-  gl_FragColor = vec4(finish(color, vViewPosition) * uFade, 1.0);
+  gl_FragColor = vec4(mix(color, uFogColor, fog) * uFade, 1.0);
 }
 `;
 
@@ -364,7 +368,7 @@ void main() {
  * its baked occlusion, and faded out of (and back into) the dark by `uFade`.
  * Seen from both sides, for the inside of its hood.
  */
-export function createWraithMaterial(color: Color, emission = 0) {
+export function createWraithMaterial(color: Color, emission: number, darkness: { value: number }) {
   return new ShaderMaterial({
     vertexShader: wraithVertex,
     fragmentShader: wraithFragment,
@@ -376,6 +380,7 @@ export function createWraithMaterial(color: Color, emission = 0) {
       uEmission: { value: emission },
       uFade: { value: 0 },
       uUnderlight: { value: 1 },
+      uDarkness: darkness,
     },
   });
 }

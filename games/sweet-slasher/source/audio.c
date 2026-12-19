@@ -41,6 +41,7 @@ static const Sample samples[SFX_COUNT] = {
   [SFX_ROAR] = SAMPLE(roar, 120),
   [SFX_CLEAVE] = SAMPLE(cleave, 90),
   [SFX_WIN] = SAMPLE(win, 110),
+  [SFX_SOUR] = SAMPLE(sour, 100),
 };
 
 /** frames an effect waits before it can play again, where once a frame is too often */

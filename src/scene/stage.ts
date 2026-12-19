@@ -72,8 +72,10 @@ export class Stage {
    * handheld's pieces); hover is told what's under the pointer.
    */
   picker: { targets: Object3D[]; hover(object: Object3D | null): void; pick(object: Object3D): void } | null = null;
-  /** 0..1, how far the camera has crept in towards the device. */
+  /** How far the camera has crept in towards the device, 0..1; negative pulls it back. */
   push = 0;
+  /** How far the camera has risen, in world units, looking straight ahead still. */
+  lift = 0;
   private shakeAmount = 0;
   private baseDistance = 4;
   readonly scene = new Scene();
@@ -219,8 +221,6 @@ export class Stage {
     this.camera.position.set(0, 0, distance);
     this.camera.lookAt(0, 0, 0);
     this.camera.updateProjectionMatrix();
-    sharedUniforms.uFogNear.value = distance + 0.4;
-    sharedUniforms.uFogFar.value = distance + 3;
   }
 
   private aim(event: PointerEvent) {
@@ -333,11 +333,11 @@ export class Stage {
     // the camera creeps in, and shakes when something hits hard
     this.shakeAmount *= Math.exp(-14 * dt);
     const jolt = this.shakeAmount > 0.0005 ? this.shakeAmount : 0;
-    this.camera.position.set(
-      (Math.random() * 2 - 1) * jolt,
-      (Math.random() * 2 - 1) * jolt,
-      this.baseDistance * (1 - this.push * 0.25),
-    );
+    const distance = this.baseDistance * (1 - this.push * 0.25);
+    this.camera.position.set((Math.random() * 2 - 1) * jolt, this.lift + (Math.random() * 2 - 1) * jolt, distance);
+    // the fog keeps its distance from the camera, so the device stays lit as it moves
+    sharedUniforms.uFogNear.value = distance + 0.4;
+    sharedUniforms.uFogFar.value = distance + 3;
 
     // the band climbs from 0 at the bottom; its leading edge reaching the
     // middle starts a pass. a hidden tab skips the cue rather than stacking it.

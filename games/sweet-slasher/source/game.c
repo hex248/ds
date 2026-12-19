@@ -1945,6 +1945,7 @@ void gameUpdate(uint32_t held, uint32_t down) {
       // confetti while it says you've won
       if (game.stateTimer < WIN_CHEER && game.stateTimer % 5 == 0)
         addPop(game.hero.x + TO_FIX(rngRange(240) - 120), game.hero.y + TO_FIX(rngRange(150) - 75));
+      if (game.stateTimer == WIN_CHEER) sfxPlay(SFX_SOUR);
       game.stateTimer++;
       updatePops();
       break;

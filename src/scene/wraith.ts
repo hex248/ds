@@ -58,6 +58,8 @@ export class Wraith {
   readonly root: Object3D;
 
   private bones = new Map<string, Bone>();
+  /** Shared by all its materials: how far its dark has drawn back. */
+  private darkness = { value: 0 };
   private rest = new Map<Bone, Quaternion>();
   private eyes: Object3D[] = [];
   private eyeRest = new Map<Object3D, Quaternion>();
@@ -87,7 +89,7 @@ export class Wraith {
       const mesh = object as Mesh;
       if (!mesh.isMesh) return;
       const style = COLOURS[(mesh.material as { name: string }).name] ?? COLOURS.Robe;
-      const material = createWraithMaterial(style.color, style.emission ?? 0);
+      const material = createWraithMaterial(style.color, style.emission ?? 0, this.darkness);
       mesh.material = material;
       // the cloth is thin and seen from inside; nothing here casts or culls by bounds
       mesh.frustumCulled = false;
@@ -140,6 +142,14 @@ export class Wraith {
       for (const m of materials) m.uniforms.uFade.value = fade;
       for (const mesh of meshes) mesh.visible = fade > 0.001;
     }
+  }
+
+  /**
+   * How far the dark around it has drawn back, in world units: at 0 it fades
+   * into the fog a little behind the handheld; more shows more of it.
+   */
+  setDarkness(distance: number) {
+    this.darkness.value = distance;
   }
 
   /** Back to standing, arms hanging and hands loose. */

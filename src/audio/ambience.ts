@@ -27,8 +27,10 @@ const TRACKING_DIP_CENTS = -35;
 /** Points in the pitch sag's curve. */
 const DIP_STEPS = 32;
 /** The ending's sounds, rendered with murmur (scripts/audio/scare). */
-export type Effect = "slam" | "shards" | "creak" | "drone" | "shh" | "snap" | "mend";
-const EFFECTS: Effect[] = ["slam", "shards", "creak", "drone", "shh", "snap", "mend"];
+export type Effect = "dread" | "slam" | "shards" | "creak" | "drone" | "shh" | "snap" | "mend";
+const EFFECTS: Effect[] = ["dread", "slam", "shards", "creak", "drone", "shh", "snap", "mend"];
+/** Seconds the dread takes to fall silent when it's cut: dead, but without a click. */
+const CUT_TIME = 0.02;
 
 export class Ambience {
   private bed: GainNode;
@@ -37,6 +39,8 @@ export class Ambience {
   private hum: AudioBufferSourceNode | null = null;
   private buffers = new Map<string, Promise<AudioBuffer>>();
   private started = false;
+  /** Stops the dread, while it plays. */
+  private stopDread: (() => void) | null = null;
 
   constructor(
     private context: AudioContext,
@@ -109,11 +113,29 @@ export class Ambience {
     void this.play(audioUrl(name), volume, this.output, rate);
   }
 
+  /** The dread that builds before the ending (see scare.ts): starts it, or cuts it dead. */
+  dread(on: boolean) {
+    this.stopDread?.();
+    this.stopDread = null;
+    if (!on) return;
+    let cut = false;
+    let stop: (() => void) | null = null;
+    void this.play(audioUrl("dread"), 1, this.output).then((playing) => {
+      stop = playing;
+      if (cut) playing();
+    });
+    this.stopDread = () => {
+      cut = true;
+      stop?.();
+    };
+  }
+
   /** A soft thump to go with a full-frame flash. Not ducked, as it marks something the player did. */
   thump() {
     void this.play(THUMP.url, THUMP.volume, this.output);
   }
 
+  /** Plays a clip, returning what cuts it off. */
   private async play(url: string, volume: number, destination: AudioNode, rate = 1) {
     const source = this.context.createBufferSource();
     source.buffer = await this.load(url);
@@ -122,6 +144,12 @@ export class Ambience {
     gain.gain.value = volume;
     source.connect(gain).connect(destination);
     source.start();
+    return () => {
+      const now = this.context.currentTime;
+      gain.gain.setValueAtTime(gain.gain.value, now);
+      gain.gain.linearRampToValueAtTime(0, now + CUT_TIME);
+      source.stop(now + CUT_TIME);
+    };
   }
 
   private load(url: string) {
