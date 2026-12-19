@@ -5,18 +5,24 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   type Grid,
+  bonbon,
+  cakeFrames,
+  corn,
   flash,
   flavour,
   font,
   gems,
   gummy,
   gummyFlavours,
+  gumball,
   hero,
   icons,
   jelly,
+  lollipop,
   palette,
   popFrames,
   props,
+  shot,
   slashFrames,
 } from "./art";
 import { encodePng } from "./png";
@@ -96,6 +102,15 @@ for (const [name, [main, light]] of Object.entries(gummyFlavours)) {
 add("gummy_flash", flash(gummy[0]), 16, 16);
 jelly.forEach((g, i) => add(`jelly_${i}`, g, 16, 16));
 add("jelly_flash", flash(jelly[0]), 16, 16);
+for (const [name, frames] of Object.entries({ bonbon, corn, gumball })) {
+  frames.forEach((g, i) => add(`${name}_${i}`, g, 16, 16));
+  add(`${name}_flash`, flash(frames[0]), 16, 16);
+}
+const cake = cakeFrames();
+cake.forEach((g, i) => add(`cake_${i}`, g, 32, 32));
+add("cake_flash", flash(cake[0]), 32, 32);
+add("shot", shot, 8, 8);
+add("lollipop", lollipop(), 16, 16);
 gems.forEach((g, i) => add(`gem_${i}`, g, 8, 8));
 slashFrames().forEach((g, i) => add(`slash_${i}`, g, 32, 32));
 popFrames().forEach((g, i) => add(`pop_${i}`, g, 16, 16));

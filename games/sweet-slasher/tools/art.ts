@@ -161,6 +161,84 @@ function shiftRows(grid: Grid, from: number, to: number, by: number): Grid {
 
 export const jelly: Grid[] = [jellyStill, shiftRows(shiftRows(jellyStill, 1, 4, 1), 5, 7, 0)];
 
+/** the second walk frame of a 16x16 grid: the whole thing one pixel lower */
+const bob = (grid: Grid): Grid => [".".repeat(grid[0].length), ...grid.slice(0, -1)];
+
+/** a chocolate truffle with a pink drizzle; it winds up and charges */
+const bonbonStill: Grid = [
+  "................",
+  "................",
+  ".....kkkkkk.....",
+  "...kkpPpPPpkk...",
+  "..kPPpNNNNPPPk..",
+  "..kNNNNNNNNNNk..",
+  ".kNnkkNNNNkkNNk.",
+  ".kNnNwkNNkwNNNk.",
+  ".kNNNwkNNkwNNNk.",
+  ".kNNNNNNNNNNNNk.",
+  ".kNNNNNkkkNNNNk.",
+  ".kNnNNNNNNNNNNk.",
+  "..kNNNNNNNNNNk..",
+  "..kkNNNNNNNNkk..",
+  "....kkkkkkkk....",
+  "................",
+];
+export const bonbon: Grid[] = [bonbonStill, bob(bonbonStill)];
+
+/** candy corn; keeps its distance and spits pellets */
+const cornStill: Grid = [
+  "................",
+  ".......kk.......",
+  "......kwwk......",
+  "......kwwk......",
+  ".....kwwwwk.....",
+  ".....kOOOOk.....",
+  "....kOOOOOOk....",
+  "....kOkOOkOk....",
+  "...kOOkOOkOOk...",
+  "...kOOOOOOOOk...",
+  "..kOOOOkkOOOOk..",
+  "..kYYYYYYYYYYk..",
+  ".kYYYYYYYYYYYYk.",
+  ".kYyYYYYYYYYYYk.",
+  "..kkkkkkkkkkkk..",
+  "................",
+];
+export const corn: Grid[] = [cornStill, bob(cornStill)];
+
+/** a speckled gumball; splits into gummies when popped */
+const gumballStill: Grid = [
+  "................",
+  ".....kkkkkk.....",
+  "...kkGGGGGGkk...",
+  "..kGGwwGGGGGGk..",
+  "..kGwwGGGGGGGk..",
+  ".kGGwGGGGGGGGGk.",
+  ".kGGGkGGGGkGGGk.",
+  ".kGGGkGGGGkGGGk.",
+  ".kGGGGGGGGGGGGk.",
+  ".kGgGGGkkGGGGGk.",
+  ".kGGgGGGGGGGgGk.",
+  "..kGGGGGGGGGGk..",
+  "..kGGgGGGGGGGk..",
+  "...kkGGGGGGkk...",
+  ".....kkkkkk.....",
+  "................",
+];
+export const gumball: Grid[] = [gumballStill, bob(gumballStill)];
+
+/** the candy corn's pellet, 8x8 */
+export const shot: Grid = [
+  "..kkkk..",
+  ".kOOOOk.",
+  "kOwYOOOk",
+  "kOYOOOOk",
+  "kOOOOOOk",
+  "kOOOOORk",
+  ".kOORRk.",
+  "..kkkk..",
+];
+
 /** white silhouette with the outline kept, for hit flashes */
 export function flash(grid: Grid): Grid {
   return grid.map((row) => row.replace(/[^.k]/g, "w"));
@@ -277,6 +355,93 @@ export function popFrames(): Grid[] {
     }
     return toGrid(cells);
   });
+}
+
+/** rings every filled shape with a one pixel outline */
+function outlined(cells: string[][]): Grid {
+  const out = cells.map((r) => [...r]);
+  for (let y = 0; y < cells.length; y++) {
+    for (let x = 0; x < cells[y].length; x++) {
+      if (cells[y][x] !== ".") continue;
+      const near = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].some(([ox, oy]) => (cells[y + oy]?.[x + ox] ?? ".") !== ".");
+      if (near) out[y][x] = "k";
+    }
+  }
+  return toGrid(out);
+}
+
+/** the elite: a strawberry shortcake, 32x32, two frames (the top wobbles) */
+export function cakeFrames(): Grid[] {
+  return [0, 1].map((f) => {
+    const cells = blank(32, 32);
+    const rect = (x0: number, y0: number, x1: number, y1: number, c: string) => {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells[y][x] = c;
+    };
+    // plate
+    rect(2, 28, 29, 29, "q");
+    rect(4, 30, 27, 30, "x");
+    // sponge with a cream and jam filling
+    rect(4, 15, 27, 27, "y");
+    rect(4, 20, 27, 21, "w");
+    rect(4, 22, 27, 22, "P");
+    rect(4, 27, 27, 27, "o");
+    // frosting, with drips down the front
+    const shift = f;
+    rect(3 + shift, 11, 28 + shift, 15, "w");
+    for (const [x, length] of [
+      [6, 3],
+      [11, 2],
+      [17, 4],
+      [23, 2],
+    ])
+      rect(x + shift, 16, x + 1 + shift, 15 + length, "w");
+    rect(5 + shift, 12, 8 + shift, 12, "q");
+    // the strawberry on top
+    for (let y = 3; y <= 11; y++)
+      for (let x = 11; x <= 20; x++) {
+        const dx = x + 0.5 - 16;
+        const dy = y + 0.5 - 7.5;
+        if ((dx * dx) / 25 + (dy * dy) / 18 <= 1) cells[y][x + shift] = (x + y) % 4 === 0 ? "y" : "R";
+      }
+    cells[5][13 + shift] = "r";
+    cells[6][13 + shift] = "r";
+    rect(14 + shift, 1, 17 + shift, 3, "M");
+    cells[2][13 + shift] = "M";
+    cells[2][18 + shift] = "M";
+    // a cross little face on the sponge
+    rect(10, 17, 11, 18, "k");
+    rect(20, 17, 21, 18, "k");
+    rect(9, 16, 11, 16, "k");
+    rect(20, 16, 22, 16, "k");
+    rect(14, 24, 17, 24, "k");
+    rect(13, 25, 13, 25, "k");
+    rect(18, 25, 18, 25, "k");
+    rect(7, 23, 8, 24, "r");
+    rect(23, 23, 24, 24, "r");
+    return outlined(cells);
+  });
+}
+
+/** a swirly lollipop on a stick, 16x16; it circles pip */
+export function lollipop(): Grid {
+  const cells = blank(16, 16);
+  for (let y = 0; y < 16; y++)
+    for (let x = 0; x < 16; x++) {
+      const dx = x + 0.5 - 8;
+      const dy = y + 0.5 - 6.5;
+      const r = Math.hypot(dx, dy);
+      if (r > 5.6) continue;
+      const turn = (Math.atan2(dy, dx) / (Math.PI * 2) + 1) % 1;
+      cells[y][x] = Math.floor(r / 1.4 + turn * 2) % 2 ? "w" : "P";
+    }
+  cells[3][5] = "w";
+  for (let y = 12; y <= 14; y++) cells[y][7] = cells[y][8] = "w";
+  return outlined(cells);
 }
 
 // --- upgrade icons (16x16) -------------------------------------------------------
@@ -408,6 +573,68 @@ export const icons: Record<string, Grid> = {
     "......y..y......",
     "................",
   ],
+  armor: [
+    "................",
+    "................",
+    "................",
+    "kk...kkkkkk...kk",
+    "kck.kCCCCCCk.kck",
+    "kcckCwwCCCCCkcck",
+    "kccCCwCCCCCCCcck",
+    "kccCCCCCCCCCCcck",
+    "kccCCCCCCCCCBcck",
+    "kcckCCCCCCCBkcck",
+    "kck.kCCCCBBk.kck",
+    "kk...kkkkkk...kk",
+    "................",
+    "................",
+    "................",
+    "................",
+  ],
+  cocoa: [
+    "................",
+    "....w..w..w.....",
+    ".....w..w..w....",
+    "....w..w..w.....",
+    "................",
+    "..kkkkkkkkkk....",
+    "..kwwwwwwwwk....",
+    "..kNNNNNNNNkkk..",
+    "..kPPPPPPPPk.k..",
+    "..kPwPPPPPPk.k..",
+    "..kPwPPPPPPkkk..",
+    "..kPPPPPPPPk....",
+    "...kPPPPPPk.....",
+    "....kkkkkk......",
+    "................",
+    "................",
+  ],
+  orbit: lollipop(),
+  poprocks: [
+    "................",
+    ".......kk.......",
+    "......kYYk......",
+    ".kk...kYYk...kk.",
+    ".kPk..kYYk..kPk.",
+    "..kPk.kYYk.kPk..",
+    "...kPkYwwYkPk...",
+    ".kkkkYwwwwYkkkk.",
+    ".kCCCCwwwwCCCCk.",
+    ".kkkkYwwwwYkkkk.",
+    "...kPkYwwYkPk...",
+    "..kPk.kYYk.kPk..",
+    ".kPk..kYYk..kPk.",
+    ".kk...kYYk...kk.",
+    "......kYYk......",
+    ".......kk.......",
+  ],
+  // the sugar crystal at double size, in gold
+  sugar: gemBase
+    .map((r) => r.replaceAll("c", "y").replaceAll("C", "Y").replaceAll("B", "O"))
+    .flatMap((r) => {
+      const wide = [...r].map((c) => c + c).join("");
+      return [wide, wide];
+    }),
 };
 
 // --- floor ---------------------------------------------------------------------

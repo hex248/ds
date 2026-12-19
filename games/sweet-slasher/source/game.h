@@ -13,12 +13,29 @@
 #define MAX_GEMS 32
 #define MAX_POPS 8
 #define MAX_SLASHES 4
+#define MAX_SHOTS 16
+#define MAX_LOLLIES 3
 
 #define SLASH_FRAMES 14
 
 typedef enum { STATE_TITLE, STATE_PLAY, STATE_PAUSE, STATE_LEVELUP, STATE_GAMEOVER } GameState;
 
-typedef enum { ENEMY_GUMMY, ENEMY_JELLY } EnemyKind;
+typedef enum {
+  ENEMY_GUMMY,
+  ENEMY_JELLY,
+  /** winds up, then dashes at where pip was */
+  ENEMY_BONBON,
+  /** keeps its distance and spits pellets */
+  ENEMY_CORN,
+  /** splits into gummies when popped */
+  ENEMY_GUMBALL,
+  /** the elite, every couple of minutes */
+  ENEMY_CAKE,
+  ENEMY_KINDS,
+} EnemyKind;
+
+/** what a bonbon is doing */
+typedef enum { BONBON_STALK, BONBON_WINDUP, BONBON_DASH, BONBON_REST } BonbonMode;
 
 typedef enum {
   UP_DAMAGE,
@@ -28,6 +45,11 @@ typedef enum {
   UP_FEET,
   UP_HEART,
   UP_MAGNET,
+  UP_ARMOR,
+  UP_COCOA,
+  UP_ORBIT,
+  UP_POPROCKS,
+  UP_SUGAR,
   UP_COUNT,
 } Upgrade;
 
@@ -40,7 +62,21 @@ typedef struct {
   int16_t hp;
   /** serial of the last swirl that hit this enemy, so each swirl hits once */
   uint16_t hitBy;
+  /** frames before a lollipop can hit this enemy again */
+  uint8_t orbitCool;
+  /** per-kind behaviour: a bonbon's mode, and a countdown for it or a corn's next shot */
+  uint8_t mode;
+  uint8_t timer;
+  /** a bonbon's dash, fixed point pixels per frame */
+  int16_t vx, vy;
 } Enemy;
+
+typedef struct {
+  bool alive;
+  uint8_t life;
+  int32_t x, y;
+  int16_t vx, vy;
+} Shot;
 
 typedef struct {
   bool alive;
@@ -73,6 +109,8 @@ typedef struct {
   uint32_t kills;
   uint16_t level;
   uint16_t xp, xpNext;
+  /** sugar high's spare quarter points of xp */
+  uint8_t xpQuarters;
   uint8_t pendingLevels;
   Upgrade choices[3];
   uint8_t choice;
@@ -82,6 +120,11 @@ typedef struct {
   Enemy enemies[MAX_ENEMIES];
   Gem gems[MAX_GEMS];
   Pop pops[MAX_POPS];
+  Shot shots[MAX_SHOTS];
+
+  /** the lollipops' turn about pip, in libnds angle units */
+  uint16_t orbitAngle;
+  uint16_t cocoaTimer;
 
   /** frames until the next swirl, and frames left on the current one (0 = none) */
   uint16_t swirlCooldown;
@@ -105,6 +148,9 @@ void gameRollChoices(void);
 uint8_t upgradeMax(Upgrade up);
 
 int swirlCount(void);
+int lollyCount(void);
+/** where lollipop i is, in world pixels (fixed point) */
+void lollyPosition(int i, int32_t *x, int32_t *y);
 /** swirl scale in 8.8 fixed point */
 int32_t swirlScale(void);
 int16_t swirlDamage(void);

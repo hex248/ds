@@ -28,6 +28,10 @@ static int32_t absi(int32_t v) {
   return v < 0 ? -v : v;
 }
 
+static int mini(int a, int b) {
+  return a < b ? a : b;
+}
+
 /** distance in whole pixels between two fixed-point offsets */
 static int32_t lengthPx(int32_t dx, int32_t dy) {
   int32_t x = FROM_FIX(dx);
@@ -39,10 +43,56 @@ uint32_t seconds(void) {
   return game.frames / 60;
 }
 
+static int minutes(void) {
+  return (int)seconds() / 60;
+}
+
+// --- enemy stats ------------------------------------------------------------------
+
+typedef struct {
+  /** hit points at the start, and added each minute */
+  int16_t hp, hpPerMinute;
+  /** chase speed, fixed point pixels per frame */
+  int16_t speed;
+  /** damage on touching pip, before armour and the per-minute rise */
+  uint8_t bite;
+  /** body radius in pixels, for hits and touches */
+  uint8_t radius;
+  /** xp dropped when popped */
+  uint8_t gem;
+} EnemyStats;
+
+static const EnemyStats stats[ENEMY_KINDS] = {
+  [ENEMY_GUMMY] = { 8, 6, 108, 6, 5, 1 },
+  [ENEMY_JELLY] = { 26, 12, 158, 10, 5, 4 },
+  [ENEMY_BONBON] = { 22, 9, 92, 12, 5, 3 },
+  [ENEMY_CORN] = { 14, 6, 110, 6, 5, 3 },
+  [ENEMY_GUMBALL] = { 34, 12, 84, 8, 6, 2 },
+  [ENEMY_CAKE] = { 320, 160, 70, 20, 14, 10 },
+};
+
+/** how far a bonbon dashes per frame, and for how long */
+#define DASH_SPEED 680
+#define DASH_FRAMES 26
+#define WINDUP_FRAMES 36
+/** corn keeps between these distances from pip, in pixels */
+#define CORN_NEAR 64
+#define CORN_FAR 104
+#define SHOT_SPEED 400
+#define SHOT_LIFE 200
+#define SHOT_BITE 8
+/** frames pip can't be hurt after being hit */
+#define HURT_GRACE 40
+/** health back from extra sweet; a full heal made every late level-up a free reset */
+#define HEART_HEAL 30
+/** enemies get this many percent faster each minute */
+#define SPEEDUP 5
+
 // --- upgrades ---------------------------------------------------------------------
 
 static const uint8_t maxLevels[UP_COUNT] = {
-  [UP_DAMAGE] = 8, [UP_SPEED] = 6, [UP_SIZE] = 4, [UP_TWIN] = 2, [UP_FEET] = 5, [UP_HEART] = 255, [UP_MAGNET] = 4,
+  [UP_DAMAGE] = 8, [UP_SPEED] = 6, [UP_SIZE] = 4,     [UP_TWIN] = 2,     [UP_FEET] = 5, [UP_HEART] = 255,
+  [UP_MAGNET] = 4, [UP_ARMOR] = 3, [UP_COCOA] = 3,    [UP_ORBIT] = 3,    [UP_POPROCKS] = 3, [UP_SUGAR] = 3,
 };
 
 uint8_t upgradeMax(Upgrade up) {
@@ -80,11 +130,38 @@ static int32_t magnetRadius(void) {
   return 28 + game.upgrades[UP_MAGNET] * 12;
 }
 
+int lollyCount(void) {
+  return game.upgrades[UP_ORBIT];
+}
+
+/** lollipops circle just outside the swirl's reach */
+#define LOLLY_RADIUS 38
+#define LOLLY_TURN 300
+#define LOLLY_COOLDOWN 24
+
+void lollyPosition(int i, int32_t *x, int32_t *y) {
+  int16_t a = (int16_t)(game.orbitAngle + i * 32768 / lollyCount());
+  *x = game.hero.x + cosLerp(a) * LOLLY_RADIUS / 16;
+  *y = game.hero.y + sinLerp(a) * LOLLY_RADIUS / 16;
+}
+
+static int16_t lollyDamage(void) {
+  int16_t d = swirlDamage() * 6 / 10;
+  return d < 1 ? 1 : d;
+}
+
+/** frames between each point of healing from hot cocoa */
+static uint16_t cocoaInterval(void) {
+  static const uint16_t intervals[] = { 0, 240, 150, 90 };
+  return intervals[game.upgrades[UP_COCOA]];
+}
+
 void gameApplyUpgrade(Upgrade up) {
   game.upgrades[up]++;
   if (up == UP_HEART) {
     game.hero.maxHp += 20;
-    game.hero.hp = game.hero.maxHp;
+    game.hero.hp += HEART_HEAL;
+    if (game.hero.hp > game.hero.maxHp) game.hero.hp = game.hero.maxHp;
   }
   game.hudDirty = true;
 }
@@ -107,47 +184,92 @@ void gameRollChoices(void) {
 
 // --- spawning ---------------------------------------------------------------------
 
-static void spawnEnemy(EnemyKind kind, int16_t angle, int32_t radius) {
+/** hit points grow with the square of the minutes, to keep up with upgrades that compound */
+static int16_t enemyHp(EnemyKind kind) {
+  int m = minutes();
+  int32_t hp = (stats[kind].hp + m * stats[kind].hpPerMinute) * (4 + m * m) / 4;
+  return hp > 32000 ? 32000 : (int16_t)hp;
+}
+
+static Enemy *spawnEnemyAt(EnemyKind kind, int32_t x, int32_t y) {
   for (int i = 0; i < MAX_ENEMIES; i++) {
     Enemy *e = &game.enemies[i];
     if (e->alive) continue;
-    int minutes = (int)seconds() / 60;
+    memset(e, 0, sizeof(*e));
     e->alive = true;
     e->kind = kind;
     e->flavour = rngRange(4);
-    e->flash = 0;
-    e->hitBy = 0;
-    e->x = game.hero.x + cosLerp(angle) * radius / 16;
-    e->y = game.hero.y + sinLerp(angle) * radius / 16;
-    e->hp = kind == ENEMY_GUMMY ? 8 + minutes * 5 : 26 + minutes * 12;
-    return;
+    e->x = x;
+    e->y = y;
+    e->hp = enemyHp(kind);
+    // stagger the first shot or charge, so a crowd doesn't act in unison
+    if (kind == ENEMY_CORN) e->timer = 90 + rngRange(90);
+    if (kind == ENEMY_BONBON) e->timer = 30 + rngRange(60);
+    return e;
   }
+  return NULL;
 }
 
-static int aliveEnemies(void) {
+static void spawnEnemy(EnemyKind kind, int16_t angle, int32_t radius) {
+  spawnEnemyAt(kind, game.hero.x + cosLerp(angle) * radius / 16, game.hero.y + sinLerp(angle) * radius / 16);
+}
+
+static int aliveEnemies(EnemyKind kind) {
   int n = 0;
-  for (int i = 0; i < MAX_ENEMIES; i++) n += game.enemies[i].alive;
+  for (int i = 0; i < MAX_ENEMIES; i++) n += game.enemies[i].alive && (kind == ENEMY_KINDS || game.enemies[i].kind == kind);
   return n;
 }
 
+/** how often each kind turns up at a given time, out of the total of all weights */
+static int spawnWeight(EnemyKind kind, int s) {
+  switch (kind) {
+    case ENEMY_GUMMY: return 100;
+    case ENEMY_JELLY: return s < 40 ? 0 : mini(40, 20 + (s - 40) / 6);
+    case ENEMY_BONBON: return s < 60 ? 0 : mini(30, 10 + (s - 60) / 8);
+    case ENEMY_GUMBALL: return s < 90 ? 0 : mini(25, 8 + (s - 90) / 10);
+    // a few shooters go a long way
+    case ENEMY_CORN: return s < 120 || aliveEnemies(ENEMY_CORN) >= 4 + s / 120 ? 0 : mini(22, 8 + (s - 120) / 10);
+    default: return 0;
+  }
+}
+
+static EnemyKind pickKind(int s) {
+  int weights[ENEMY_KINDS] = { 0 };
+  int total = 0;
+  for (int k = 0; k < ENEMY_KINDS; k++) total += weights[k] = spawnWeight((EnemyKind)k, s);
+  int roll = rngRange(total);
+  for (int k = 0; k < ENEMY_KINDS; k++) {
+    if (roll < weights[k]) return (EnemyKind)k;
+    roll -= weights[k];
+  }
+  return ENEMY_GUMMY;
+}
+
 static void spawnTick(void) {
-  uint32_t s = seconds();
+  int s = (int)seconds();
   if (game.spawnTimer > 0) {
     game.spawnTimer--;
-    return;
+  } else {
+    int interval = 48 - s / 5;
+    game.spawnTimer = interval < 9 ? 9 : interval;
+    int count = 1 + s / 45;
+    for (int i = 0; i < count && aliveEnemies(ENEMY_KINDS) < MAX_ENEMIES; i++) {
+      int16_t angle = (int16_t)rngRange(32768);
+      // running away only runs into more of them: most spawns land ahead of pip
+      if (game.hero.moving && rngRange(100) < 60) angle = (int16_t)(game.hero.facing - 4500 + rngRange(9000));
+      spawnEnemy(pickKind(s), angle, 150 + rngRange(24));
+    }
   }
-  int interval = 48 - (int)s / 5;
-  game.spawnTimer = interval < 10 ? 10 : interval;
-  int count = 1 + (int)s / 50;
-  int jellyChance = s < 40 ? 0 : 20 + (int)(s - 40) / 10;
-  if (jellyChance > 45) jellyChance = 45;
-  for (int i = 0; i < count && aliveEnemies() < MAX_ENEMIES; i++) {
-    EnemyKind kind = rngRange(100) < jellyChance ? ENEMY_JELLY : ENEMY_GUMMY;
-    spawnEnemy(kind, rngRange(32768), 150 + rngRange(24));
+  if (game.state != STATE_PLAY || s == 0 || game.frames % 60 != 0) return;
+  // every minute a ring closes in, denser each time, with jellies in it from three minutes
+  if (s % 60 == 0) {
+    int ring = 18 + s / 30;
+    for (int i = 0; i < ring; i++) spawnEnemy(i % 3 == 0 && s >= 180 ? ENEMY_JELLY : ENEMY_GUMMY, i * 32768 / ring, 130);
   }
-  // every minute a ring of gummies closes in
-  if (game.state == STATE_PLAY && s > 0 && game.frames % 3600 == 0) {
-    for (int i = 0; i < 14; i++) spawnEnemy(ENEMY_GUMMY, i * 32768 / 14, 140);
+  // every two minutes a cake, with more of them as the run goes on
+  if (s % 120 == 0) {
+    sfxPlay(SFX_WARN);
+    for (int i = 0; i < s / 240 + 1; i++) spawnEnemy(ENEMY_CAKE, rngRange(32768), 160);
   }
 }
 
@@ -190,6 +312,25 @@ static void addPop(int32_t x, int32_t y) {
   }
 }
 
+static void fireShot(const Enemy *from) {
+  int32_t dx = game.hero.x - from->x;
+  int32_t dy = game.hero.y - from->y;
+  int32_t d = lengthPx(dx, dy);
+  if (d == 0) return;
+  for (int i = 0; i < MAX_SHOTS; i++) {
+    Shot *s = &game.shots[i];
+    if (s->alive) continue;
+    s->alive = true;
+    s->life = SHOT_LIFE;
+    s->x = from->x;
+    s->y = from->y;
+    s->vx = (int16_t)(FROM_FIX(dx) * SHOT_SPEED / d);
+    s->vy = (int16_t)(FROM_FIX(dy) * SHOT_SPEED / d);
+    if (game.state == STATE_PLAY) sfxPlay(SFX_SHOOT);
+    return;
+  }
+}
+
 // --- state ------------------------------------------------------------------------
 
 void gameReset(GameState state) {
@@ -227,6 +368,83 @@ static void die(void) {
   musicStop();
   sfxPlay(SFX_CRASH);
   game.hudDirty = true;
+}
+
+/** hurts pip, after armour; false once pip has crashed */
+static bool hurtHero(int damage) {
+  if (game.hero.invincible || game.state != STATE_PLAY) return true;
+  damage -= game.upgrades[UP_ARMOR];
+  if (damage < 1) damage = 1;
+  game.hero.hp -= damage;
+  game.hero.invincible = HURT_GRACE;
+  game.hudDirty = true;
+  sfxPlay(SFX_HURT);
+  if (game.hero.hp > 0) return true;
+  game.hero.hp = 0;
+  die();
+  return false;
+}
+
+// --- damage -----------------------------------------------------------------------
+
+/** pop rocks bursts only chain this deep, so one pop can't take the whole screen */
+#define BURST_DEPTH 3
+#define BURST_RADIUS 24
+
+static void hitEnemy(Enemy *e, int16_t damage, int depth);
+
+static void popEnemy(Enemy *e, int depth) {
+  e->alive = false;
+  game.kills++;
+  game.hudDirty = true;
+  addPop(e->x, e->y);
+  sfxPlay(SFX_POP);
+  if (e->kind == ENEMY_CAKE) {
+    // a ring of big gems
+    for (int i = 0; i < 6; i++) {
+      int16_t a = (int16_t)(i * 32768 / 6);
+      dropGem(e->x + cosLerp(a) * 14 / 16, e->y + sinLerp(a) * 14 / 16, stats[ENEMY_CAKE].gem);
+    }
+  } else {
+    dropGem(e->x, e->y, stats[e->kind].gem);
+  }
+  if (e->kind == ENEMY_GUMBALL) {
+    for (int i = 0; i < 3; i++) {
+      int16_t a = (int16_t)(rngRange(32768));
+      Enemy *g = spawnEnemyAt(ENEMY_GUMMY, e->x + cosLerp(a) * 6 / 16, e->y + sinLerp(a) * 6 / 16);
+      // they scatter rather than land on pip at once
+      if (g) g->flash = 10;
+    }
+  }
+  // pop rocks: a third of pops burst for each level
+  if (depth < BURST_DEPTH && game.upgrades[UP_POPROCKS] && rngRange(3) < game.upgrades[UP_POPROCKS]) {
+    sfxPlay(SFX_BURST);
+    int16_t damage = swirlDamage() / 2;
+    if (damage < 1) damage = 1;
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+      Enemy *n = &game.enemies[i];
+      if (!n->alive) continue;
+      int32_t dx = n->x - e->x;
+      int32_t dy = n->y - e->y;
+      int32_t reach = BURST_RADIUS + stats[n->kind].radius;
+      if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach) || lengthPx(dx, dy) > reach) continue;
+      hitEnemy(n, damage, depth + 1);
+    }
+  }
+}
+
+static void hitEnemy(Enemy *e, int16_t damage, int depth) {
+  e->hp -= damage;
+  e->flash = 6;
+  sfxPlay(SFX_HIT);
+  if (e->hp <= 0) popEnemy(e, depth);
+}
+
+/** knocks an enemy away from pip, unless it's too heavy or mid-dash */
+static void knockBack(Enemy *e, int32_t dx, int32_t dy, int32_t d) {
+  if (d <= 0 || e->kind == ENEMY_CAKE || (e->kind == ENEMY_BONBON && e->mode == BONBON_DASH)) return;
+  e->x += dx * 6 / d;
+  e->y += dy * 6 / d;
 }
 
 // --- update -----------------------------------------------------------------------
@@ -278,10 +496,12 @@ static void updateSwirl(void) {
       if (!e->alive || e->hitBy == game.swirlSerial) continue;
       int32_t dx = e->x - game.hero.x;
       int32_t dy = e->y - game.hero.y;
-      if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach)) continue;
+      // big bodies are hit at their edge, not their middle
+      int32_t bodyReach = reach + stats[e->kind].radius - 5;
+      if (absi(dx) > TO_FIX(bodyReach) || absi(dy) > TO_FIX(bodyReach)) continue;
       int32_t d = lengthPx(dx, dy);
-      if (d > reach) continue;
-      bool hit = d < 6;
+      if (d > bodyReach) continue;
+      bool hit = d < 6 + stats[e->kind].radius - 5;
       for (int s = 0; s < count && !hit; s++) {
         int16_t a = (int16_t)(game.hero.facing + s * 32768 / count);
         // inside +-85 degrees of this swirl's direction
@@ -290,22 +510,18 @@ static void updateSwirl(void) {
       }
       if (!hit) continue;
       e->hitBy = game.swirlSerial;
-      e->hp -= damage;
-      e->flash = 6;
-      // knock back, away from pip
-      if (d > 0) {
-        e->x += dx * 6 / d;
-        e->y += dy * 6 / d;
-      }
-      sfxPlay(SFX_HIT);
-      if (e->hp <= 0) {
-        e->alive = false;
-        game.kills++;
-        game.hudDirty = true;
-        addPop(e->x, e->y);
-        dropGem(e->x, e->y, e->kind == ENEMY_JELLY ? 4 : 1);
-        sfxPlay(SFX_POP);
-      }
+      knockBack(e, dx, dy, d);
+      hitEnemy(e, damage, 0);
+    }
+    // the swirl swats pellets out of the air, all the way round
+    for (int i = 0; i < MAX_SHOTS; i++) {
+      Shot *s = &game.shots[i];
+      if (!s->alive) continue;
+      int32_t dx = s->x - game.hero.x;
+      int32_t dy = s->y - game.hero.y;
+      if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach) || lengthPx(dx, dy) > reach) continue;
+      s->alive = false;
+      addPop(s->x, s->y);
     }
     return;
   }
@@ -319,54 +535,163 @@ static void updateSwirl(void) {
   if (game.state == STATE_PLAY) sfxPlay(SFX_SLASH);
 }
 
+static void updateLollies(void) {
+  int count = lollyCount();
+  if (count == 0) return;
+  game.orbitAngle += LOLLY_TURN;
+  int16_t damage = lollyDamage();
+  for (int l = 0; l < count; l++) {
+    int32_t lx, ly;
+    lollyPosition(l, &lx, &ly);
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+      Enemy *e = &game.enemies[i];
+      if (!e->alive || e->orbitCool) continue;
+      int32_t dx = e->x - lx;
+      int32_t dy = e->y - ly;
+      int32_t reach = 6 + stats[e->kind].radius;
+      if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach) || lengthPx(dx, dy) > reach) continue;
+      e->orbitCool = LOLLY_COOLDOWN;
+      int32_t hx = e->x - game.hero.x;
+      int32_t hy = e->y - game.hero.y;
+      knockBack(e, hx, hy, lengthPx(hx, hy));
+      hitEnemy(e, damage, 0);
+    }
+  }
+}
+
+/** moves one enemy by its kind's behaviour: most chase, bonbons charge, corn circles at range */
+static void steer(Enemy *e, int32_t dx, int32_t dy, int32_t d, int32_t speed) {
+  switch (e->kind) {
+    case ENEMY_BONBON:
+      switch (e->mode) {
+        case BONBON_STALK:
+          if (e->timer) e->timer--;
+          if (e->timer == 0 && d < 84) {
+            // lock on now, so the wind-up warns where it will go
+            e->mode = BONBON_WINDUP;
+            e->timer = WINDUP_FRAMES;
+            e->vx = (int16_t)(FROM_FIX(dx) * DASH_SPEED / d);
+            e->vy = (int16_t)(FROM_FIX(dy) * DASH_SPEED / d);
+            return;
+          }
+          break;
+        case BONBON_WINDUP:
+          if (--e->timer == 0) {
+            e->mode = BONBON_DASH;
+            e->timer = DASH_FRAMES;
+            if (game.state == STATE_PLAY) sfxPlay(SFX_DASH);
+          }
+          return;
+        case BONBON_DASH:
+          e->x += e->vx;
+          e->y += e->vy;
+          if (--e->timer == 0) {
+            e->mode = BONBON_REST;
+            e->timer = 40;
+          }
+          return;
+        case BONBON_REST:
+          if (--e->timer == 0) {
+            e->mode = BONBON_STALK;
+            e->timer = 60 + rngRange(60);
+          }
+          return;
+      }
+      break;
+    case ENEMY_CORN: {
+      if (--e->timer == 0) {
+        fireShot(e);
+        e->timer = 140 + rngRange(40);
+      }
+      // close in, back off, or circle at range
+      int32_t mx = FROM_FIX(dx) * speed / d;
+      int32_t my = FROM_FIX(dy) * speed / d;
+      if (d > CORN_FAR) {
+        e->x += mx;
+        e->y += my;
+      } else if (d < CORN_NEAR) {
+        e->x -= mx;
+        e->y -= my;
+      } else {
+        int side = (e->flavour & 1) ? 1 : -1;
+        e->x += side * my / 2;
+        e->y -= side * mx / 2;
+      }
+      return;
+    }
+    default: break;
+  }
+  e->x += FROM_FIX(dx) * speed / d;
+  e->y += FROM_FIX(dy) * speed / d;
+}
+
 static void updateEnemies(void) {
-  int minutes = (int)seconds() / 60;
+  int m = minutes();
   for (int i = 0; i < MAX_ENEMIES; i++) {
     Enemy *e = &game.enemies[i];
     if (!e->alive) continue;
     if (e->flash) e->flash--;
+    if (e->orbitCool) e->orbitCool--;
     int32_t dx = game.hero.x - e->x;
     int32_t dy = game.hero.y - e->y;
     // stragglers far behind are moved ahead of pip
     if (absi(dx) > TO_FIX(200) || absi(dy) > TO_FIX(160)) {
       e->x += dx * 2 - dx / 8;
       e->y += dy * 2 - dy / 8;
+      if (e->kind == ENEMY_BONBON) e->mode = BONBON_STALK;
       continue;
     }
     int32_t d = lengthPx(dx, dy);
     if (d == 0) d = 1;
-    int32_t speed = e->kind == ENEMY_GUMMY ? 108 + e->flavour * 6 : 158;
-    speed += speed * minutes * 3 / 100;
+    int32_t speed = stats[e->kind].speed + (e->kind == ENEMY_GUMMY ? e->flavour * 6 : 0);
+    speed += speed * m * SPEEDUP / 100;
     if (e->flash) speed /= 3;
-    e->x += FROM_FIX(dx) * speed / d;
-    e->y += FROM_FIX(dy) * speed / d;
+    steer(e, dx, dy, d, speed);
     // touching pip
-    if (d < 11 && game.hero.invincible == 0 && game.state == STATE_PLAY) {
-      game.hero.hp -= e->kind == ENEMY_GUMMY ? 6 : 10;
-      game.hero.invincible = 40;
-      game.hudDirty = true;
-      sfxPlay(SFX_HURT);
-      if (game.hero.hp <= 0) {
-        game.hero.hp = 0;
-        die();
-        return;
-      }
-    }
+    if (d < 6 + stats[e->kind].radius && !hurtHero(stats[e->kind].bite + m / 2)) return;
   }
-  // keep them from stacking: pairs push apart, half the list each frame
+  // keep them from stacking: pairs push apart, half the list each frame. cakes don't budge.
   for (int i = game.frames & 1; i < MAX_ENEMIES; i += 2) {
     Enemy *a = &game.enemies[i];
-    if (!a->alive) continue;
+    if (!a->alive || a->kind == ENEMY_CAKE || (a->kind == ENEMY_BONBON && a->mode == BONBON_DASH)) continue;
     for (int j = 0; j < MAX_ENEMIES; j++) {
       Enemy *b = &game.enemies[j];
       if (j == i || !b->alive) continue;
       int32_t dx = a->x - b->x;
       int32_t dy = a->y - b->y;
-      if (absi(dx) >= TO_FIX(11) || absi(dy) >= TO_FIX(11)) continue;
+      int32_t room = TO_FIX(6 + stats[b->kind].radius);
+      if (absi(dx) >= room || absi(dy) >= room) continue;
       a->x += dx > 0 ? 96 : -96;
       a->y += dy > 0 ? 96 : -96;
     }
   }
+}
+
+static void updateShots(void) {
+  for (int i = 0; i < MAX_SHOTS; i++) {
+    Shot *s = &game.shots[i];
+    if (!s->alive) continue;
+    s->x += s->vx;
+    s->y += s->vy;
+    if (--s->life == 0) {
+      s->alive = false;
+      continue;
+    }
+    int32_t dx = s->x - game.hero.x;
+    int32_t dy = s->y - game.hero.y;
+    if (absi(dx) > TO_FIX(7) || absi(dy) > TO_FIX(7) || lengthPx(dx, dy) > 7) continue;
+    if (game.hero.invincible || game.state != STATE_PLAY) continue;
+    s->alive = false;
+    if (!hurtHero(SHOT_BITE + minutes() / 2)) return;
+  }
+}
+
+static void gainXp(int16_t value) {
+  // sugar high adds a quarter per level; the spare quarters carry over
+  int quarters = game.xpQuarters + value * (4 + game.upgrades[UP_SUGAR]);
+  game.xp += quarters / 4;
+  game.xpQuarters = quarters % 4;
+  levelCheck();
 }
 
 static void updateGems(void) {
@@ -384,10 +709,9 @@ static void updateGems(void) {
     if (!g->pulled) continue;
     if (d < 8) {
       g->alive = false;
-      game.xp += g->value;
       game.hudDirty = true;
       sfxPlay(SFX_GEM);
-      levelCheck();
+      gainXp(g->value);
       continue;
     }
     int32_t speed = 600;
@@ -404,6 +728,15 @@ static void updatePops(void) {
   }
 }
 
+static void updateCocoa(void) {
+  uint16_t interval = cocoaInterval();
+  if (!interval || game.hero.hp >= game.hero.maxHp) return;
+  if (++game.cocoaTimer < interval) return;
+  game.cocoaTimer = 0;
+  game.hero.hp++;
+  game.hudDirty = true;
+}
+
 void gameUpdate(uint32_t held, uint32_t down) {
   (void)down;
   switch (game.state) {
@@ -413,6 +746,7 @@ void gameUpdate(uint32_t held, uint32_t down) {
       spawnTick();
       updateSwirl();
       updateEnemies();
+      updateShots();
       updateGems();
       updatePops();
       // the attract mode never levels up
@@ -426,8 +760,12 @@ void gameUpdate(uint32_t held, uint32_t down) {
       moveHero(held);
       spawnTick();
       updateSwirl();
+      updateLollies();
       updateEnemies();
       if (game.state != STATE_PLAY) break;
+      updateShots();
+      if (game.state != STATE_PLAY) break;
+      updateCocoa();
       updateGems();
       updatePops();
       if (game.pendingLevels > 0) {

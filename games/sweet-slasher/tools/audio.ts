@@ -80,6 +80,26 @@ const sounds: Record<string, Float32Array> = {
       return triangle(phase) * 0.6 * Math.exp(-t * 4);
     });
   })(),
+  // a bonbon's charge: a low rising buzz under a rush of air
+  dash: (() => {
+    const buzz = glide(0.25, (t) => 110 + t * 600, (p) => square(p, 0.3), decay(8));
+    return buzz.map((v, i) => v * 0.45 + noise() * 0.3 * Math.sin(Math.min(i / RATE / 0.25, 1) * Math.PI));
+  })(),
+  // candy corn spitting a pellet
+  shoot: glide(0.08, (t) => 760 - t * 5000, (p) => square(p, 0.5), decay(28)).map((v) => v * 0.5),
+  // pop rocks: a crackle of tiny pops
+  burst: render(0.18, (t) => {
+    const crackle = noise() > 0.7 ? noise() : 0;
+    return crackle * Math.exp(-t * 14) + square(t * (1800 - t * 6000), 0.5) * 0.15 * Math.exp(-t * 30);
+  }),
+  // a cake on its way: two low, slow notes
+  warn: (() => {
+    let phase = 0;
+    return render(0.6, (t) => {
+      phase += (t < 0.3 ? 196 : 147) / RATE;
+      return square(phase, 0.5) * 0.5 * Math.exp(-(t % 0.3) * 5);
+    });
+  })(),
 };
 
 // --- music: 16 bars at 140 bpm in c major, bouncy square lead over triangle bass --------------

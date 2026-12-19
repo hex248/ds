@@ -10,6 +10,10 @@ typedef enum {
   SFX_CRASH,
   SFX_SELECT,
   SFX_START,
+  SFX_DASH,
+  SFX_SHOOT,
+  SFX_BURST,
+  SFX_WARN,
   SFX_COUNT,
 } Sfx;
 

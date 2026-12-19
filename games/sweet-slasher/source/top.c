@@ -16,11 +16,31 @@ typedef enum {
   GFX_JELLY_0,
   GFX_JELLY_1,
   GFX_JELLY_FLASH,
+  GFX_BONBON_0,
+  GFX_BONBON_1,
+  GFX_BONBON_FLASH,
+  GFX_CORN_0,
+  GFX_CORN_1,
+  GFX_CORN_FLASH,
+  GFX_GUMBALL_0,
+  GFX_GUMBALL_1,
+  GFX_GUMBALL_FLASH,
+  GFX_CAKE_0,
+  GFX_CAKE_1,
+  GFX_CAKE_FLASH,
+  GFX_SHOT,
+  GFX_LOLLY,
   GFX_GEM_0,
   GFX_SLASH_0 = GFX_GEM_0 + 3,
   GFX_POP_0 = GFX_SLASH_0 + 3,
   GFX_COUNT = GFX_POP_0 + 4,
 } Gfx;
+
+/** each enemy kind's first walk frame; the second follows it, then the hit flash */
+static const Gfx enemyGfx[ENEMY_KINDS] = {
+  [ENEMY_GUMMY] = GFX_GUMMY_0,     [ENEMY_JELLY] = GFX_JELLY_0,     [ENEMY_BONBON] = GFX_BONBON_0,
+  [ENEMY_CORN] = GFX_CORN_0,       [ENEMY_GUMBALL] = GFX_GUMBALL_0, [ENEMY_CAKE] = GFX_CAKE_0,
+};
 
 static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_hero_0, &img_hero_1,
@@ -28,6 +48,11 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_gummy_lemon_0, &img_gummy_lemon_1, &img_gummy_grape_0, &img_gummy_grape_1,
   &img_gummy_flash,
   &img_jelly_0, &img_jelly_1, &img_jelly_flash,
+  &img_bonbon_0, &img_bonbon_1, &img_bonbon_flash,
+  &img_corn_0, &img_corn_1, &img_corn_flash,
+  &img_gumball_0, &img_gumball_1, &img_gumball_flash,
+  &img_cake_0, &img_cake_1, &img_cake_flash,
+  &img_shot, &img_lollipop,
   &img_gem_0, &img_gem_1, &img_gem_2,
   &img_slash_0, &img_slash_1, &img_slash_2,
   &img_pop_0, &img_pop_1, &img_pop_2, &img_pop_3,
@@ -140,6 +165,12 @@ void topDraw(void) {
     sprite(120, 88, frame, h->facingLeft);
   }
 
+  // pellets first, so they always get a sprite however crowded it is
+  for (int i = 0; i < MAX_SHOTS; i++) {
+    const Shot *s = &game.shots[i];
+    if (s->alive) sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, GFX_SHOT, false);
+  }
+
   for (int i = 0; i < MAX_POPS; i++) {
     const Pop *p = &game.pops[i];
     if (!p->alive) continue;
@@ -157,15 +188,32 @@ void topDraw(void) {
     }
   }
 
+  if (game.state != STATE_GAMEOVER) {
+    for (int l = 0; l < lollyCount(); l++) {
+      int32_t lx, ly;
+      lollyPosition(l, &lx, &ly);
+      // a flip now and then reads as a twirl
+      sprite(FROM_FIX(lx) - camX - 8, FROM_FIX(ly) - camY - 8, GFX_LOLLY, (game.frames >> 3) & 1);
+    }
+  }
+
   for (int i = 0; i < MAX_ENEMIES; i++) {
     const Enemy *e = &game.enemies[i];
     if (!e->alive) continue;
-    int x = FROM_FIX(e->x) - camX - 8;
-    int y = FROM_FIX(e->y) - camY - 8;
+    int half = e->kind == ENEMY_CAKE ? 16 : 8;
+    int x = FROM_FIX(e->x) - camX - half;
+    int y = FROM_FIX(e->y) - camY - half;
     int frame = ((game.frames >> 4) + i) & 1;
+    bool flash = e->flash;
+    // warnings: a bonbon shakes and blinks before it charges, corn blinks before it fires
+    if (e->kind == ENEMY_BONBON && e->mode == BONBON_WINDUP) {
+      x += (e->timer >> 1) & 1 ? 1 : -1;
+      flash = flash || (e->timer & 4);
+    }
+    if (e->kind == ENEMY_CORN && e->timer < 14) flash = flash || (e->timer & 2);
     Gfx g;
-    if (e->kind == ENEMY_GUMMY) g = e->flash ? GFX_GUMMY_FLASH : GFX_GUMMY_0 + e->flavour * 2 + frame;
-    else g = e->flash ? GFX_JELLY_FLASH : GFX_JELLY_0 + frame;
+    if (e->kind == ENEMY_GUMMY) g = flash ? GFX_GUMMY_FLASH : GFX_GUMMY_0 + e->flavour * 2 + frame;
+    else g = enemyGfx[e->kind] + (flash ? 2 : frame);
     sprite(x, y, g, FROM_FIX(e->x) > FROM_FIX(h->x));
   }
 

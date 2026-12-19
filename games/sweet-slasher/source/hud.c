@@ -131,8 +131,13 @@ static const UpgradeInfo upgradeInfo[UP_COUNT] = {
   [UP_SIZE] = { &img_icon_size, { "BIG", "SWIRL" }, { "+20% SWIRL", "SIZE" }, COL_GRAPE },
   [UP_TWIN] = { &img_icon_twin, { "TWIN", "SWIRL" }, { "ONE MORE", "SWIRL" }, COL_CYAN },
   [UP_FEET] = { &img_icon_feet, { "QUICK", "FEET" }, { "+12% MOVE", "SPEED" }, COL_BLUE },
-  [UP_HEART] = { &img_icon_heart, { "EXTRA", "SWEET" }, { "+20 MAX HP", "FULL HEAL" }, COL_CHERRY },
+  [UP_HEART] = { &img_icon_heart, { "EXTRA", "SWEET" }, { "+20 MAX HP", "HEAL 30" }, COL_CHERRY },
   [UP_MAGNET] = { &img_icon_magnet, { "SUGAR", "MAGNET" }, { "PULL GEMS", "FROM AFAR" }, COL_MINT },
+  [UP_ARMOR] = { &img_icon_armor, { "HARD", "CANDY" }, { "-1 DAMAGE", "TAKEN" }, COL_BLUE_LIGHT },
+  [UP_COCOA] = { &img_icon_cocoa, { "HOT", "COCOA" }, { "HEAL SLOWLY", "OVER TIME" }, COL_CHOC_LIGHT },
+  [UP_ORBIT] = { &img_icon_orbit, { "LOLLY", "ORBIT" }, { "A LOLLIPOP", "CIRCLES YOU" }, COL_PINK_LIGHT },
+  [UP_POPROCKS] = { &img_icon_poprocks, { "POP", "ROCKS" }, { "POPS MAY", "BURST" }, COL_GRAPE_LIGHT },
+  [UP_SUGAR] = { &img_icon_sugar, { "SUGAR", "HIGH" }, { "+25% XP", "FROM GEMS" }, COL_LEMON_LIGHT },
 };
 
 #define CARD_W 78
@@ -163,8 +168,13 @@ static void drawPlay(void) {
   char buf[24];
   header();
   formatInt(buf, game.level);
-  text(W - 8 - textWidth("LV", 1) - 4 - textWidth(buf, 1), 7, "LV", 1, COL_LEMON_LIGHT, 0);
+  int lvX = W - 8 - textWidth("LV", 1) - 4 - textWidth("99", 1);
+  text(lvX, 7, "LV", 1, COL_LEMON_LIGHT, 0);
   text(W - 8 - textWidth(buf, 1), 7, buf, 1, COL_WHITE, 0);
+  formatTime(buf, game.best);
+  int bestX = lvX - 16 - textWidth("BEST 00:00", 1);
+  text(bestX, 7, "BEST", 1, COL_UI_SOFT, 0);
+  text(bestX + textWidth("BEST ", 1), 7, buf, 1, COL_WHITE, 0);
 
   // hp and xp
   panel(8, 30, 240, 50, COL_UI_LIGHT);
@@ -190,20 +200,17 @@ static void drawPlay(void) {
   formatInt(buf, game.kills);
   textCentred(190, 112, buf, 3, COL_CYAN, COL_OUTLINE);
 
-  // upgrades taken, and the best time
+  // upgrades taken, each with its level in the corner; all twelve fit
   panel(8, 152, 240, 32, COL_WHITE);
   int x = 14;
   for (int i = 0; i < UP_COUNT; i++) {
     if (!game.upgrades[i]) continue;
-    image(upgradeInfo[i].icon, x, 160, 1);
+    image(upgradeInfo[i].icon, x, 158, 1);
     formatInt(buf, game.upgrades[i]);
-    text(x + 17, 169, buf, 1, COL_UI_DARK, 0);
-    x += 26;
+    text(x + 16 - textWidth(buf, 1), 170, buf, 1, COL_UI_DARK, COL_WHITE);
+    x += 19;
   }
   if (x == 14) text(16, 165, "SWIRL LV 1", 1, COL_UI_SOFT, 0);
-  formatTime(buf, game.best);
-  text(240 - textWidth("BEST 00:00", 1), 165, "BEST", 1, COL_UI_SOFT, 0);
-  text(240 - textWidth(buf, 1), 165, buf, 1, COL_UI_DARK, 0);
 }
 
 static void drawLevelUp(void) {

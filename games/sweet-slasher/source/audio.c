@@ -22,6 +22,10 @@ static const Sample samples[SFX_COUNT] = {
   [SFX_CRASH] = SAMPLE(crash, 120),
   [SFX_SELECT] = SAMPLE(select, 90),
   [SFX_START] = SAMPLE(start, 110),
+  [SFX_DASH] = SAMPLE(dash, 90),
+  [SFX_SHOOT] = SAMPLE(shoot, 70),
+  [SFX_BURST] = SAMPLE(burst, 80),
+  [SFX_WARN] = SAMPLE(warn, 110),
 };
 
 static bool playedThisFrame[SFX_COUNT];
