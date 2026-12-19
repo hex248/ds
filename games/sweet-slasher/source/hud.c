@@ -159,6 +159,10 @@ static const UpgradeInfo upgradeInfo[UP_COUNT] = {
   [UP_ORBIT] = { &img_icon_orbit, { "LOLLY", "ORBIT" }, { "A LOLLIPOP", "CIRCLES YOU" }, COL_PINK_LIGHT },
   [UP_POPROCKS] = { &img_icon_poprocks, { "POP", "ROCKS" }, { "POPS MAY", "BURST" }, COL_GRAPE_LIGHT },
   [UP_SUGAR] = { &img_icon_sugar, { "SUGAR", "HIGH" }, { "+25% XP", "FROM GEMS" }, COL_LEMON_LIGHT },
+  [UP_SCYTHE] = { &img_icon_scythe, { "BONE", "SCYTHE" }, { "SWEEPS ALL", "AROUND YOU" }, COL_BONE },
+  [UP_TEETH] = { &img_icon_teeth, { "HAUNTED", "TEETH" }, { "TEETH HUNT", "THEM DOWN" }, COL_GLOW_EDGE },
+  [UP_POOL] = { &img_icon_pool, { "BLOOD", "POOL" }, { "YOUR TRAIL", "BURNS THEM" }, COL_PINK },
+  [UP_SHADOW] = { &img_icon_shadow, { "SHADOW", "PIP" }, { "A DOUBLE", "SWIRLS TOO" }, COL_VIOLET },
 };
 
 // --- the candydex ------------------------------------------------------------------
@@ -302,17 +306,25 @@ static void drawPlay(void) {
   formatInt(buf, game.kills);
   textCentred(237, 132, buf, 3, COL_CYAN, COL_OUTLINE);
 
-  // upgrades taken, each with its level in the corner; all twelve fit
+  // upgrades taken, each with its level in the corner: a row of up to twelve, or two rows
   panel(10, 180, 300, 48, COL_WHITE);
-  int x = 18;
+  int owned = 0;
+  for (int i = 0; i < UP_COUNT; i++) owned += game.upgrades[i] > 0;
+  bool rows = owned > 12;
+  int x = 18, y = rows ? 183 : 190, column = 0;
   for (int i = 0; i < UP_COUNT; i++) {
     if (!game.upgrades[i]) continue;
-    image(upgradeInfo[i].icon, x, 190, 1);
+    image(upgradeInfo[i].icon, x, y, 1);
     formatInt(buf, game.upgrades[i]);
-    text(x + 16 - textWidth(buf, 1), 203, buf, 1, COL_UI_DARK, COL_WHITE);
-    x += 24;
+    text(x + 16 - textWidth(buf, 1), y + (rows ? 11 : 13), buf, 1, COL_UI_DARK, COL_WHITE);
+    x += rows ? 34 : 24;
+    if (rows && ++column == 8) {
+      column = 0;
+      x = 18;
+      y += 21;
+    }
   }
-  if (x == 18) text(20, 200, "SWIRL LV 1", 1, COL_UI_SOFT, 0);
+  if (!owned) text(20, 200, "SWIRL LV 1", 1, COL_UI_SOFT, 0);
 }
 
 static void drawLevelUp(void) {

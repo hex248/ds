@@ -407,3 +407,150 @@ export function nightmareFloor(size: number, random: () => number): string[][] {
   }
   return floor;
 }
+
+// --- pip's nightmare weapons ---------------------------------------------------------
+
+/**
+ * the bone scythe's blade, swung all the way round pip: a crescent of bone along
+ * the right edge of a 32x32 square, drawn turned about its middle. the second
+ * frame is its fading afterimage
+ */
+export function scytheFrames(): Grid[] {
+  return [false, true].map((ghost) => {
+    const cells = blank(32, 32);
+    for (let y = 0; y < 32; y++) {
+      for (let x = 0; x < 32; x++) {
+        const dx = x + 0.5 - 16;
+        const dy = y + 0.5 - 16;
+        const r = Math.hypot(dx, dy);
+        const a = (Math.atan2(dy, dx) * 180) / Math.PI;
+        // the blade leads with its point: thick behind, curving to a fine tip ahead
+        if (a < -70 || a > 40) continue;
+        const along = (a + 70) / 110;
+        const inner = 15.5 - 5 * Math.sin(along * Math.PI) ** 0.7;
+        if (r > 15.5 || r < inner) continue;
+        if (ghost && (x + y) % 2 === 0) continue;
+        const edge = r > 14.4;
+        cells[y][x] = ghost ? "S" : edge ? "w" : r < inner + 1.2 ? "S" : "s";
+      }
+    }
+    const out = cells.map((row) => [...row]);
+    if (!ghost)
+      for (let y = 0; y < 32; y++)
+        for (let x = 0; x < 32; x++) {
+          if (cells[y][x] !== ".") continue;
+          const near = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([ox, oy]) => cells[y + oy]?.[x + ox] && cells[y + oy][x + ox] !== ".");
+          if (near) out[y][x] = "a";
+        }
+    return toGrid(out);
+  });
+}
+
+/** a haunted tooth, hunting: bone, burning at its edges */
+export const ghostTooth: Grid = [
+  "..WWWW..",
+  ".WswwsW.",
+  "WsswwssW",
+  "WssssssW",
+  ".WsWWsW.",
+  ".WsW.Ws.",
+  "..W...W.",
+  "........",
+];
+
+/** pip's own blood, burning hot pink so it's never taken for a crawler's trail; two frames of shimmer */
+const poolStill: Grid = [
+  "................",
+  "................",
+  "................",
+  ".....aaaaaa.....",
+  "...aaPPPPPPaa...",
+  "..aPPPpPPPPPPa..",
+  ".aPPpqpPPPPpPPa.",
+  ".aPPPpPPPPPPPPa.",
+  ".aPPPPPPPpPPPPa.",
+  ".aPPPPPPpqpPPPa.",
+  "..aPPPPPPpPPPa..",
+  "...aaPPPPPPaa...",
+  ".....aaaaaa.....",
+  "................",
+  "................",
+  "................",
+];
+export const pool: Grid[] = [poolStill, poolStill.map((r) => r.replace("pqp", "PpP").replace("PPPpPPPPPPPPa", "PPPPPPPpPPPPa"))];
+
+/** the level-up icons for the nightmare's weapons (16x16) */
+export const nightmareIcons: Record<string, Grid> = {
+  scythe: [
+    "....kkkkkk......",
+    "..kkswwwwskk....",
+    ".kswwkkkkwwsk...",
+    ".kwkk....kkswk..",
+    "..k........kssk.",
+    "............ksk.",
+    "...........kNk..",
+    "..........kNk...",
+    ".........kNk....",
+    "........kNk.....",
+    ".......kNk......",
+    "......kNk.......",
+    ".....kNk........",
+    "....kNk.........",
+    "...kNk..........",
+    "....k...........",
+  ],
+  teeth: [
+    "................",
+    "..kkkk....kkkk..",
+    ".kwssWk..kwssWk.",
+    ".kssssk..kssssk.",
+    ".kWssWk..kWssWk.",
+    ".ksWWsk..ksWWsk.",
+    "..kWkWk...kWkWk.",
+    "...k.k.....k.k..",
+    "......kkkk......",
+    ".....kwssWk.....",
+    ".....kssssk.....",
+    ".....kWssWk.....",
+    ".....ksWWsk.....",
+    "......kWkWk.....",
+    ".......k.k......",
+    "................",
+  ],
+  pool: [
+    "................",
+    "................",
+    ".......kk.......",
+    "......kPPk......",
+    "......kPPk......",
+    ".....kPpPPk.....",
+    ".....kPPPPk.....",
+    "......kkkk......",
+    "................",
+    "...kkkkkkkkkk...",
+    "..kPPPpPPPPPPk..",
+    ".kPPpqpPPPPpPPk.",
+    ".kPPPpPPPPPPPPk.",
+    "..kPPPPPPpPPPk..",
+    "...kkkkkkkkkk...",
+    "................",
+  ],
+  shadow: [
+    "................",
+    "......kkkk......",
+    "....kkiiiikk....",
+    "...kiiiiiiiik...",
+    "..kkkkkkkkkkkk..",
+    "..kiiiiiiiiiik..",
+    ".kiiiViiiiViiik.",
+    ".kiiiWiiiiWiiik.",
+    ".kiiiiiiiiiiiik.",
+    ".kiiiiiikkiiiik.",
+    ".kiiiiiiiiiiiik.",
+    "..kiiiiiiiiiik..",
+    "..kiiiiiiiiiik..",
+    "...kkiiiiiikk...",
+    "....kik..kik....",
+    "....kkk..kkk....",
+  ],
+};

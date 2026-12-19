@@ -19,6 +19,10 @@
 #define MAX_PICKUPS 8
 #define MAX_HAZARDS 32
 #define MAX_DECALS 48
+#define MAX_BOLTS 12
+#define MAX_PUDDLES 24
+/** how many frames of pip's path the shadow trails behind */
+#define SHADOW_LAG 14
 /** a licorice rope is its head and this many segments */
 #define LICORICE_SEGMENTS 6
 
@@ -129,8 +133,20 @@ typedef enum {
   UP_ORBIT,
   UP_POPROCKS,
   UP_SUGAR,
+  // the nightmare's weapons, offered only once it's begun
+  /** a huge bone blade swung all the way round pip every few seconds */
+  UP_SCYTHE,
+  /** teeth that fly out and hunt down monsters, biting through a few */
+  UP_TEETH,
+  /** pip bleeds as it goes, and its blood burns whatever stands in it */
+  UP_POOL,
+  /** a shadow of pip follows a step behind, and swirls when pip does */
+  UP_SHADOW,
   UP_COUNT,
 } Upgrade;
+
+/** the first of the nightmare's weapons: from here to UP_COUNT */
+#define UP_NIGHTMARE UP_SCYTHE
 
 typedef struct {
   bool alive;
@@ -167,6 +183,25 @@ typedef struct {
   int32_t x, y;
   int16_t vx, vy;
 } Shot;
+
+/** one of pip's haunted teeth, hunting */
+typedef struct {
+  bool alive;
+  /** monsters it can still bite through */
+  uint8_t bites;
+  uint8_t life;
+  /** the last monster it bit, so it doesn't bite the same one twice running */
+  uint8_t last;
+  int32_t x, y;
+  int16_t vx, vy;
+} Bolt;
+
+/** a puddle of pip's burning blood */
+typedef struct {
+  bool alive;
+  uint16_t life;
+  int32_t x, y;
+} Puddle;
 
 /** something on the floor that gets in pip's way: floss, a blood trail, or hands about to rise */
 typedef struct {
@@ -276,6 +311,22 @@ typedef struct {
   uint8_t swirlTime;
   uint16_t swirlSerial;
 
+  /** the bone scythe: frames to its next swing, frames left in this one, and who it's already cut */
+  uint16_t scytheCooldown;
+  uint8_t scytheTime;
+  uint8_t scytheHit[(MAX_ENEMIES + 7) / 8];
+  /** the haunted teeth: frames to the next volley, and the teeth out hunting */
+  uint16_t teethCooldown;
+  Bolt bolts[MAX_BOLTS];
+  /** pip's blood: frames to the next drop, and the puddles left behind */
+  uint8_t poolTimer;
+  Puddle puddles[MAX_PUDDLES];
+  /** shadow pip: pip's recent path (it walks a step behind), its own swirl, and who that's hit */
+  int32_t trailX[SHADOW_LAG], trailY[SHADOW_LAG];
+  uint8_t trailAt;
+  uint8_t shadowSwirlTime;
+  uint8_t shadowHit[(MAX_ENEMIES + 7) / 8];
+
   uint16_t spawnTimer;
   uint32_t best;
   bool newBest;
@@ -337,6 +388,13 @@ void gameRollChoices(void);
 uint8_t upgradeMax(Upgrade up);
 
 int swirlCount(void);
+/** the bone scythe's blade, in fixed.h angle units, and its reach in pixels; 0 reach when not swinging */
+int16_t scytheAngle(void);
+int scytheReach(void);
+/** where shadow pip stands, and whether it has one */
+bool shadowPip(int32_t *x, int32_t *y);
+/** how far shadow pip's swirl has played, like swirlTime; 0 when it isn't swirling */
+int shadowSwirl(void);
 /** the boss on the field, or NULL */
 const Enemy *gameBoss(void);
 /** its hit points when it arrived, for the health bar */

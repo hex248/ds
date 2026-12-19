@@ -42,6 +42,10 @@ import {
   bloodDrop,
   bloodPopFrames,
   brood,
+  ghostTooth,
+  nightmareIcons,
+  pool,
+  scytheFrames,
   butcherFrames,
   crawler,
   handFrames,
@@ -174,6 +178,10 @@ add("butcher_flash", flash(butcher[0]), 32, 32);
 const sweetTooth = sweetToothFrames().map(haunted);
 sweetTooth.forEach((g, i) => add(`sweettooth_${i}`, g, 48, 48));
 add("sweettooth_flash", flash(sweetTooth[0]), 48, 48);
+// pip's nightmare weapons
+scytheFrames().forEach((g, i) => add(`scythe_${i}`, g, 32, 32));
+add("ghost_tooth", ghostTooth, 8, 8);
+pool.forEach((g, i) => add(`pool_${i}`, g, 16, 16));
 add("blood_drop", bloodDrop, 8, 8);
 add("tooth", tooth, 8, 8);
 splats().forEach((g, i) => add(`splat_${i}`, g, 16, 16));
@@ -184,7 +192,7 @@ add("lollipop", lollipop(), 16, 16);
 gems.forEach((g, i) => add(`gem_${i}`, g, 8, 8));
 slashFrames().forEach((g, i) => add(`slash_${i}`, g, 32, 32));
 popFrames().forEach((g, i) => add(`pop_${i}`, g, 16, 16));
-for (const [name, g] of Object.entries(icons)) add(`icon_${name}`, g, 16, 16);
+for (const [name, g] of Object.entries({ ...icons, ...nightmareIcons })) add(`icon_${name}`, g, 16, 16);
 
 for (const [name, { grid, w, h }] of Object.entries(images)) {
   header.push(`extern const Image8 img_${name};`);

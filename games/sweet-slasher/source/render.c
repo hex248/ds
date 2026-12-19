@@ -102,7 +102,12 @@ typedef enum {
   GFX_GEM_0,
   GFX_SLASH_0 = GFX_GEM_0 + 3,
   GFX_POP_0 = GFX_SLASH_0 + 3,
-  GFX_COUNT = GFX_POP_0 + 4,
+  // pip's nightmare weapons
+  GFX_SCYTHE = GFX_POP_0 + 4,
+  GFX_SCYTHE_GHOST,
+  GFX_GHOST_TOOTH,
+  GFX_POOL_0,
+  GFX_COUNT = GFX_POOL_0 + 2,
 } Gfx;
 
 /** each enemy kind's first walk frame; the second follows it, then the hit flash */
@@ -165,6 +170,9 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_gem_0, &img_gem_1, &img_gem_2,
   &img_slash_0, &img_slash_1, &img_slash_2,
   &img_pop_0, &img_pop_1, &img_pop_2, &img_pop_3,
+  &img_scythe_0, &img_scythe_1,
+  &img_ghost_tooth,
+  &img_pool_0, &img_pool_1,
 };
 
 /** where the hero stands: the middle of the screen */
@@ -187,7 +195,17 @@ static void floorLayer(const uint16_t *map, int32_t camX, int32_t camY) {
 }
 
 /** how a sprite is coloured: as drawn, or every colour but its outline swapped for one */
-typedef enum { TINT_NONE, TINT_ICE, TINT_GOLD, TINT_DRIED } Tint;
+typedef enum { TINT_NONE, TINT_ICE, TINT_GOLD, TINT_DRIED, TINT_SHADOW } Tint;
+
+/** a palette index as a tint shows it */
+static uint8_t tinted(uint8_t p, Tint tint) {
+  if (tint == TINT_NONE) return p;
+  if (tint == TINT_DRIED) return COL_BLOOD_DARK;
+  // shadow pip: a void, its outline and eyes a dull red, the rest ash
+  if (tint == TINT_SHADOW) return p == COL_OUTLINE ? COL_OUTLINE_RED : p == COL_WHITE ? COL_VOID : COL_ASH;
+  if (p == COL_OUTLINE || p == COL_OUTLINE_RED || p == COL_WHITE) return p;
+  return tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
+}
 
 /** paints an image with its top-left corner at (x, y), tinted; index 0 is see-through */
 static void spriteTinted(int x, int y, Gfx g, bool hflip, Tint tint) {
@@ -205,9 +223,7 @@ static void spriteTinted(int x, int y, Gfx g, bool hflip, Tint tint) {
       if (sx < 0 || sx >= TOP_W) continue;
       uint8_t p = row[hflip ? w - 1 - ix : ix];
       if (!p) continue;
-      if (tint == TINT_DRIED) p = COL_BLOOD_DARK;
-      else if (tint != TINT_NONE && p != COL_OUTLINE && p != COL_OUTLINE_RED && p != COL_WHITE) p = tint == TINT_ICE ? COL_CYAN_LIGHT : COL_LEMON;
-      out[sx] = game_palette_rgba[p];
+      out[sx] = game_palette_rgba[tinted(p, tint)];
     }
   }
 }
@@ -266,7 +282,7 @@ static void bar(int x, int y, int w, int h, int32_t value, int32_t max, int fill
 }
 
 /** an image turned by `angle` and scaled by `scale` (8.8 fixed), centred on (cx, cy) */
-static void affineSprite(int cx, int cy, Gfx g, int16_t angle, int32_t scale) {
+static void affineSpriteTinted(int cx, int cy, Gfx g, int16_t angle, int32_t scale, Tint tint) {
   const Image8 *img = gfxImages[g];
   int half = (img->width * scale >> 8) / 2 + 2;
   int32_t c = fixCos(angle);
@@ -288,9 +304,13 @@ static void affineSprite(int cx, int cy, Gfx g, int16_t angle, int32_t scale) {
       v >>= 8;
       if (u >= img->width || v >= img->height) continue;
       uint8_t p = img->pixels[v * img->width + u];
-      if (p) out[sx] = game_palette_rgba[p];
+      if (p) out[sx] = game_palette_rgba[tinted(p, tint)];
     }
   }
+}
+
+static void affineSprite(int cx, int cy, Gfx g, int16_t angle, int32_t scale) {
+  affineSpriteTinted(cx, cy, g, angle, scale, TINT_NONE);
 }
 
 /** title text from the background tiles, centred across the screen at a tile row */
@@ -445,6 +465,13 @@ void renderTop(void) {
     sprite(zx, zy, z->kind == HAZARD_BLOOD ? GFX_SPLAT_0 + i % 3 : GFX_STICKY, false);
   }
 
+  // pip's burning blood, shimmering, and blinking as it dries
+  for (int i = 0; i < MAX_PUDDLES; i++) {
+    const Puddle *pd = &game.puddles[i];
+    if (!pd->alive || (pd->life < 30 && (pd->life & 4))) continue;
+    sprite(FROM_FIX(pd->x) - camX - 8, FROM_FIX(pd->y) - camY - 8, GFX_POOL_0 + (((game.frames >> 3) + i) & 1), false);
+  }
+
   for (int i = 0; i < MAX_GEMS; i++) {
     const Gem *g = &game.gems[i];
     if (!g->alive) continue;
@@ -538,6 +565,33 @@ void renderTop(void) {
     }
   }
 
+  // shadow pip's echo of the swirl
+  int32_t shx, shy;
+  bool shadow = shadowPip(&shx, &shy) && game.state != STATE_GAMEOVER && game.state != STATE_WIN;
+  if (shadow && shadowSwirl() > 0) {
+    int elapsed = SLASH_FRAMES - shadowSwirl();
+    Gfx frame = GFX_SLASH_0 + (elapsed < 3 ? 0 : elapsed < 10 ? 1 : 2);
+    int count = swirlCount();
+    for (int s = 0; s < count; s++) {
+      int16_t angle = (int16_t)(h->facing + s * 32768 / count - 1200 + elapsed * 170);
+      affineSpriteTinted(FROM_FIX(shx) - camX, FROM_FIX(shy) - camY, frame, angle, swirlScale(), TINT_SHADOW);
+    }
+  }
+
+  // the bone scythe, sweeping round, with a fading afterimage behind it
+  int reach = scytheReach();
+  if (reach && game.state == STATE_PLAY) {
+    int32_t scale = reach * 256 * 2 / 31;
+    for (int k = 2; k >= 1; k--) affineSprite(HERO_X, HERO_Y, GFX_SCYTHE_GHOST, (int16_t)(scytheAngle() - k * 1800), scale);
+    affineSprite(HERO_X, HERO_Y, GFX_SCYTHE, scytheAngle(), scale);
+  }
+
+  // the haunted teeth, out hunting
+  for (int i = 0; i < MAX_BOLTS; i++) {
+    const Bolt *t = &game.bolts[i];
+    if (t->alive) sprite(FROM_FIX(t->x) - camX - 4, FROM_FIX(t->y) - camY - 4, GFX_GHOST_TOOTH, t->vx < 0);
+  }
+
   for (int i = 0; i < MAX_POPS; i++) {
     const Pop *p = &game.pops[i];
     if (!p->alive) continue;
@@ -553,6 +607,8 @@ void renderTop(void) {
       sprite(FROM_FIX(s->x) - camX - 4, FROM_FIX(s->y) - camY - 4, g, false);
     }
   }
+
+  if (shadow) spriteTinted(FROM_FIX(shx) - camX - 8, FROM_FIX(shy) - camY - 8, h->moving && (h->walk & 8) ? GFX_HERO_1 : GFX_HERO_0, h->facingLeft, TINT_SHADOW);
 
   // pip, blinking while invincible and shimmering gold with a star; gone once crashed
   bool blink = h->invincible && (h->invincible & 4);

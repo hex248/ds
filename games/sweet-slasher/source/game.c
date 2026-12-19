@@ -277,6 +277,7 @@ static bool onRails(const Enemy *e) {
 static const uint8_t maxLevels[UP_COUNT] = {
   [UP_DAMAGE] = 8, [UP_SPEED] = 6, [UP_SIZE] = 4,     [UP_TWIN] = 2,     [UP_FEET] = 5, [UP_HEART] = 255,
   [UP_MAGNET] = 4, [UP_ARMOR] = 3, [UP_COCOA] = 3,    [UP_ORBIT] = 3,    [UP_POPROCKS] = 3, [UP_SUGAR] = 3,
+  [UP_SCYTHE] = 3, [UP_TEETH] = 3, [UP_POOL] = 3,     [UP_SHADOW] = 2,
 };
 
 uint8_t upgradeMax(Upgrade up) {
@@ -346,6 +347,11 @@ static uint16_t cocoaInterval(void) {
 
 void gameApplyUpgrade(Upgrade up) {
   game.upgrades[up]++;
+  if (up == UP_SHADOW && game.upgrades[up] == 1)
+    for (int i = 0; i < SHADOW_LAG; i++) {
+      game.trailX[i] = game.hero.x;
+      game.trailY[i] = game.hero.y;
+    }
   if (up == UP_HEART) {
     game.hero.maxHp += 20;
     game.hero.hp += HEART_HEAL;
@@ -357,8 +363,11 @@ void gameApplyUpgrade(Upgrade up) {
 void gameRollChoices(void) {
   Upgrade pool[UP_COUNT];
   int count = 0;
-  for (int i = 0; i < UP_COUNT; i++)
+  for (int i = 0; i < UP_COUNT; i++) {
+    // the nightmare's weapons only turn up in the nightmare
+    if (i >= UP_NIGHTMARE && game.phase != 2) continue;
     if (game.upgrades[i] < maxLevels[i]) pool[count++] = (Upgrade)i;
+  }
   // shuffle, then take three (the heart is never maxed, so there are always enough)
   for (int i = count - 1; i > 0; i--) {
     int j = rngRange(i + 1);
@@ -367,6 +376,16 @@ void gameRollChoices(void) {
     pool[j] = t;
   }
   for (int i = 0; i < 3; i++) game.choices[i] = pool[i % count];
+  // in the nightmare one card is always one of its weapons, while any are left to take
+  if (game.phase == 2) {
+    bool offered = false;
+    for (int i = 0; i < 3; i++) offered = offered || game.choices[i] >= UP_NIGHTMARE;
+    for (int i = 0; i < count && !offered; i++)
+      if (pool[i] >= UP_NIGHTMARE) {
+        game.choices[rngRange(3)] = pool[i];
+        offered = true;
+      }
+  }
   game.choice = 1;
 }
 
@@ -874,6 +893,9 @@ void gameShowWin(void) {
   for (int i = 0; i < MAX_ENEMIES; i++) game.enemies[i].alive = false;
   for (int i = 0; i < MAX_SHOTS; i++) game.shots[i].alive = false;
   for (int i = 0; i < MAX_HAZARDS; i++) game.hazards[i].alive = false;
+  for (int i = 0; i < MAX_BOLTS; i++) game.bolts[i].alive = false;
+  for (int i = 0; i < MAX_PUDDLES; i++) game.puddles[i].alive = false;
+  game.scytheTime = 0;
   game.phase = 2;
   game.transition = 0;
   game.state = STATE_WIN;
@@ -1146,6 +1168,261 @@ static void updateLollies(void) {
       knockBack(e, hx, hy, lengthPx(hx, hy));
       hitEnemy(e, damage, 0);
     }
+  }
+}
+
+// --- the nightmare's weapons ------------------------------------------------------
+
+static int16_t angleTo(int32_t dx, int32_t dy);
+
+/** the bone scythe: frames between swings, the swing's length, its reach (pixels) and its damage (quarters of a swirl's) */
+static const uint16_t scytheEvery[] = { 0, 240, 190, 150 };
+#define SCYTHE_FRAMES 22
+static const uint8_t scytheReaches[] = { 0, 48, 54, 60 };
+static const uint8_t scytheQuarters[] = { 0, 12, 14, 16 };
+/** the haunted teeth: frames between volleys, teeth a volley, monsters each bites through */
+static const uint16_t teethEvery[] = { 0, 100, 75, 55 };
+static const uint8_t teethVolley[] = { 0, 1, 2, 3 };
+static const uint8_t teethBites[] = { 0, 2, 3, 4 };
+#define BOLT_SPEED 760
+#define BOLT_LIFE 90
+#define BOLT_SEEK 140
+/** pip's blood: how long a puddle lasts, how wide it burns, and its sting (percent of a swirl) four times a second */
+static const uint16_t poolLife[] = { 0, 120, 160, 200 };
+static const uint8_t poolRadius[] = { 0, 9, 11, 13 };
+static const uint8_t poolSting[] = { 0, 35, 45, 55 };
+#define POOL_DROP 9
+#define POOL_TICK 15
+/** shadow pip swirls this many frames after pip, at this share of the damage (percent) */
+#define SHADOW_ECHO 8
+static const uint8_t shadowShare[] = { 0, 60, 100 };
+
+static bool marked(const uint8_t *mask, int i) {
+  return mask[i >> 3] & (1 << (i & 7));
+}
+
+static void mark(uint8_t *mask, int i) {
+  mask[i >> 3] |= (uint8_t)(1 << (i & 7));
+}
+
+int16_t scytheAngle(void) {
+  // once round, starting where pip faces
+  return (int16_t)(game.hero.facing + (SCYTHE_FRAMES - game.scytheTime) * 32768 / SCYTHE_FRAMES);
+}
+
+int scytheReach(void) {
+  return game.scytheTime ? scytheReaches[game.upgrades[UP_SCYTHE]] : 0;
+}
+
+static void updateScythe(void) {
+  int level = game.upgrades[UP_SCYTHE];
+  if (!level) return;
+  if (game.scytheTime == 0) {
+    if (++game.scytheCooldown < scytheEvery[level]) return;
+    game.scytheCooldown = 0;
+    game.scytheTime = SCYTHE_FRAMES;
+    memset(game.scytheHit, 0, sizeof(game.scytheHit));
+    if (game.state == STATE_PLAY) sfxPlay(SFX_CLEAVE);
+    return;
+  }
+  game.scytheTime--;
+  // whatever the blade passes this frame: within its reach, and within a few degrees of it
+  int16_t a = scytheAngle();
+  int32_t reach = scytheReaches[level];
+  int16_t damage = (int16_t)(swirlDamage() * scytheQuarters[level] / 4);
+  for (int i = 0; i < MAX_ENEMIES; i++) {
+    Enemy *e = &game.enemies[i];
+    if (!e->alive || marked(game.scytheHit, i) || airborne(e)) continue;
+    int32_t dx = e->x - game.hero.x;
+    int32_t dy = e->y - game.hero.y;
+    int32_t bodyReach = reach + stats[e->kind].radius;
+    if (absi(dx) > TO_FIX(bodyReach) || absi(dy) > TO_FIX(bodyReach)) continue;
+    int32_t d = lengthPx(dx, dy);
+    if (d > bodyReach || d == 0) continue;
+    // cos 12 degrees: the blade moves about 16 a frame, so nothing slips between frames
+    if (FROM_FIX(dx) * fixCos(a) + FROM_FIX(dy) * fixSin(a) < d * 4006) continue;
+    mark(game.scytheHit, i);
+    // a heavy blow: it throws them well back
+    for (int k = 0; k < 3; k++) knockBack(e, dx, dy, d);
+    hitEnemy(e, damage, 0);
+  }
+}
+
+/** the monster nearest a point within a range, or -1 */
+static int nearestEnemy(int32_t x, int32_t y, int32_t range, int skip) {
+  int best = -1;
+  int32_t bestD = range;
+  for (int i = 0; i < MAX_ENEMIES; i++) {
+    const Enemy *e = &game.enemies[i];
+    if (!e->alive || i == skip || airborne(e)) continue;
+    int32_t dx = e->x - x;
+    int32_t dy = e->y - y;
+    if (absi(dx) > TO_FIX(bestD) || absi(dy) > TO_FIX(bestD)) continue;
+    int32_t d = lengthPx(dx, dy);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+static void updateTeeth(void) {
+  int level = game.upgrades[UP_TEETH];
+  int16_t damage = (int16_t)(swirlDamage() * 6 / 5);
+  for (int b = 0; b < MAX_BOLTS; b++) {
+    Bolt *t = &game.bolts[b];
+    if (!t->alive) continue;
+    if (--t->life == 0) {
+      t->alive = false;
+      continue;
+    }
+    // it turns towards the nearest monster, keeping its speed
+    int target = nearestEnemy(t->x, t->y, BOLT_SEEK, t->last);
+    if (target >= 0) {
+      int32_t dx = game.enemies[target].x - t->x;
+      int32_t dy = game.enemies[target].y - t->y;
+      int32_t d = lengthPx(dx, dy);
+      if (d > 0) {
+        int32_t vx = t->vx * 5 + FROM_FIX(dx) * BOLT_SPEED / d * 2;
+        int32_t vy = t->vy * 5 + FROM_FIX(dy) * BOLT_SPEED / d * 2;
+        int32_t v = isqrt((uint32_t)(vx * vx + vy * vy));
+        if (v > 0) {
+          t->vx = (int16_t)(vx * BOLT_SPEED / v);
+          t->vy = (int16_t)(vy * BOLT_SPEED / v);
+        }
+      }
+    }
+    t->x += t->vx;
+    t->y += t->vy;
+    int hit = nearestEnemy(t->x, t->y, 9, t->last);
+    if (hit < 0) continue;
+    Enemy *e = &game.enemies[hit];
+    if (lengthPx(e->x - t->x, e->y - t->y) > 5 + stats[e->kind].radius) continue;
+    t->last = (uint8_t)hit;
+    hitEnemy(e, damage, 0);
+    if (--t->bites == 0) {
+      t->alive = false;
+      addPop(t->x, t->y);
+    }
+  }
+  if (!level || ++game.teethCooldown < teethEvery[level]) return;
+  game.teethCooldown = 0;
+  // a volley, fanned out towards whatever's nearest
+  int first = nearestEnemy(game.hero.x, game.hero.y, 200, -1);
+  int16_t aim = game.hero.facing;
+  if (first >= 0) {
+    const Enemy *e = &game.enemies[first];
+    int32_t dx = e->x - game.hero.x;
+    int32_t dy = e->y - game.hero.y;
+    int32_t d = lengthPx(dx, dy);
+    if (d > 0) aim = angleTo(dx, dy);
+  }
+  int n = teethVolley[level];
+  for (int k = 0; k < n; k++) {
+    for (int b = 0; b < MAX_BOLTS; b++) {
+      Bolt *t = &game.bolts[b];
+      if (t->alive) continue;
+      int16_t a = (int16_t)(aim + (k - (n - 1) / 2) * 2400);
+      *t = (Bolt){ .alive = true, .bites = teethBites[level], .life = BOLT_LIFE, .last = 0xff, .x = game.hero.x, .y = game.hero.y };
+      t->vx = (int16_t)(fixCos(a) * BOLT_SPEED / 4096);
+      t->vy = (int16_t)(fixSin(a) * BOLT_SPEED / 4096);
+      break;
+    }
+  }
+  if (game.state == STATE_PLAY) sfxPlay(SFX_BLINK);
+}
+
+static void updatePool(void) {
+  int level = game.upgrades[UP_POOL];
+  for (int i = 0; i < MAX_PUDDLES; i++)
+    if (game.puddles[i].alive && --game.puddles[i].life == 0) game.puddles[i].alive = false;
+  if (!level) return;
+  // pip bleeds as it goes; standing still, a little at a time
+  if (++game.poolTimer >= (game.hero.moving ? POOL_DROP : POOL_DROP * 3)) {
+    game.poolTimer = 0;
+    int slot = 0;
+    for (int i = 0; i < MAX_PUDDLES; i++) {
+      if (!game.puddles[i].alive) {
+        slot = i;
+        break;
+      }
+      // all down: the oldest dries first
+      if (game.puddles[i].life < game.puddles[slot].life) slot = i;
+    }
+    game.puddles[slot] = (Puddle){ .alive = true, .life = poolLife[level], .x = game.hero.x, .y = game.hero.y + TO_FIX(4) };
+  }
+  if (game.frames % POOL_TICK) return;
+  // whatever stands in the blood burns, once a tick however many puddles it's in
+  uint8_t burnt[(MAX_ENEMIES + 7) / 8] = { 0 };
+  int32_t radius = poolRadius[level];
+  int16_t sting = (int16_t)(swirlDamage() * poolSting[level] / 100);
+  if (sting < 1) sting = 1;
+  for (int p = 0; p < MAX_PUDDLES; p++) {
+    const Puddle *pd = &game.puddles[p];
+    if (!pd->alive) continue;
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+      Enemy *e = &game.enemies[i];
+      if (!e->alive || marked(burnt, i) || airborne(e)) continue;
+      int32_t reach = radius + stats[e->kind].radius - 2;
+      int32_t dx = e->x - pd->x;
+      int32_t dy = e->y - pd->y;
+      if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach) || lengthPx(dx, dy) > reach) continue;
+      mark(burnt, i);
+      hitEnemy(e, sting, 0);
+    }
+  }
+}
+
+bool shadowPip(int32_t *x, int32_t *y) {
+  if (!game.upgrades[UP_SHADOW]) return false;
+  // the oldest of pip's recent places
+  *x = game.trailX[game.trailAt];
+  *y = game.trailY[game.trailAt];
+  return true;
+}
+
+int shadowSwirl(void) {
+  return game.shadowSwirlTime <= SLASH_FRAMES ? game.shadowSwirlTime : 0;
+}
+
+static void updateShadow(void) {
+  int level = game.upgrades[UP_SHADOW];
+  if (!level) return;
+  game.trailX[game.trailAt] = game.hero.x;
+  game.trailY[game.trailAt] = game.hero.y;
+  game.trailAt = (uint8_t)((game.trailAt + 1) % SHADOW_LAG);
+  // it echoes each of pip's swirls a moment after
+  if (game.swirlTime == SLASH_FRAMES) game.shadowSwirlTime = SLASH_FRAMES + SHADOW_ECHO;
+  if (game.shadowSwirlTime == 0) return;
+  game.shadowSwirlTime--;
+  if (game.shadowSwirlTime == SLASH_FRAMES - 1) memset(game.shadowHit, 0, sizeof(game.shadowHit));
+  if (game.shadowSwirlTime > SLASH_FRAMES) return;
+  int elapsed = SLASH_FRAMES - game.shadowSwirlTime;
+  if (elapsed < 2 || elapsed > 10) return;
+  int32_t sx, sy;
+  shadowPip(&sx, &sy);
+  int32_t reach = (18 * swirlScale() >> 8) + 7;
+  int16_t damage = (int16_t)(swirlDamage() * shadowShare[level] / 100);
+  int count = swirlCount();
+  for (int i = 0; i < MAX_ENEMIES; i++) {
+    Enemy *e = &game.enemies[i];
+    if (!e->alive || marked(game.shadowHit, i)) continue;
+    int32_t dx = e->x - sx;
+    int32_t dy = e->y - sy;
+    int32_t bodyReach = reach + stats[e->kind].radius - 5;
+    if (absi(dx) > TO_FIX(bodyReach) || absi(dy) > TO_FIX(bodyReach)) continue;
+    int32_t d = lengthPx(dx, dy);
+    if (d > bodyReach) continue;
+    bool hit = d < 6 + stats[e->kind].radius - 5;
+    for (int k = 0; k < count && !hit; k++) {
+      int16_t a = (int16_t)(game.hero.facing + k * 32768 / count);
+      hit = FROM_FIX(dx) * fixCos(a) + FROM_FIX(dy) * fixSin(a) > d * 357;
+    }
+    if (!hit) continue;
+    mark(game.shadowHit, i);
+    knockBack(e, dx, dy, d);
+    hitEnemy(e, damage, 0);
   }
 }
 
@@ -2004,6 +2281,10 @@ void gameUpdate(uint32_t held, uint32_t down) {
       spawnTick();
       updateSwirl();
       updateLollies();
+      updateScythe();
+      updateTeeth();
+      updatePool();
+      updateShadow();
       updateEnemies();
       if (game.state != STATE_PLAY) break;
       updateShots();
