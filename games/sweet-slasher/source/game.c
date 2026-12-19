@@ -193,6 +193,10 @@ static bool onRails(const Enemy *e) {
 /** one turns up on the floor this often, besides what enemies drop */
 #define PICKUP_INTERVAL 1800
 #define HEART_HEAL_PICKUP 30
+/** once every gem is out, a drop this close (pixels) to one adds to it rather than moving another */
+#define GEM_MERGE_DISTANCE 12
+/** the most xp one gem can carry */
+#define GEM_MAX_VALUE 30000
 /** frames pip can't be hurt after being hit */
 #define HURT_GRACE 40
 /** health back from extra sweet; a full heal made every late level-up a free reset */
@@ -661,18 +665,31 @@ static void dropGem(int32_t x, int32_t y, int16_t value) {
     g->pulled = false;
     return;
   }
-  // pool full: fold the value into the nearest gem, which grows
-  int best = -1;
-  int32_t bestDistance = 0x7fffffff;
+  // pool full. a gem right where this one drops takes its value and grows;
+  // otherwise the gem left farthest behind pip comes here, bringing its value
+  // with it, so gems are always where pip is and none of their xp is lost
+  int nearest = 0, farthest = 0;
+  int32_t nearestDistance = 0x7fffffff, farthestDistance = -1;
   for (int i = 0; i < MAX_GEMS; i++) {
-    int32_t d = absi(game.gems[i].x - x) + absi(game.gems[i].y - y);
-    if (d < bestDistance) {
-      bestDistance = d;
-      best = i;
+    const Gem *g = &game.gems[i];
+    int32_t d = absi(g->x - x) + absi(g->y - y);
+    if (d < nearestDistance) {
+      nearestDistance = d;
+      nearest = i;
+    }
+    int32_t behind = absi(g->x - game.hero.x) + absi(g->y - game.hero.y);
+    if (!g->pulled && behind > farthestDistance) {
+      farthestDistance = behind;
+      farthest = i;
     }
   }
-  Gem *g = &game.gems[best];
-  g->value += value;
+  Gem *g = &game.gems[nearest];
+  if (nearestDistance > TO_FIX(GEM_MERGE_DISTANCE) && farthestDistance >= 0) {
+    g = &game.gems[farthest];
+    g->x = x;
+    g->y = y;
+  }
+  g->value = (int16_t)mini(g->value + value, GEM_MAX_VALUE);
   g->size = g->value >= 10 ? 2 : g->value >= 4 ? 1 : 0;
 }
 
