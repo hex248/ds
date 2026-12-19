@@ -157,16 +157,18 @@ add("bubble", bubble, 16, 16);
 add("sticky", stickyPatch, 16, 16);
 add("arrow", warningArrow, 16, 16);
 
-// the nightmare
+// the nightmare. its monsters are outlined in dull red rather than the candy's dark, so
+// each stays its own shape in a crowd on the dark floor
+const haunted = (g: Grid) => g.map((row) => row.replaceAll("k", "a"));
 heroCrying.forEach((g, i) => add(`hero_cry_${i}`, g, 16, 16));
 for (const [name, frames] of Object.entries({ husk, crawler, lurcher, weeper, brood, mite, stalker })) {
-  frames.forEach((g, i) => add(`${name}_${i}`, g, 16, 16));
+  frames.forEach((g, i) => add(`${name}_${i}`, haunted(g), 16, 16));
   add(`${name}_flash`, flash(frames[0]), 16, 16);
 }
-const butcher = butcherFrames();
+const butcher = butcherFrames().map(haunted);
 butcher.forEach((g, i) => add(`butcher_${i}`, g, 32, 32));
 add("butcher_flash", flash(butcher[0]), 32, 32);
-const sweetTooth = sweetToothFrames();
+const sweetTooth = sweetToothFrames().map(haunted);
 sweetTooth.forEach((g, i) => add(`sweettooth_${i}`, g, 48, 48));
 add("sweettooth_flash", flash(sweetTooth[0]), 48, 48);
 add("blood_drop", bloodDrop, 8, 8);

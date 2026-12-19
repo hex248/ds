@@ -50,6 +50,12 @@ export const palette: Record<string, string> = {
   Z: "#281820", // dark floor, the other square
   H: "#3a2430", // dark floor, light
   K: "#140b10", // dark floor, shadow
+  // the nightmare's monsters: each kind its own colour, a dull red outline, and eyes that glow
+  a: "#7a1426", // their outline
+  V: "#fff4b0", // an eye's glow
+  W: "#ff8a2a", // around it
+  Q: "#9dbb3c", // bile
+  A: "#6a3cc4", // violet
 };
 
 // --- characters ---------------------------------------------------------------
