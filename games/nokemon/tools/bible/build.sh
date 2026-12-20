@@ -1,8 +1,26 @@
 #!/usr/bin/env bash
 # renders the art bible's gallery into build/bible. the traced sprites read the figure's renders from
-# build/figure, so run ../figure/render.sh first (it needs baku). serve the gallery with serve.ts.
+# build/figure, so run ../figure/render.sh first (it needs baku), and the maps and backdrops come from
+# the game's gen/, so run ../../build.sh first. serve the gallery with serve.ts.
 set -euo pipefail
 
 cd "$(dirname "$0")"
 for script in palette player scene frog characters ui; do bun "$script.cjs" >/dev/null; done
+
+# the painted maps and the battle backdrops, from the game's build (run ../../build.sh first)
+gen=../../gen
+out=../../build/bible
+for preview in "$gen"/previews/*.png; do
+  name=$(basename "$preview" .png)
+  [[ $name == *-walk ]] && continue
+  magick "$preview" -scale 200% "$out/map-$name.png"
+done
+backdrops=()
+for bmp in "$gen"/graphics/battle_*.bmp; do
+  crop="$out/backdrop-$(basename "$bmp" .bmp).png"
+  magick "$bmp" -crop 240x160+0+0 +repage "$crop"
+  backdrops+=("$crop")
+done
+magick "${backdrops[@]}" -bordercolor '#0e0d14' -border 4 +append -scale 200% "$out/backdrops.png"
+rm "${backdrops[@]}"
 echo "art bible in $(cd ../../build/bible && pwd)"
