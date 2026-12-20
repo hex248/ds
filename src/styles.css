@@ -116,6 +116,81 @@ body {
   padding: 0.75rem 1rem;
 }
 
+/* the volume: a label like the buttons beside it, over a thin line filled to the level */
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  opacity: 0.55;
+  transition: opacity 0.3s ease;
+}
+
+.volume:hover,
+.volume:focus-within {
+  opacity: 1;
+}
+
+.volume-slider {
+  --level: 1;
+  appearance: none;
+  width: 6rem;
+  height: 1rem;
+  background: none;
+  cursor: pointer;
+}
+
+.volume-slider:focus {
+  outline: none;
+}
+
+.volume-slider::-webkit-slider-runnable-track {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    var(--accent) calc(var(--level) * 100%),
+    var(--accent-line) calc(var(--level) * 100%)
+  );
+}
+
+.volume-slider::-moz-range-track {
+  height: 1px;
+  background: var(--accent-line);
+}
+
+.volume-slider::-moz-range-progress {
+  height: 1px;
+  background: var(--accent);
+}
+
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-top: calc(-0.25rem + 0.5px);
+  border: none;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: none;
+  border-radius: 50%;
+  background: var(--foreground);
+}
+
+.volume-slider:focus-visible::-webkit-slider-thumb {
+  background: var(--accent);
+}
+
+.volume-slider:focus-visible::-moz-range-thumb {
+  background: var(--accent);
+}
+
 /* while playing, the bar steps back until the mouse moves */
 body[data-idle] .bar {
   opacity: 0;

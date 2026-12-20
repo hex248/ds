@@ -12,6 +12,8 @@ export interface UiEvents {
   panelChange(open: boolean): void;
   slotSave(slot: number): void;
   slotLoad(slot: number): void;
+  /** The volume slider moved, 0..1. */
+  volume(level: number): void;
 }
 
 export const SLOT_COUNT = 4;
@@ -35,6 +37,7 @@ export class Ui {
   };
   private fileInput = $<HTMLInputElement>(".rom-input");
   private status = $<HTMLElement>(".status");
+  private volumeSlider = $<HTMLInputElement>(".volume-slider");
   private statusTimer: ReturnType<typeof setTimeout> | undefined;
   private barTimer: ReturnType<typeof setTimeout> | undefined;
   private dragDepth = 0;
@@ -42,6 +45,10 @@ export class Ui {
 
   constructor(private events: UiEvents) {
     renderControls(this.dialogs.controls);
+
+    this.volumeSlider.addEventListener("input", () => this.events.volume(this.volumeSlider.valueAsNumber));
+    // arrow keys on a focused slider are for the slider, not the game
+    this.volumeSlider.addEventListener("keydown", (event) => event.stopPropagation());
 
     document.addEventListener("click", (event) => {
       const target = (event.target as HTMLElement).closest<HTMLElement>("[data-command], [data-close]");
@@ -163,6 +170,13 @@ export class Ui {
       button.textContent = `${command} ${on ? "on" : "off"}`;
       button.setAttribute("aria-pressed", String(on));
     }
+  }
+
+  /** Shows the level on the volume slider, 0..1. */
+  setVolume(level: number) {
+    this.volumeSlider.value = String(level);
+    this.volumeSlider.setAttribute("aria-valuetext", level > 0 ? `${Math.round(level * 100)}%` : "muted");
+    this.volumeSlider.style.setProperty("--level", String(level));
   }
 
   renderSlots(states: (SaveState | undefined)[], enabled: boolean) {

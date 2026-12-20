@@ -19,11 +19,13 @@
     <input class="rom-input" type="file" accept=".nds,application/octet-stream" hidden />
 
     <nav class="bar" aria-label="emulator">
-      <button class="text-button" type="button" data-command="load">load rom</button>
       <button class="text-button" type="button" data-command="eject" hidden>eject</button>
       <button class="text-button" type="button" data-command="states">states</button>
       <button class="text-button" type="button" data-command="controls">controls</button>
-      <button class="text-button" type="button" data-command="sound" aria-pressed="true">sound on</button>
+      <label class="volume">
+        <span>volume</span>
+        <input class="volume-slider" type="range" min="0" max="1" step="0.01" />
+      </label>
     </nav>
 
     <p class="status" role="status" aria-live="polite"></p>

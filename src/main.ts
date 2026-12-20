@@ -81,6 +81,10 @@ const ui = new Ui({
   },
   slotSave: (slot) => void saveState(slot),
   slotLoad: (slot) => void loadState(slot),
+  volume(level) {
+    emulator.audio.setLevel(level);
+    showSound();
+  },
 });
 
 const input = new Input({
@@ -124,7 +128,7 @@ const stage = await Stage.create(
 const ghost = stage.director.carts.find((cart) => cart.spec === GHOST) as Cart;
 stage.director.sound = (name) => ambience.device(name);
 
-ui.setToggle("sound", !emulator.audio.muted);
+showSound();
 ui.setGameTitle(null);
 
 document.addEventListener("visibilitychange", () => {
@@ -141,6 +145,12 @@ ui.message("pick a cartridge");
 /** The bed sits under the game while it runs, and comes back up when it stops or pauses. */
 function updateDuck() {
   ambience.duck(emulator.game !== null && !emulator.paused);
+}
+
+/** Shows the sound's state on the menu's toggle and the bar's slider. */
+function showSound() {
+  ui.setToggle("sound", !emulator.audio.muted);
+  ui.setVolume(emulator.audio.level);
 }
 
 /** A full-frame flash and a thump, for things the player does. */
@@ -368,7 +378,7 @@ function runCommand(command: Command) {
       break;
     case "sound":
       emulator.audio.setMuted(!emulator.audio.muted);
-      ui.setToggle("sound", !emulator.audio.muted);
+      showSound();
       break;
   }
 }
