@@ -13,6 +13,8 @@ namespace nk
 
 constexpr int party_size = 4;
 constexpr int box_size = 30;
+// the player's name: up to 10 letters
+constexpr int name_size = 10;
 
 // a set of bits, as plain bytes: bn::bitset points at its own storage, so it can't be saved as it is
 template<int Size>
@@ -57,11 +59,15 @@ struct game_state
     int8_t box_count = 0;
     // how many of each item
     bn::array<uint8_t, data::items_count> bag = {};
-    int32_t money = 3000;
+    int32_t money = 300;
     // steps left before the repellent wears off
     int16_t repel = 0;
     bits<data::monsters_count> seen;
     bits<data::monsters_count> caught;
+    // the trainers who've been beaten, who never battle again
+    bits<data::trainers_count> beaten;
+    // the player's name, ending in a 0
+    char name[name_size + 1] = {};
 };
 
 [[nodiscard]] game_state& state();

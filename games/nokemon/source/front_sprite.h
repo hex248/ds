@@ -1,6 +1,7 @@
 #ifndef NK_FRONT_SPRITE_H
 #define NK_FRONT_SPRITE_H
 
+#include "bn_fixed.h"
 #include "bn_sprite_item.h"
 #include "bn_sprite_ptr.h"
 #include "bn_vector.h"
@@ -32,6 +33,12 @@ public:
 
     void set_frame(int frame);
 
+    // another monster in the same place: a trainer's next one
+    void set_item(const bn::sprite_item& item);
+
+    // its size, from its centre: 1 is full size
+    void set_scale(bn::fixed scale);
+
     void set_visible(bool visible);
 
     [[nodiscard]] bool visible() const
@@ -45,7 +52,7 @@ public:
     void set_flash(bool white);
 
 private:
-    const bn::sprite_item& _item;
+    const bn::sprite_item* _item;
     bn::vector<bn::sprite_ptr, 9> _cells;
     int _x;
     int _y;

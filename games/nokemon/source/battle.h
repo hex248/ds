@@ -11,14 +11,15 @@
 #include "menu.h"
 #include "monster.h"
 #include "screens.h"
+#include "state.h"
 #include "text_box.h"
 #include "ui_layer.h"
 
 namespace nk
 {
 
-// a wild battle: the player's party against one wild monster. a turn is worked out all at once, as a
-// list of events (lines of text, hp draining, sprites moving), which then play out one by one.
+// a battle: the player's party against a wild monster or a trainer's party. a turn is worked out all at
+// once, as a list of events (lines of text, hp draining, sprites moving), which then play out one by one.
 class battle
 {
 
@@ -34,7 +35,8 @@ public:
         lost
     };
 
-    battle(int species, int level);
+    // a trainer (data::trainers), or -1 for a wild monster of this species and level
+    battle(int trainer, int species, int level);
 
     battle(const battle&) = delete;
     battle& operator=(const battle&) = delete;
@@ -75,6 +77,12 @@ private:
         faint,
         send_out,
         recall,
+        // the trainer's next monster comes out; its index
+        foe_send_out,
+        foe_recall,
+        // the trainer slides back in at the end, or away at the start
+        portrait_in,
+        portrait_out,
         exp,
         level,
         learn,
@@ -89,7 +97,7 @@ private:
     struct event
     {
         event_kind kind;
-        // 0 the player's side, 1 the wild monster's
+        // 0 the player's side, 1 the foe's
         uint8_t side;
         int value;
         int extra;
@@ -121,7 +129,12 @@ private:
     };
 
     // the model
-    monster _wild;
+    bn::vector<monster, party_size> _foes;
+    int _foe_index = 0;
+    int _trainer_id;
+    // a leader's one salve, and whether its monster out now has been switched in to dodge a weakness
+    bool _foe_salve_used = false;
+    bool _foe_switched = false;
     int _active;
     fighter _fighters[2];
     // party members who've been out against it, for the experience
@@ -139,6 +152,7 @@ private:
     front_sprite _foe;
     bn::optional<bn::sprite_ptr> _back;
     bn::optional<bn::sprite_ptr> _trainer;
+    bn::optional<bn::sprite_ptr> _portrait;
     bn::sprite_ptr _jar;
     bn::vector<bn::sprite_ptr, 12> _foe_labels;
     bn::vector<bn::sprite_ptr, 16> _player_labels;
@@ -169,7 +183,25 @@ private:
     int _last_move = 0;
 
     [[nodiscard]] monster& _side(int side);
-    [[nodiscard]] bn::string<24> _name(int side, bool starts_sentence = true);
+    [[nodiscard]] bn::string<32> _name(int side, bool starts_sentence = true);
+
+    [[nodiscard]] monster& _enemy()
+    {
+        return _foes[_foe_index];
+    }
+
+    [[nodiscard]] bool _against_trainer() const
+    {
+        return _trainer_id >= 0;
+    }
+
+    [[nodiscard]] const data::trainer_data& _trainer_data() const
+    {
+        return data::trainers[_trainer_id];
+    }
+
+    // the trainer's next monster that can fight, or -1
+    [[nodiscard]] int _next_foe() const;
 
     // working out a turn
     void _push(event_kind kind, int side = 0, int value = 0, int extra = 0, const bn::string_view& text = "");
@@ -178,7 +210,11 @@ private:
     void _tell(const bn::string_view& text);
     [[nodiscard]] bool _try_run();
     void _run_turn(const choice& player);
+    [[nodiscard]] choice _foe_choice();
     [[nodiscard]] int _foe_move();
+    [[nodiscard]] int _move_score(int slot);
+    void _foe_act(const choice& foe);
+    void _send_out_foe(int index);
     [[nodiscard]] bool _goes_first(int player_move, int foe_move);
     [[nodiscard]] int _speed(int side);
     void _use_move(int side, int slot);

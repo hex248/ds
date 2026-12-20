@@ -29,8 +29,9 @@ class field
 {
 
 public:
-    // returning: back from a battle, fading in, without the place's name popping up again
-    explicit field(bool returning = false);
+    // returning: back from a battle, fading in, without the place's name popping up again. resuming:
+    // the script that started a trainer battle carries on
+    explicit field(bool returning = false, bool resuming = false);
 
     void update();
 
@@ -53,10 +54,24 @@ public:
 
     void open_box();
 
-    // a wild monster has jumped out and the transition has played
+    // a wild monster has jumped out, or a trainer wants to battle, and the transition has played
     [[nodiscard]] bool battle_ready() const
     {
         return _battle_ready;
+    }
+
+    // the trainer to battle, or -1 for the wild monster
+    [[nodiscard]] int trainer() const
+    {
+        return _trainer;
+    }
+
+    // a script starts a trainer battle; the script stops here, and carries on afterwards
+    void start_battle(int trainer);
+
+    [[nodiscard]] bool battling() const
+    {
+        return _transition != 0;
     }
 
     [[nodiscard]] int wild_species() const
@@ -131,6 +146,10 @@ private:
     actor _player;
     bn::vector<npc_state, 16> _npcs;
     bn::vector<bn::sprite_ptr, 8> _glows;
+    // a trainer who's spotted the player: frames into the "!", then they walk up
+    int _approacher = -1;
+    int _approach_frame = 0;
+    bn::optional<bn::sprite_ptr> _emote;
     script _script;
     int _darkness = -1;
     // frames a held direction waits after a turn, so a tap only turns
@@ -144,6 +163,7 @@ private:
     // frames into a wild encounter's flashes, then its fade
     int _transition = 0;
     bool _battle_ready = false;
+    int _trainer = -1;
     int _wild_species = 0;
     int _wild_level = 0;
     // the start menu and the screens off it
@@ -173,6 +193,8 @@ private:
     void _update_fade();
     void _update_transition();
     void _roll_encounter();
+    [[nodiscard]] bool _spot();
+    void _update_approach();
     void _open_start();
     void _update_overlay();
     void _close_overlay();

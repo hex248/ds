@@ -13,6 +13,7 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { basename, join } from "node:path";
 import { encodePng } from "../../shared/tools/png.ts";
 import { ENCOUNTERS } from "../data/encounters.ts";
+import { TRAINERS } from "../data/trainers.ts";
 import { bankPalette, decodeLayer, encodeLayer, from15, type Layer, planBanks, to15 } from "./canvas.ts";
 import { colours, night, type Rgb } from "./daylight.ts";
 import { type Canvas, P, R } from "./paint/kit.ts";
@@ -347,7 +348,11 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       if (sprite < 0) throw new Error(`${where}: npc "${o.name}" has an unknown sprite "${o.props.sprite}"`);
       const move = MOVEMENTS.indexOf(o.props.move || "still");
       if (move < 0) throw new Error(`${where}: npc "${o.name}" moves "${o.props.move}": still, look or wander`);
-      return `{ ${o.x}, ${o.y}, ${sprite}, direction(${direction(o.props.facing, where)}), movement(${move}), ${script(o.props.script, where)}, ${flag(o.props.show_if, where)}, ${flag(o.props.hide_if, where)} }`;
+      const trainer = o.props.trainer ? Object.keys(TRAINERS).indexOf(o.props.trainer) : -1;
+      if (trainer < 0 && o.props.trainer)
+        throw new Error(`${where}: npc "${o.name}" is an unknown trainer "${o.props.trainer}"`);
+      const sight = Number(o.props.sight ?? 4);
+      return `{ ${o.x}, ${o.y}, ${sprite}, direction(${direction(o.props.facing, where)}), movement(${move}), ${script(o.props.script, where)}, ${flag(o.props.show_if, where)}, ${flag(o.props.hide_if, where)}, ${trainer}, ${sight} }`;
     });
     const signs = of("sign").map((o) => `{ ${o.x}, ${o.y}, ${script(required(o, "script", where), where)} }`);
     const triggers = of("trigger").map(

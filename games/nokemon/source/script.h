@@ -26,6 +26,19 @@ public:
 
     void update(field& host);
 
+    // where it is: a battle stops the script here, and the field picks it up again afterwards
+    [[nodiscard]] int position() const
+    {
+        return _pc;
+    }
+
+    [[nodiscard]] int self() const
+    {
+        return _self;
+    }
+
+    void resume(int position, int self);
+
 private:
     int _pc = -1;
     int _self = -1;

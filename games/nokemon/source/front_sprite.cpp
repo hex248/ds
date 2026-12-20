@@ -1,5 +1,7 @@
 #include "front_sprite.h"
 
+#include "bn_math.h"
+#include "bn_sprite_affine_mat_ptr.h"
 #include "bn_sprite_palette_items_flash.h"
 
 namespace nk
@@ -12,7 +14,7 @@ namespace
 }
 
 front_sprite::front_sprite(const bn::sprite_item& item, int x, int y) :
-    _item(item),
+    _item(&item),
     _x(x),
     _y(y)
 {
@@ -46,7 +48,53 @@ void front_sprite::set_frame(int frame)
 
     for(int index = 0; index < cells_a_frame; ++index)
     {
-        _cells[index].set_tiles(_item.tiles_item(), frame * cells_a_frame + index);
+        _cells[index].set_tiles(_item->tiles_item(), frame * cells_a_frame + index);
+    }
+}
+
+void front_sprite::set_item(const bn::sprite_item& item)
+{
+    _item = &item;
+
+    for(int index = 0; index < cells_a_frame; ++index)
+    {
+        _cells[index].set_item(item, _frame * cells_a_frame + index);
+    }
+}
+
+void front_sprite::set_scale(bn::fixed scale)
+{
+    if(scale >= 1)
+    {
+        for(bn::sprite_ptr& sprite : _cells)
+        {
+            sprite.remove_affine_mat();
+        }
+
+        set_position(_x, _y);
+        return;
+    }
+
+    // each cell shrinks towards the frame's centre, with one shared matrix
+    for(int index = 0; index < cells_a_frame; ++index)
+    {
+        bn::sprite_ptr& sprite = _cells[index];
+
+        if(index == 0 || ! sprite.affine_mat())
+        {
+            if(index == 0)
+            {
+                sprite.set_scale(bn::max(scale, bn::fixed(1) / 64));
+            }
+            else
+            {
+                sprite.set_affine_mat(*_cells[0].affine_mat());
+            }
+        }
+
+        bn::fixed cx = _x + size / 2 + ((index % 3) * cell + cell / 2 - size / 2) * scale - cell / 2;
+        bn::fixed cy = _y + size / 2 + ((index / 3) * cell + cell / 2 - size / 2) * scale - cell / 2;
+        sprite.set_top_left_position(cx, cy);
     }
 }
 
@@ -70,7 +118,7 @@ void front_sprite::set_bg_priority(int priority)
 
 void front_sprite::set_flash(bool white)
 {
-    const bn::sprite_palette_item& palette = white ? bn::sprite_palette_items::flash : _item.palette_item();
+    const bn::sprite_palette_item& palette = white ? bn::sprite_palette_items::flash : _item->palette_item();
 
     for(bn::sprite_ptr& sprite : _cells)
     {

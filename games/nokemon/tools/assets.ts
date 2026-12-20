@@ -9,10 +9,10 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { backdrop, cursor, jar, uiTiles } from "./battle.ts";
 import { encodeBmp, type Rgb } from "./bmp.ts";
-import { buildData, MONSTER_IDS } from "./data.ts";
+import { buildData, MONSTER_IDS, TRAINER_SPRITES } from "./data.ts";
 import { colours, night } from "./daylight.ts";
 import { buildWorld } from "./maps.ts";
-import { ART } from "./monsters.ts";
+import { ART, artOf } from "./monsters.ts";
 
 const require = createRequire(import.meta.url);
 // biome-ignore lint/suspicious/noExplicitAny: the bible's modules are untyped
@@ -116,6 +116,72 @@ const SPRITES: [string, Buf[]][] = [];
     [...still(scene.cloaked(true)), ...still(scene.cloaked(false)), ...still(scene.cloaked(true))],
   ]);
 }
+// people still to be drawn (milestone 5's art): the player recoloured, each its own hue, so they're
+// told apart in testing and plainly temporary
+const PEOPLE = ["father", "villager", "clerk", "guard", "townsfolk_a", "townsfolk_b", "townsfolk_c"];
+{
+  const base = SPRITES[0][1];
+  const drawn = new Set(SPRITES.map(([name]) => name));
+  [...TRAINER_SPRITES, ...PEOPLE]
+    .filter((name) => !drawn.has(name))
+    .forEach((name, i) => {
+      const turn = ((i + 1) * 0.618) % 1;
+      SPRITES.push([name, base.map((b: Buf) => recolour(b, turn))]);
+    });
+}
+
+/** an image with every colour's hue turned by a share of the wheel */
+function recolour(b: Buf, turn: number) {
+  const out = new P.Buf(b.w, b.h);
+  for (let i = 0; i < b.px.length; i++) {
+    const p = b.px[i];
+    if (!(p >>> 24)) continue;
+    const [r, g, bl] = rgb(p).map((v) => v / 255);
+    const max = Math.max(r, g, bl);
+    const min = Math.min(r, g, bl);
+    const l = (max + min) / 2;
+    const d = max - min;
+    if (d < 0.08) {
+      out.px[i] = p;
+      continue;
+    }
+    const sat = d / (1 - Math.abs(2 * l - 1));
+    let h = max === r ? ((g - bl) / d) % 6 : max === g ? (bl - r) / d + 2 : (r - g) / d + 4;
+    h = (((h / 6 + turn) % 1) + 1) % 1;
+    const c = (1 - Math.abs(2 * l - 1)) * sat;
+    const x = c * (1 - Math.abs(((h * 6) % 2) - 1));
+    const [r1, g1, b1] = [
+      [c, x, 0],
+      [x, c, 0],
+      [0, c, x],
+      [0, x, c],
+      [x, 0, c],
+      [c, 0, x],
+    ][Math.floor(h * 6) % 6];
+    const m = l - c / 2;
+    out.px[i] = P.col([r1, g1, b1].map((v) => Math.round((v + m) * 255)));
+  }
+  return out;
+}
+
+// --- the trainers' battle portraits: 64x64. until each is drawn, its character's front at 2x ----------
+
+for (const name of TRAINER_SPRITES) {
+  const entry = SPRITES.find(([n]) => n === name);
+  if (!entry) throw new Error(`a trainer class has no character sprite "${name}"`);
+  const front = entry[1][0];
+  const portrait = new P.Buf(64, 64);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 32; x++) {
+      const v = front.get(Math.floor(x / 2), Math.floor(y / 2));
+      if (v >>> 24) portrait.pset(16 + x, y, v);
+    }
+  write(`portrait_${name}`, portrait, palette(`portrait_${name}`, [portrait], 15), 4, {
+    type: "sprite",
+    bpp_mode: "bpp_4",
+  });
+}
+
 const nights: string[] = [];
 for (const [name, frames] of SPRITES) {
   const pal = write(`char_${name}`, column(frames), palette(name, frames, 15), 4, {
@@ -200,10 +266,8 @@ const UI_TILES = uiTiles();
 
 // --- the monsters: fronts as 9 32x32 cells a frame (sprites go up to 64x64), two frames; backs 64x64 ----
 
-for (const id of MONSTER_IDS) {
-  const make = ART[id];
-  if (!make) throw new Error(`tools/monsters.ts has no art for "${id}"`);
-  const art = make();
+for (const id of new Set(MONSTER_IDS.map(artOf))) {
+  const art = ART[id]();
   const cells = art.front.flatMap((f: Buf) => {
     const out: Buf[] = [];
     for (let cy = 0; cy < 3; cy++) for (let cx = 0; cx < 3; cx++) out.push(P.crop(f, cx * 32, cy * 32, 32, 32));
@@ -214,7 +278,7 @@ for (const id of MONSTER_IDS) {
   write(`mon_${id}_back`, art.back, pal, 4, { type: "sprite", bpp_mode: "bpp_4" });
 }
 
-// --- small sprites: the "more" arrow and a lantern's glow at night ---------------------------------------
+// --- small sprites: the "more" arrow, a lantern's glow at night and the emotes -------------------------
 
 {
   const arrow = new P.Buf(8, 8);
@@ -230,6 +294,42 @@ for (const id of MONSTER_IDS) {
       if (d < 1 && P.bt(x, y) < (1 - d) * 1.6) glow.pset(x, y, d < 0.45 ? R.lantern[3] : R.lantern[2]);
     }
   write("glow", glow, palette("glow", [glow], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+
+  // an emote over someone's head: "!" (a trainer has seen you) and "?", in a bone bubble with a tail
+  const marks = ["!", "?"].map((mark) => {
+    const b = new P.Buf(16, 16);
+    for (let y = 0; y < 12; y++)
+      for (let x = 2; x < 14; x++) {
+        const corner = (x === 2 || x === 13) && (y === 0 || y === 11);
+        if (corner) continue;
+        const edge = x === 2 || x === 13 || y === 0 || y === 11;
+        b.pset(x, y, edge ? R.outline[0] : R.bone[4]);
+      }
+    for (let i = 0; i < 3; i++) {
+      b.pset(6 + i, 12 + i, R.outline[0]);
+      if (i < 2) b.pset(7 + i, 12 + i, R.bone[4]);
+    }
+    const ink = R.outline[0];
+    if (mark === "!") {
+      for (let y = 2; y < 8; y++) b.pset(7, y, ink), b.pset(8, y, ink);
+      b.pset(7, 9, ink), b.pset(8, 9, ink);
+    } else {
+      for (const [x, y] of [
+        [6, 3],
+        [7, 2],
+        [8, 2],
+        [9, 3],
+        [9, 4],
+        [8, 5],
+        [7, 6],
+        [7, 7],
+        [7, 9],
+      ])
+        b.pset(x, y, ink);
+    }
+    return b;
+  });
+  write("emote", column(marks), palette("emote", marks, 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
 }
 
 // --- the font: 8x16 cells, ascii 33 to 126 then the extra characters, each with its drop shadow (the

@@ -49,6 +49,9 @@ struct npc_data
     // flags that decide whether it's there; -1 for none
     int16_t show_if;
     int16_t hide_if;
+    // a trainer (data::trainers), or -1: it spots the player this many cells along where it faces
+    int8_t trainer;
+    int8_t sight;
 };
 
 struct sign_data

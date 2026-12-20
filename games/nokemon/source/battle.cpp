@@ -35,6 +35,12 @@ namespace
     constexpr int back_x = 32;
     constexpr int back_y = 58;
     constexpr int trainer_frames = 4;
+    // the foe trainer's portrait stands where their monster will
+    constexpr int portrait_size = 64;
+    constexpr int portrait_x = foe_x + (96 - portrait_size) / 2;
+    constexpr int portrait_y = foe_feet - portrait_size;
+    // the prize money stops here
+    constexpr int max_money = 999999;
 
     // panels, in tiles
     constexpr int message_y = 15;
@@ -112,13 +118,36 @@ namespace
     }
 }
 
-battle::battle(int species, int level) :
-    _wild(make_monster(species, level)),
+namespace
+{
+    [[nodiscard]] bn::vector<monster, party_size> foes_of(int trainer, int species, int level)
+    {
+        bn::vector<monster, party_size> result;
+
+        if(trainer < 0)
+        {
+            result.push_back(make_monster(species, level));
+        }
+        else
+        {
+            for(const data::trainer_member& member : data::trainers[trainer].party)
+            {
+                result.push_back(make_monster(member.monster, member.level));
+            }
+        }
+
+        return result;
+    }
+}
+
+battle::battle(int trainer, int species, int level) :
+    _foes(foes_of(trainer, species, level)),
+    _trainer_id(trainer),
     _active(first_able()),
     _backdrop(bn::regular_bg_items::battle_marsh.create_bg(0, 0)),
     _layer(0, 0),
     _text(_layer, 0, message_y, screen_columns, message_height, true),
-    _foe(_wild.data().front, -front_sprite::size, foe_feet - _wild.data().front_bottom),
+    _foe(_foes[0].data().front, -front_sprite::size, foe_feet - _foes[0].data().front_bottom),
     _jar(bn::sprite_items::jar.create_sprite(0, 0))
 {
     fade(1);
@@ -131,25 +160,73 @@ battle::battle(int species, int level) :
     _jar.set_bg_priority(sprite_priority);
     _jar.set_z_order(jar_z);
     _jar.set_visible(false);
-    _shown_hp[1] = _wild.hp;
-    state().seen.set(species, true);
+    _shown_hp[1] = _enemy().hp;
     _update_daylight();
 
-    _push(event_kind::refresh, 1);
-    _say(sentence("A wild ", _wild.data().name, " appeared!"), true);
+    if(_against_trainer())
+    {
+        // the trainer slides in where their monster will stand, then steps aside for it
+        const data::trainer_data& t = _trainer_data();
+        const data::trainer_class_data& kind = data::trainer_classes[t.kind];
+        _foe.set_visible(false);
+        _portrait = kind.portrait.create_sprite(0, 0);
+        _portrait->set_top_left_position(-portrait_size, portrait_y);
+        _portrait->set_bg_priority(sprite_priority);
+        _say(sentence(kind.name, " ", t.name, " wants to battle!"), true);
+        _push(event_kind::portrait_out);
+        _send_out_foe(0);
+    }
+    else
+    {
+        state().seen.set(species, true);
+        _push(event_kind::refresh, 1);
+        _say(sentence("A wild ", _enemy().data().name, " appeared!"), true);
+    }
+
     _send_out(_active, true);
+}
+
+int battle::_next_foe() const
+{
+    for(int index = 0; index < _foes.size(); ++index)
+    {
+        if(! _foes[index].fainted())
+        {
+            return index;
+        }
+    }
+
+    return -1;
+}
+
+void battle::_send_out_foe(int index)
+{
+    _foe_index = index;
+    _fighters[1] = fighter();
+    _fainted_said[1] = false;
+    _foe_switched = false;
+    // experience goes to whoever faces this one
+    _participants = uint8_t(1 << _active);
+    state().seen.set(_enemy().species, true);
+    _push(event_kind::text, 0, 1, 0, sentence(_trainer_data().name, " sent out ", _enemy().data().name, "!"));
+    _push(event_kind::foe_send_out, 1, index, _enemy().hp);
 }
 
 monster& battle::_side(int side)
 {
-    return side ? _wild : state().party[_active];
+    return side ? _enemy() : state().party[_active];
 }
 
-bn::string<24> battle::_name(int side, bool starts_sentence)
+bn::string<32> battle::_name(int side, bool starts_sentence)
 {
-    bn::string<24> result;
+    bn::string<32> result;
 
-    if(side)
+    if(side && _against_trainer())
+    {
+        result.append(_trainer_data().name);
+        result.append("'s ");
+    }
+    else if(side)
     {
         result.append(starts_sentence ? "The wild " : "the wild ");
     }
@@ -186,7 +263,9 @@ void battle::_run_turn(const choice& player)
     _next_event = 0;
     _event_frame = 0;
     _phase = phase::events;
-    int foe_slot = _foe_move();
+    choice foe = _foe_choice();
+    bool foe_moves = foe.what == choice::kind::move;
+    int foe_slot = foe.index;
 
     switch(player.what)
     {
@@ -241,6 +320,24 @@ void battle::_run_turn(const choice& player)
 
     case choice::kind::move:
     {
+        if(! foe_moves)
+        {
+            // switching and items go before any move
+            _foe_act(foe);
+
+            if(_ending == outcome::none && ! _side(0).fainted())
+            {
+                _use_move(0, player.index);
+            }
+
+            if(_ending == outcome::none && ! _side(0).fainted())
+            {
+                _end_of_turn();
+            }
+
+            return;
+        }
+
         bool player_first = _goes_first(player.index, foe_slot);
         int order[] = { player_first ? 0 : 1, player_first ? 1 : 0 };
 
@@ -268,7 +365,14 @@ void battle::_run_turn(const choice& player)
 
     if(_ending == outcome::none)
     {
-        _use_move(1, foe_slot);
+        if(foe_moves)
+        {
+            _use_move(1, foe_slot);
+        }
+        else
+        {
+            _foe_act(foe);
+        }
     }
 
     if(_ending == outcome::none && ! _side(0).fainted())
@@ -293,20 +397,141 @@ bool battle::_try_run()
     return rng().get_int(256) < odds;
 }
 
+battle::choice battle::_foe_choice()
+{
+    choice result{ choice::kind::move, int8_t(_foe_move()), -1 };
+
+    if(! _against_trainer() || data::trainer_classes[_trainer_data().kind].thinking != data::ai::leader)
+    {
+        return result;
+    }
+
+    // a leader heals once when it's low, and pulls a monster facing a weakness for one that isn't
+    const monster& foe = _enemy();
+
+    if(! _foe_salve_used && foe.hp * 3 < foe.max_hp())
+    {
+        _foe_salve_used = true;
+        return choice{ choice::kind::item, int8_t(data::item::salve), -1 };
+    }
+
+    const monster& player = _side(0);
+
+    auto weak = [&player](const monster& m) {
+        for(int slot = 0; slot < max_moves; ++slot)
+        {
+            if(player.moves[slot] >= 0)
+            {
+                const data::move_data& move = data::moves[player.moves[slot]];
+
+                if(move.group != data::category::status && effectiveness(move.kind, m) > 4)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    };
+
+    if(! _foe_switched && weak(foe) && rng().get_bool())
+    {
+        for(int index = 0; index < _foes.size(); ++index)
+        {
+            if(index != _foe_index && ! _foes[index].fainted() && ! weak(_foes[index]))
+            {
+                return choice{ choice::kind::swap, int8_t(index), -1 };
+            }
+        }
+    }
+
+    return result;
+}
+
+int battle::_move_score(int slot)
+{
+    const monster& foe = _enemy();
+    const data::move_data& move = data::moves[foe.moves[slot]];
+
+    if(move.group == data::category::status)
+    {
+        return 0;
+    }
+
+    return move.power * effectiveness(move.kind, _side(0)) * (has_type(foe, move.kind) ? 3 : 2);
+}
+
 int battle::_foe_move()
 {
+    const monster& foe = _enemy();
     int usable[max_moves];
     int count = 0;
 
     for(int slot = 0; slot < max_moves; ++slot)
     {
-        if(_wild.moves[slot] >= 0 && _wild.pp[slot])
+        if(foe.moves[slot] >= 0 && foe.pp[slot])
         {
             usable[count++] = slot;
         }
     }
 
-    return count ? usable[rng().get_int(count)] : -1;
+    if(! count)
+    {
+        return -1;
+    }
+
+    // wild monsters do anything
+    if(! _against_trainer())
+    {
+        return usable[rng().get_int(count)];
+    }
+
+    // gym trainers and leaders put a status on a monster that hasn't one, now and then
+    data::ai thinking = data::trainer_classes[_trainer_data().kind].thinking;
+
+    if(thinking != data::ai::route && _side(0).status == data::status::none && rng().get_int(3) == 0)
+    {
+        for(int index = 0; index < count; ++index)
+        {
+            const data::move_data& move = data::moves[foe.moves[usable[index]]];
+
+            if(move.group == data::category::status && move.what == data::effect::status)
+            {
+                return usable[index];
+            }
+        }
+    }
+
+    // the best damage, three times in four
+    int best = usable[0];
+
+    for(int index = 1; index < count; ++index)
+    {
+        if(_move_score(usable[index]) > _move_score(best))
+        {
+            best = usable[index];
+        }
+    }
+
+    return _move_score(best) && rng().get_int(4) ? best : usable[rng().get_int(count)];
+}
+
+void battle::_foe_act(const choice& foe)
+{
+    if(foe.what == choice::kind::swap)
+    {
+        _say(sentence(_trainer_data().name, " called back ", _enemy().data().name, "!"));
+        _push(event_kind::foe_recall, 1);
+        _send_out_foe(foe.index);
+        _foe_switched = true;
+        return;
+    }
+
+    monster& m = _enemy();
+    const data::item_data& item = data::items[foe.index];
+    m.hp = uint16_t(bn::min(m.hp + item.amount, m.max_hp()));
+    _say(sentence(_trainer_data().name, " used a ", item.name, "!"));
+    _push(event_kind::hp, 1, m.hp);
 }
 
 int battle::_speed(int side)
@@ -319,7 +544,7 @@ int battle::_speed(int side)
 bool battle::_goes_first(int player_move, int foe_move)
 {
     int player_priority = player_move >= 0 ? data::moves[_side(0).moves[player_move]].priority : 0;
-    int foe_priority = foe_move >= 0 ? data::moves[_wild.moves[foe_move]].priority : 0;
+    int foe_priority = foe_move >= 0 ? data::moves[_enemy().moves[foe_move]].priority : 0;
 
     if(player_priority != foe_priority)
     {
@@ -671,6 +896,33 @@ bool battle::_check_faint(int side)
     if(side)
     {
         _award_exp();
+
+        if(_against_trainer() && _next_foe() >= 0)
+        {
+            // the next one comes out once this turn has played
+            return true;
+        }
+
+        if(_against_trainer())
+        {
+            const data::trainer_data& t = _trainer_data();
+            const data::trainer_class_data& kind = data::trainer_classes[t.kind];
+            game_state& s = state();
+            s.beaten.set(_trainer_id, true);
+            _push(event_kind::portrait_in);
+            bn::string<96> beat = sentence("You beat ", kind.name, " ", t.name);
+            beat.push_back('!');
+            _say(beat, true);
+            _say(t.lose, true);
+            int prize = kind.prize * _foes.back().level;
+
+            if(prize)
+            {
+                s.money = int32_t(bn::min(int(s.money) + prize, max_money));
+                _say(sentence("You got ", bn::to_string<8>(prize), " coins for winning."), true);
+            }
+        }
+
         _ending = outcome::won;
         _push(event_kind::finish);
     }
@@ -708,7 +960,15 @@ void battle::_award_exp()
     }
 
     // gen 3's: the yield by the foe's level over 7, shared out
-    int gained = bn::max((_wild.data().yield * _wild.level) / 7 / count, 1);
+    int gained = (_enemy().data().yield * _enemy().level) / 7;
+
+    // half as much again from a trainer's
+    if(_against_trainer())
+    {
+        gained = (gained * 3) / 2;
+    }
+
+    gained = bn::max(gained / count, 1);
 
     for(int index = 0; index < s.party_count; ++index)
     {
@@ -787,14 +1047,14 @@ void battle::_throw_jar()
     _push(event_kind::jar_throw);
 
     // gen 3's catch formula
-    int max = _wild.max_hp();
-    int odds = ((3 * max - 2 * _wild.hp) * _wild.data().catch_rate * jar.amount) / (3 * max);
+    int max = _enemy().max_hp();
+    int odds = ((3 * max - 2 * _enemy().hp) * _enemy().data().catch_rate * jar.amount) / (3 * max);
 
-    if(_wild.status == data::status::sleep)
+    if(_enemy().status == data::status::sleep)
     {
         odds *= 2;
     }
-    else if(_wild.status != data::status::none)
+    else if(_enemy().status != data::status::none)
     {
         odds = (odds * 3) / 2;
     }
@@ -827,10 +1087,10 @@ void battle::_throw_jar()
         return;
     }
 
-    _say(sentence("Got it! ", _wild.data().name, " is in the jar!"), true);
+    _say(sentence("Got it! ", _enemy().data().name, " is in the jar!"), true);
     bool to_party = s.party_count < party_size;
-    add_monster(_wild);
-    _say(sentence(_wild.data().name, to_party ? " joined your party." : " was put in the box."), true);
+    add_monster(_enemy());
+    _say(sentence(_enemy().data().name, to_party ? " joined your party." : " was put in the box."), true);
     _ending = outcome::caught;
     _push(event_kind::finish);
 }
@@ -939,6 +1199,11 @@ void battle::_animate_intro()
     int f = bn::min(_frame, intro_frames);
     fade(bn::fixed(bn::max(16 - f, 0)) / 16);
     _foe.set_position(-front_sprite::size + ((foe_x + front_sprite::size) * f) / intro_frames, _foe.y());
+
+    if(_portrait)
+    {
+        _portrait->set_top_left_position(-portrait_size + ((portrait_x + portrait_size) * f) / intro_frames, portrait_y);
+    }
     _trainer->set_top_left_position(bn::display::width() - ((bn::display::width() - back_x) * f) / intro_frames,
                                     back_y);
 
@@ -952,6 +1217,16 @@ void battle::_next_phase()
 {
     if(_ending != outcome::none)
     {
+        return;
+    }
+
+    if(_enemy().fainted())
+    {
+        _events.clear();
+        _next_event = 0;
+        _event_frame = 0;
+        _send_out_foe(_next_foe());
+        _phase = phase::events;
         return;
     }
 
@@ -1027,7 +1302,15 @@ void battle::_update_action()
         break;
 
     default:
-        _run_turn(choice{ choice::kind::run, 0, -1 });
+        if(_against_trainer())
+        {
+            _tell("There's no running from a trainer battle!");
+        }
+        else
+        {
+            _run_turn(choice{ choice::kind::run, 0, -1 });
+        }
+
         break;
     }
 }
@@ -1132,7 +1415,11 @@ void battle::_update_bag()
     case data::use::capture:
         _show_scene();
 
-        if(s.party_count >= party_size && s.box_count >= box_size)
+        if(_against_trainer())
+        {
+            _tell("That's someone else's monster. It isn't going in a jar.");
+        }
+        else if(s.party_count >= party_size && s.box_count >= box_size)
         {
             _tell("There's no room for another monster.");
         }
@@ -1335,7 +1622,7 @@ bool battle::_play_event(event& current)
 
     case event_kind::hp:
     {
-        int max = side ? _wild.max_hp() : max_hp_at(state().party[_shown_active], _shown_level);
+        int max = side ? _enemy().max_hp() : max_hp_at(state().party[_shown_active], _shown_level);
         int step = bn::max(max / 48, 1);
         int& shown = _shown_hp[side];
         shown = shown < current.value ? bn::min(shown + step, int(current.value)) :
@@ -1353,7 +1640,7 @@ bool battle::_play_event(event& current)
 
         if(side)
         {
-            _foe.set_position(foe_x + dx, foe_feet - _wild.data().front_bottom + dy);
+            _foe.set_position(foe_x + dx, foe_feet - _enemy().data().front_bottom + dy);
         }
         else if(_back)
         {
@@ -1382,7 +1669,7 @@ bool battle::_play_event(event& current)
     case event_kind::faint:
         if(side)
         {
-            _foe.set_position(foe_x, foe_feet - _wild.data().front_bottom + f * 2);
+            _foe.set_position(foe_x, foe_feet - _enemy().data().front_bottom + f * 2);
         }
         else if(_back)
         {
@@ -1452,6 +1739,54 @@ bool battle::_play_event(event& current)
 
         _trainer.reset();
         return true;
+    }
+
+    case event_kind::foe_send_out:
+    {
+        constexpr int grow = 12;
+        int top = foe_feet - _enemy().data().front_bottom;
+
+        if(f == 0)
+        {
+            _foe.set_item(_enemy().data().front);
+            _foe.set_position(foe_x, top);
+            _foe.set_visible(true);
+            _shown_hp[1] = current.extra;
+        }
+
+        if(f < grow)
+        {
+            _foe.set_scale(bn::fixed(f + 1) / grow);
+            return false;
+        }
+
+        _foe.set_scale(1);
+        _draw_panel(1);
+        return true;
+    }
+
+    case event_kind::foe_recall:
+        if(f < 12)
+        {
+            _foe.set_scale(bn::fixed(12 - f) / 12);
+            return false;
+        }
+
+        _foe.set_scale(1);
+        _foe.set_visible(false);
+        _hide_panel(1);
+        return true;
+
+    case event_kind::portrait_out:
+        _portrait->set_top_left_position(portrait_x + f * 6, portrait_y);
+        return portrait_x + f * 6 >= bn::display::width();
+
+    case event_kind::portrait_in:
+    {
+        int x = bn::max(bn::display::width() - f * 6, portrait_x);
+        _portrait->set_top_left_position(x, portrait_y);
+        _portrait->set_visible(true);
+        return x == portrait_x;
     }
 
     case event_kind::recall:
@@ -1574,11 +1909,11 @@ void battle::_draw_panel(int side)
     {
         _foe_labels.clear();
         _layer.panel(1, 1, 13, 4);
-        ui_text::print(_foe_labels, 14, 10, _wild.data().name);
+        ui_text::print(_foe_labels, 14, 10, _enemy().data().name);
         bn::string<8> level = "Lv";
-        level.append(bn::to_string<4>(_wild.level));
+        level.append(bn::to_string<4>(_enemy().level));
         ui_text::print_right(_foe_labels, 106, 10, level, tone::dim);
-        ui_text::print(_foe_labels, 70, 10, status_tag(_wild.status), tone::dim);
+        ui_text::print(_foe_labels, 70, 10, status_tag(_enemy().status), tone::dim);
         ui_text::print(_foe_labels, 14, 21, "HP", tone::dim);
     }
     else
@@ -1618,7 +1953,7 @@ void battle::_draw_bars()
 {
     if(_panel_shown[1])
     {
-        _layer.bar(4, 3, 9, _shown_hp[1], _wild.max_hp(), bar_kind::hp);
+        _layer.bar(4, 3, 9, _shown_hp[1], _enemy().max_hp(), bar_kind::hp);
     }
 
     if(_panel_shown[0])

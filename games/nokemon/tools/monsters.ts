@@ -199,3 +199,32 @@ export const ART: Record<string, () => Art> = {
   ashling: () => ({ front: [fit(newt, FRONT), fit(breathe(newt), FRONT)], back: fit(newtBack(), BACK) }),
   mossling: () => ({ front: [fit(mole, FRONT), fit(breathe(mole), FRONT)], back: fit(moleBack(), BACK) }),
 };
+
+// until a monster's art is approved, it borrows a starter's (milestone 5 replaces these one by one)
+const STAND_INS: Record<string, string> = {
+  moldermole: "mossling",
+  barrowking: "mossling",
+  cindernewt: "ashling",
+  wispwyrm: "ashling",
+  mistoad: "fogling",
+  brackmaw: "fogling",
+  magpip: "mossling",
+  tallymag: "mossling",
+  sorrowpie: "mossling",
+  palowl: "fogling",
+  ghowl: "fogling",
+  shellmit: "fogling",
+  bellhermit: "fogling",
+  sparkgrub: "mossling",
+  gloamoth: "ashling",
+  statikit: "ashling",
+  antennare: "ashling",
+};
+
+/** the name of the art a monster is drawn with: its own, or its stand-in's */
+export function artOf(id: string): string {
+  if (ART[id]) return id;
+  const stand = STAND_INS[id];
+  if (!stand || !ART[stand]) throw new Error(`tools/monsters.ts has no art for "${id}"`);
+  return stand;
+}

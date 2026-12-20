@@ -6,6 +6,7 @@
 #include "bn_bg_palettes.h"
 #include "bn_keypad.h"
 #include "bn_regular_bg_items_fog.h"
+#include "bn_sprite_items_emote.h"
 #include "bn_sprite_items_glow.h"
 #include "bn_sprite_palettes.h"
 
@@ -57,7 +58,23 @@ namespace
     constexpr int encounter_scale = 16;
     constexpr int encounter_range = 2880;
 
+    // a trainer's "!" shows this long before they walk up
+    constexpr int emote_frames = 40;
+
     constexpr bn::string_view start_names[] = { "Party", "Bag", "Save", "Close" };
+
+    // a script stopped by a trainer battle, kept while the field is freed for it: where it carries on,
+    // whose it is, and where that trainer stood after walking up
+    struct suspended_script
+    {
+        int position = -1;
+        int self = -1;
+        int x = 0;
+        int y = 0;
+        direction facing = direction::down;
+    };
+
+    suspended_script suspended;
 
     // where the game state says the player is, or the new game's start
     [[nodiscard]] int start_map()
@@ -132,7 +149,7 @@ namespace
     }
 }
 
-field::field(bool returning) :
+field::field(bool returning, bool resuming) :
     _camera(bn::camera_ptr::create(0, 0)),
     _fog(bn::regular_bg_items::fog.create_bg(0, 0)),
     _ui(ui_x, ui_y),
@@ -152,7 +169,36 @@ field::field(bool returning) :
     }
 
     _load(map);
+
+    if(resuming && suspended.position >= 0)
+    {
+        if(actor* self = npc(suspended.self))
+        {
+            self->place(suspended.x, suspended.y);
+            self->face(suspended.facing);
+        }
+
+        _script.resume(suspended.position, suspended.self);
+    }
+
+    suspended = suspended_script();
     _follow();
+}
+
+void field::start_battle(int trainer)
+{
+    _trainer = trainer;
+    _wild_species = -1;
+    _transition = 1;
+    suspended.position = _script.position();
+    suspended.self = _script.self();
+
+    if(actor* self = npc(_script.self()))
+    {
+        suspended.x = self->x();
+        suspended.y = self->y();
+        suspended.facing = self->facing();
+    }
 }
 
 const map_data& field::_data() const
@@ -388,7 +434,11 @@ void field::update()
     }
     else if(! _fade)
     {
-        if(_overlay != overlay::none)
+        if(_approacher >= 0)
+        {
+            _update_approach();
+        }
+        else if(_overlay != overlay::none)
         {
             _update_overlay();
         }
@@ -581,6 +631,11 @@ void field::_stepped()
         }
     }
 
+    if(_spot())
+    {
+        return;
+    }
+
     game_state& s = state();
 
     if(s.repel && --s.repel == 0)
@@ -636,6 +691,87 @@ void field::_roll_encounter()
         _transition = 1;
         return;
     }
+}
+
+bool field::_spot()
+{
+    const game_state& s = state();
+
+    for(int index = 0, count = _npcs.size(); index < count; ++index)
+    {
+        const npc_state& npc = _npcs[index];
+        const npc_data& data = *npc.data;
+
+        if(npc.gone || data.trainer < 0 || s.beaten[data.trainer] || first_able() < 0)
+        {
+            continue;
+        }
+
+        // the player in its line of sight, with nothing between them
+        offset step = step_of(npc.body.facing());
+
+        for(int reach = 1; reach <= data.sight; ++reach)
+        {
+            int x = npc.body.x() + step.x * reach;
+            int y = npc.body.y() + step.y * reach;
+
+            if(_player.occupies(x, y))
+            {
+                _approacher = index;
+                _approach_frame = 0;
+                return true;
+            }
+
+            if(! _free(x, y))
+            {
+                break;
+            }
+        }
+    }
+
+    return false;
+}
+
+void field::_update_approach()
+{
+    npc_state& npc = _npcs[_approacher];
+    actor& body = npc.body;
+
+    if(_approach_frame == 0)
+    {
+        _emote = bn::sprite_items::emote.create_sprite(0, 0);
+        _emote->set_camera(_camera);
+        _emote->set_top_left_position(body.pixel_x(), body.pixel_y() - tile * 2 - 2);
+        _emote->set_bg_priority(over_priority);
+    }
+
+    if(++_approach_frame < emote_frames)
+    {
+        return;
+    }
+
+    _emote.reset();
+
+    if(body.moving())
+    {
+        return;
+    }
+
+    // up to the player, a step at a time, then face each other
+    offset step = step_of(body.facing());
+    int x = body.x() + step.x;
+    int y = body.y() + step.y;
+
+    if(! _player.occupies(x, y))
+    {
+        body.step(body.facing(), walk_speed);
+        return;
+    }
+
+    _player.face(opposite(body.facing()));
+    int index = _approacher;
+    _approacher = -1;
+    _script.start(npc.data->script, index);
 }
 
 void field::_update_transition()

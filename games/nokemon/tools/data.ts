@@ -1,5 +1,5 @@
-// the game's data (data/*.ts) as c++: types and their chart, moves, monsters, items and wild
-// encounter tables, into gen/include/nk_data.h and gen/source/nk_data.cpp.
+// the game's data (data/*.ts) as c++: types and their chart, moves, monsters, items, wild encounter
+// tables and trainers, into gen/include/nk_data.h and gen/source/nk_data.cpp.
 
 import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -8,8 +8,9 @@ import { ENCOUNTERS } from "../data/encounters.ts";
 import { ITEMS } from "../data/items.ts";
 import { MONSTERS } from "../data/monsters.ts";
 import { MOVES } from "../data/moves.ts";
+import { TRAINER_CLASSES, TRAINERS } from "../data/trainers.ts";
 import { CHART, TYPES } from "../data/types.ts";
-import { ART } from "./monsters.ts";
+import { ART, artOf } from "./monsters.ts";
 
 const require = createRequire(import.meta.url);
 const { P } = require("./bible/palette.cjs");
@@ -18,6 +19,9 @@ export const MONSTER_IDS = Object.keys(MONSTERS);
 export const MOVE_IDS = Object.keys(MOVES);
 export const ITEM_IDS = Object.keys(ITEMS);
 export const ENCOUNTER_IDS = Object.keys(ENCOUNTERS);
+export const TRAINER_IDS = Object.keys(TRAINERS);
+export const TRAINER_CLASS_IDS = Object.keys(TRAINER_CLASSES);
+const AIS = ["route", "gym", "leader"];
 
 const STATUSES = ["none", "burn", "poison", "paralysis", "sleep", "confusion"];
 const STATS = ["attack", "defense", "sp_attack", "sp_defense", "speed", "accuracy", "evasion"];
@@ -27,6 +31,12 @@ const USES = ["heal", "cure", "capture", "repel"];
 const str = (s: string) => JSON.stringify(s);
 
 function check() {
+  for (const [id, t] of Object.entries(TRAINERS)) {
+    if (!TRAINER_CLASSES[t.class]) throw new Error(`data/trainers.ts: ${id} has an unknown class "${t.class}"`);
+    if (!t.party.length || t.party.length > 4) throw new Error(`data/trainers.ts: ${id} needs 1 to 4 monsters`);
+    for (const [monster] of t.party)
+      if (!MONSTERS[monster]) throw new Error(`data/trainers.ts: ${id} has an unknown monster "${monster}"`);
+  }
   for (const [id, m] of Object.entries(MONSTERS)) {
     for (const [, move] of m.learns)
       if (!MOVES[move]) throw new Error(`data/monsters.ts: ${id} learns an unknown move "${move}"`);
@@ -39,6 +49,9 @@ function check() {
       if (!MONSTERS[slot.monster])
         throw new Error(`data/encounters.ts: ${id} has an unknown monster "${slot.monster}"`);
 }
+
+/** the character sprites the trainer classes need drawn */
+export const TRAINER_SPRITES = [...new Set(Object.values(TRAINER_CLASSES).map((c) => c.sprite))];
 
 export function buildData(include: string, source: string) {
   check();
@@ -66,9 +79,10 @@ export function buildData(include: string, source: string) {
     const types = `{ type(${TYPES.indexOf(m.types[0])}), type(${TYPES.indexOf(m.types[1] ?? m.types[0])}) }`;
     const evolve = m.evolves ? `${MONSTER_IDS.indexOf(m.evolves.into)}, ${m.evolves.level}` : "-1, 0";
     // the front's lowest inked row: where it stands
-    const bounds = P.bounds(ART[id]().front[0]);
+    const art = artOf(id);
+    const bounds = P.bounds(ART[art]().front[0]);
     const bottom = bounds.y + bounds.h;
-    return `{ ${str(m.name)}, ${types}, ${m.types.length}, { ${m.base.join(", ")} }, ${m.growth === "slow"}, ${m.catchRate}, ${m.yield}, bn::span<const learn>(${id}_learns), ${evolve}, ${str(m.dex)}, ${bottom}, bn::sprite_items::mon_${id}_front, bn::sprite_items::mon_${id}_back }`;
+    return `{ ${str(m.name)}, ${types}, ${m.types.length}, { ${m.base.join(", ")} }, ${m.growth === "slow"}, ${m.catchRate}, ${m.yield}, bn::span<const learn>(${id}_learns), ${evolve}, ${str(m.dex)}, ${bottom}, bn::sprite_items::mon_${art}_front, bn::sprite_items::mon_${art}_back }`;
   });
   const items = Object.values(ITEMS).map((it) => {
     const amount =
@@ -90,6 +104,17 @@ export function buildData(include: string, source: string) {
       return `bn::span<const encounter_slot>(${id}_${name})`;
     };
     return `{ ${t.rate}, ${slots("day", t.day)}, ${slots("night", t.night)} }`;
+  });
+
+  const parties: string[] = [];
+  const classes = Object.values(TRAINER_CLASSES).map(
+    (c) => `{ ${str(c.name)}, ${c.prize}, ai(${AIS.indexOf(c.ai)}), bn::sprite_items::portrait_${c.sprite} }`,
+  );
+  const trainers = Object.entries(TRAINERS).map(([id, t]) => {
+    parties.push(
+      `constexpr trainer_member ${id}_party[] = { ${t.party.map(([m, level]) => `{ ${MONSTER_IDS.indexOf(m)}, ${level} }`).join(", ")} };`,
+    );
+    return `{ ${TRAINER_CLASS_IDS.indexOf(t.class)}, ${str(t.name)}, bn::span<const trainer_member>(${id}_party), ${str(t.lose)}, ${!!t.story} }`;
   });
 
   const enumOf = (name: string, values: readonly string[]) => [
@@ -129,10 +154,12 @@ export function buildData(include: string, source: string) {
       `constexpr int moves_count = ${MOVE_IDS.length};`,
       `constexpr int monsters_count = ${MONSTER_IDS.length};`,
       `constexpr int items_count = ${ITEM_IDS.length};`,
+      `constexpr int trainers_count = ${TRAINER_IDS.length};`,
       "",
       ...ids("monster", MONSTER_IDS),
       ...ids("move", MOVE_IDS),
       ...ids("item", ITEM_IDS),
+      ...ids("trainer", TRAINER_IDS),
       "// how well a type hits another: 0 none, 1 half, 2 normal, 4 double",
       "extern const uint8_t chart[types_count][types_count];",
       "",
@@ -209,7 +236,37 @@ export function buildData(include: string, source: string) {
       "    bn::span<const encounter_slot> night;",
       "};",
       "",
+      "// route: the best damage, give or take; gym: and status moves; leader: and switching and a salve",
+      ...enumOf("ai", AIS),
+      "struct trainer_class_data",
+      "{",
+      "    const char* name;",
+      "    // times the level of the last monster",
+      "    uint8_t prize;",
+      "    ai thinking;",
+      "    const bn::sprite_item& portrait;",
+      "};",
+      "",
+      "struct trainer_member",
+      "{",
+      "    uint8_t monster;",
+      "    uint8_t level;",
+      "};",
+      "",
+      "struct trainer_data",
+      "{",
+      "    uint8_t kind;",
+      "    const char* name;",
+      "    bn::span<const trainer_member> party;",
+      "    // said in battle when its last monster faints",
+      "    const char* lose;",
+      "    // losing doesn't send the player home, and the story carries on",
+      "    bool story;",
+      "};",
+      "",
       "extern const move_data moves[moves_count];",
+      "extern const trainer_class_data trainer_classes[];",
+      "extern const trainer_data trainers[trainers_count];",
       "extern const monster_data monsters[monsters_count];",
       "extern const item_data items[items_count];",
       "extern const encounter_table encounters[];",
@@ -226,10 +283,11 @@ export function buildData(include: string, source: string) {
       "// generated by tools/data.ts from data/*.ts; do not edit",
       '#include "nk_data.h"',
       "",
-      ...MONSTER_IDS.flatMap((id) => [
+      ...[...new Set(MONSTER_IDS.map(artOf))].flatMap((id) => [
         `#include "bn_sprite_items_mon_${id}_front.h"`,
         `#include "bn_sprite_items_mon_${id}_back.h"`,
       ]),
+      ...TRAINER_SPRITES.map((sprite) => `#include "bn_sprite_items_portrait_${sprite}.h"`),
       "",
       "namespace nk::data",
       "{",
@@ -238,6 +296,7 @@ export function buildData(include: string, source: string) {
       "{",
       ...learnsets,
       ...tables,
+      ...parties,
       "}",
       "",
       `const uint8_t chart[types_count][types_count] = { ${chart.map((r) => `{ ${r.join(", ")} }`).join(", ")} };`,
@@ -258,11 +317,19 @@ export function buildData(include: string, source: string) {
       ...encounters.map((m) => `    ${m},`),
       "};",
       "",
+      "const trainer_class_data trainer_classes[] = {",
+      ...classes.map((m) => `    ${m},`),
+      "};",
+      "",
+      "const trainer_data trainers[trainers_count] = {",
+      ...trainers.map((m) => `    ${m},`),
+      "};",
+      "",
       "}",
       "",
     ].join("\n"),
   );
   console.log(
-    `  data: ${MONSTER_IDS.length} monsters, ${MOVE_IDS.length} moves, ${ITEM_IDS.length} items, ${ENCOUNTER_IDS.length} encounter tables`,
+    `  data: ${MONSTER_IDS.length} monsters, ${MOVE_IDS.length} moves, ${ITEM_IDS.length} items, ${ENCOUNTER_IDS.length} encounter tables, ${TRAINER_IDS.length} trainers`,
   );
 }

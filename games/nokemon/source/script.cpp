@@ -29,9 +29,15 @@ void script::start(int id, int self)
     _walker = -1;
 }
 
+void script::resume(int position, int self)
+{
+    start(0, self);
+    _pc = position;
+}
+
 bool script::_ready(field& host)
 {
-    if(host.warping())
+    if(host.warping() || host.battling())
     {
         return false;
     }
@@ -229,6 +235,15 @@ void script::update(field& host)
             _no = u16(_pc + 3);
             _asking = true;
             _pc += 5;
+            break;
+
+        case op::battle_:
+            _pc += 2;
+            host.start_battle(code[_pc - 1]);
+            break;
+
+        case op::beaten_:
+            _pc = s.beaten[code[_pc + 1]] ? u16(_pc + 2) : _pc + 4;
             break;
 
         default:

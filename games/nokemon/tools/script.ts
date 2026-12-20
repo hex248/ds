@@ -17,10 +17,14 @@
 //
 // the party and the bag: heal (the whole party), box (opens the storage box), givemon monster level,
 // giveitem item count, and ask "question?" label, which jumps to the label if the answer is no.
+//
+// trainers (data/trainers.ts): battle trainer starts a battle, and the script carries on after it once
+// it's won (or, for a story battle, lost too); beaten trainer label jumps if they've been beaten.
 
 import { createRequire } from "node:module";
 import { ITEMS } from "../data/items.ts";
 import { MONSTERS } from "../data/monsters.ts";
+import { TRAINERS } from "../data/trainers.ts";
 
 const require = createRequire(import.meta.url);
 const ui = require("./bible/ui.cjs");
@@ -48,6 +52,8 @@ export const OPS = [
   "givemon",
   "giveitem",
   "ask",
+  "battle",
+  "beaten",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -274,6 +280,14 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           const item = Object.keys(ITEMS).indexOf(args[0]);
           if (item < 0) throw new Error(`${where}: no item "${args[0]}"`);
           code.push(op("giveitem"), item, Number(args[1] ?? 1));
+          return;
+        }
+        case "battle":
+        case "beaten": {
+          const trainer = Object.keys(TRAINERS).indexOf(args[0]);
+          if (trainer < 0) throw new Error(`${where}: no trainer "${args[0]}"`);
+          code.push(op(cmd), trainer);
+          if (cmd === "beaten") jump(args[1], where);
           return;
         }
         case "ask":

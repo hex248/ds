@@ -1,4 +1,4 @@
-// nokémon: the field and wild battles. see DESIGN.md for where it's going.
+// nokémon: the field and its battles. see DESIGN.md for where it's going.
 #include "bn_bg_palettes.h"
 #include "bn_blending.h"
 #include "bn_core.h"
@@ -64,6 +64,7 @@ int main()
     choose_game();
     bn::unique_ptr<nk::field> field(new nk::field());
     bn::unique_ptr<nk::battle> battle;
+    int trainer = -1;
 
     while(true)
     {
@@ -78,17 +79,23 @@ int main()
                 // butano frees video memory at the next frame, and the field needs the battle's
                 next_frame();
 
+                // a story battle goes on win or lose; otherwise losing sends the player home
+                bool story = trainer >= 0 && nk::data::trainers[trainer].story;
+                bool sent_home = result == nk::battle::outcome::lost && ! story;
+
                 if(result == nk::battle::outcome::lost)
                 {
-                    // home, with the party seen to
-                    nk::game_state& s = nk::state();
-                    s.map = -1;
                     nk::heal_party();
                 }
 
-                field.reset(new nk::field(true));
+                if(sent_home)
+                {
+                    nk::state().map = -1;
+                }
 
-                if(result == nk::battle::outcome::lost)
+                field.reset(new nk::field(true, trainer >= 0 && ! sent_home));
+
+                if(sent_home)
                 {
                     field->say("You ran all the way home through the fog. Your monsters have had a rest.");
                 }
@@ -100,11 +107,12 @@ int main()
 
             if(field->battle_ready())
             {
+                trainer = field->trainer();
                 int species = field->wild_species();
                 int level = field->wild_level();
                 field.reset();
                 next_frame();
-                battle.reset(new nk::battle(species, level));
+                battle.reset(new nk::battle(trainer, species, level));
             }
         }
 
