@@ -115,91 +115,249 @@ export function deadTree(x: number, base: number, seed: number): Thing {
 
 // --- houses ------------------------------------------------------------------------------------------
 
+export const HOUSE_STYLES = ["home", "lab", "shut"] as const;
+export type HouseStyle = (typeof HOUSE_STYLES)[number];
+
 export interface HouseSpec {
   /** in world pixels, on the grid */
   x: number;
   y: number;
   w: number;
   h: number;
+  style: HouseStyle;
   /** the door's column and the windows', in tiles from the left, on the bottom row */
   door: number;
   windows: number[];
-  roof: Colour[];
-  walls: Colour[];
-  lit: boolean;
   seed: number;
+  name: string;
 }
 
-/** a house: board walls on a stone footing, an overhanging roof, a chimney, a door and windows */
+interface Look {
+  roof: Colour[];
+  /** weatherboard, stone blocks, or bare vertical planks */
+  walls: "boards" | "blocks" | "planks";
+  wall: Colour[];
+  lit: boolean;
+  /** how much moss has taken the roof, 0 to 1 */
+  moss: number;
+  /** slates gone from the roof, 0 to 1 */
+  missing: number;
+}
+
+const LOOKS: Record<HouseStyle, Look> = {
+  home: { roof: R.slate, walls: "boards", wall: R.stone, lit: true, moss: 0.25, missing: 0.03 },
+  lab: { roof: R.wood, walls: "blocks", wall: R.stone, lit: true, moss: 0.12, missing: 0.01 },
+  shut: { roof: R.slate, walls: "planks", wall: R.slate, lit: false, moss: 0.6, missing: 0.1 },
+};
+
+const WINDOW_W = 12;
+const DOOR_W = 10;
+
+/**
+ * a house filling its rectangle: a hipped roof of slates or tiles with a ridge, moss and gaps, a chimney,
+ * eaves shading the wall, walls of weatherboard, stone or bare planks on a stone footing, and a door and
+ * windows on its front, each inside the walls. the shut house is boarded up.
+ */
 export function house(spec: HouseSpec): Thing {
-  const { x: X, y: Y, w: W, h: H, roof, walls, seed } = spec;
+  const { x: X, y: Y, w: W, h: H, seed } = spec;
+  const look = LOOKS[spec.style];
+  const r = P.rng(seed);
+  // the walls stand 2 px in from the rectangle; the roof overhangs them to its edges
+  const x0 = X + 2;
+  const x1 = X + W - 2;
+  const foot = Y + H - 1;
+  const footing = foot - 3;
+  const wallTop = Y + H - 30;
+  const ridge = Y + 6;
+  const eave = wallTop + 2;
+  // where the door and windows go: centred in their column, nudged inside the walls
+  const slot = (col: number, w: number, what: string) => {
+    if (col < 0 || col >= W / TILE) throw new Error(`house "${spec.name}": its ${what} column ${col} is outside it`);
+    return Math.max(x0 + 2, Math.min(x1 - 2 - w, X + col * TILE + Math.floor((TILE - w) / 2)));
+  };
+  const door = slot(spec.door, DOOR_W, "door");
+  const windows = spec.windows.map((c) => {
+    if (c === spec.door) throw new Error(`house "${spec.name}": a window and the door share column ${c}`);
+    return slot(c, WINDOW_W, "window");
+  });
+  const chimney = r() < 0.5 ? x0 + 8 + Math.floor(r() * 6) : x1 - 16 - Math.floor(r() * 6);
+  const ivy = look.moss > 0.4 || r() < 0.4 ? (r() < 0.5 ? x0 : x1 - 1) : -1;
   return {
-    base: Y + H - 1,
+    base: foot,
     draw(canvas) {
       const pen = canvas.pen(ALL_GROUND);
-      const x0 = X + 4;
-      const x1 = X + W - 4;
-      const roofTop = Y + 6;
-      const wallTop = Y + H - 30;
-      for (let x = x0 - 2; x < x1 + 2; x++) for (const y of [Y + H - 1, Y + H]) pen.shade(x, y, 0.45);
-      for (let y = wallTop; y < Y + H - 1; y++)
+      // its shadow on the ground in front
+      for (let x = X; x < X + W; x++) {
+        pen.shade(x, foot + 1, 0.5);
+        if ((x + foot) % 2 === 0) pen.shade(x, foot + 2, 0.35);
+      }
+
+      // walls
+      for (let y = wallTop; y < footing; y++)
         for (let x = x0; x < x1; x++) {
-          const seam = (x - x0) % 5 === 0;
-          const stain = P.noise(x * 0.3, y * 0.08, seed) - 0.5;
-          const v = 0.5 + stain * 0.5 - (y - wallTop) * 0.004 + (x < x0 + 10 ? 0.08 : 0);
-          pen.pset(x, y, seam ? walls[1] : pick(walls.slice(2, 5), v, x, y));
-        }
-      for (let x = x0; x < x1; x++) {
-        pen.pset(x, Y + H - 4, walls[1]);
-        pen.pset(x, Y + H - 3, (x >> 2) % 2 ? R.slate[2] : R.slate[1]);
-        pen.pset(x, Y + H - 2, R.slate[0]);
-      }
-      for (let y = roofTop; y < wallTop + 3; y++) {
-        const inset = Math.max(0, 6 - (y - roofTop)) - 3;
-        for (let x = x0 + inset; x < x1 - inset; x++) {
-          const row = Math.floor((y - roofTop) / 4);
-          const off = row % 2 ? 3 : 0;
-          const edge = (y - roofTop) % 4 === 3 || (x + off) % 7 === 0;
-          // a few slates slipped or missing: darker gaps
-          const slipped = P.hash(Math.floor((x + off) / 7), row, seed) < 0.06;
-          const v = 0.75 - (y - roofTop) / (wallTop - roofTop + 10) + (P.noise(x * 0.5, y * 0.5, seed + 1) - 0.5) * 0.3;
-          pen.pset(x, y, edge || slipped ? roof[0] : pick(roof.slice(1, 5), v, x, y));
-        }
-      }
-      for (let x = x0 + 3; x < x1 - 3; x++) pen.pset(x, roofTop, roof[4]);
-      for (let x = x0; x < x1; x++) {
-        pen.pset(x, wallTop + 3, R.night[1]);
-        pen.pset(x, wallTop + 4, walls[1]);
-      }
-      const cx = x1 - 20;
-      for (let y = Y; y < roofTop + 6; y++)
-        for (let x = cx; x < cx + 7; x++)
-          pen.pset(
-            x,
-            y,
-            x === cx ? R.stone[4] : y < Y + 2 ? R.stone[1] : pick(R.stone.slice(1, 4), 0.5 - (x - cx) * 0.05, x, y),
-          );
-      const dx = X + spec.door * TILE + 2;
-      const dy = Y + H - 20;
-      for (let y = dy; y < Y + H - 3; y++)
-        for (let x = dx; x < dx + 12; x++) {
-          const edge = x === dx || x === dx + 11 || y === dy;
-          pen.pset(x, y, edge ? R.wood[0] : (x - dx) % 4 === 0 ? R.wood[1] : R.wood[2]);
-        }
-      pen.pset(dx + 9, dy + 9, R.lantern[2]);
-      for (const col of spec.windows) {
-        const wx = X + col * TILE + 1;
-        const wy = Y + H - 22;
-        for (let y = wy; y < wy + 11; y++)
-          for (let x = wx; x < wx + 14; x++) {
-            const frame = x === wx || x === wx + 13 || y === wy || y === wy + 10 || x === wx + 7 || y === wy + 5;
-            const glass = spec.lit
-              ? pick(R.lantern.slice(1, 4), 0.75 - (y - wy) * 0.05, x, y)
-              : pick(R.night.slice(1, 4), 0.6 - (y - wy) * 0.06, x, y);
-            pen.pset(x, y, frame ? R.wood[0] : glass);
+          const u = x - x0;
+          const v = y - wallTop;
+          let c: Colour;
+          if (look.walls === "boards") {
+            // weatherboard: 4 px boards, each lit along its top and shadowed under its lip
+            const board = Math.floor(v / 4);
+            const tone = hash(Math.floor((u + board * 11) / 23), board, seed) - 0.5;
+            c =
+              v % 4 === 3
+                ? look.wall[1]
+                : v % 4 === 0
+                  ? look.wall[4]
+                  : pick(look.wall.slice(2, 4), 0.55 + tone * 0.6, x, y);
+          } else if (look.walls === "blocks") {
+            const course = Math.floor(v / 5);
+            const block = Math.floor((u + (course % 2) * 5) / 10);
+            const mortar = v % 5 === 4 || (u + (course % 2) * 5) % 10 === 0;
+            const tone = hash(block, course, seed) - 0.5;
+            c = mortar ? look.wall[1] : pick(look.wall.slice(2, 5), 0.5 + tone * 0.6 - v * 0.008, x, y);
+          } else {
+            // bare planks, weathered and gapped
+            const plank = Math.floor(u / 5);
+            const gap = u % 5 === 0;
+            const tone = hash(plank, 0, seed) - 0.5;
+            c = gap
+              ? R.night[0]
+              : pick(look.wall.slice(1, 4), 0.55 + tone * 0.5 + (P.noise(x * 0.4, y * 0.15, seed) - 0.5) * 0.4, x, y);
           }
-        for (let x = wx - 1; x < wx + 15; x++) pen.pset(x, wy + 11, R.wood[2]);
+          pen.pset(x, y, c);
+        }
+      // the corners: posts catching the light on the left, in shade on the right
+      for (let y = wallTop; y < footing; y++) {
+        pen.pset(x0, y, look.walls === "blocks" ? look.wall[4] : R.wood[2]);
+        pen.pset(x1 - 1, y, look.walls === "blocks" ? look.wall[1] : R.wood[0]);
       }
+      // the footing: rough stones
+      for (let y = footing; y <= foot; y++)
+        for (let x = x0; x < x1; x++) {
+          const row = y - footing;
+          const stone = Math.floor((x - x0 + row * 3) / 5);
+          const edge = (x - x0 + row * 3) % 5 === 0 || y === foot;
+          pen.pset(x, y, edge ? R.slate[0] : hash(stone, row, seed + 1) < 0.5 ? R.stone[2] : R.slate[2]);
+        }
+
+      // the roof: hipped, so it narrows to its ridge; rows of slates, lit from the top left
+      for (let y = ridge; y <= eave; y++) {
+        const t = (y - ridge) / (eave - ridge);
+        const inset = Math.round((1 - t) * 7);
+        const row = Math.floor((y - ridge) / 4);
+        const off = (row % 2) * 3;
+        for (let x = X + inset; x < X + W - inset; x++) {
+          const slate = Math.floor((x + off) / 6);
+          const seam = (y - ridge) % 4 === 3 || (x + off) % 6 === 0;
+          const gone = hash(slate, row, seed + 2) < look.missing;
+          const tone = hash(slate, row, seed + 3) - 0.5;
+          const side = x < X + inset + 2 ? 0.15 : x >= X + W - inset - 2 ? -0.2 : 0;
+          const v = 0.8 - t * 0.5 + tone * 0.35 + side;
+          // one tone a slate, no dither inside it
+          const tone4 = look.roof[1 + Math.max(0, Math.min(3, Math.floor(v * 4)))];
+          let c = seam || gone ? look.roof[0] : tone4;
+          const moss = P.fbm(x * 0.09, y * 0.12, 3, seed + 4);
+          if (!gone && moss > 1 - look.moss * 0.55)
+            c = seam ? R.marsh[0] : moss > 1 - look.moss * 0.4 ? R.marsh[2] : R.marsh[1];
+          pen.pset(x, y, c);
+        }
+      }
+      for (let x = X + 7; x < X + W - 7; x++) {
+        pen.pset(x, ridge, look.roof[4]);
+        pen.pset(x, ridge + 1, look.roof[3]);
+      }
+      // the eaves: a dark fascia, and their shadow on the wall
+      for (let x = X; x < X + W; x++) pen.pset(x, eave + 1, R.wood[0]);
+      for (let x = x0; x < x1; x++) {
+        pen.pset(x, eave + 2, R.night[1]);
+        if ((x + eave) % 2 === 0) pen.shade(x, eave + 3, 0.4);
+      }
+
+      // the chimney, standing up through the roof
+      for (let y = Y; y < ridge + 10; y++)
+        for (let x = chimney; x < chimney + 8; x++) {
+          const course = Math.floor((y - Y) / 3);
+          const mortar = (y - Y) % 3 === 2 || (x - chimney + (course % 2) * 2) % 4 === 0;
+          const c =
+            y < Y + 2
+              ? R.stone[0]
+              : x === chimney
+                ? R.stone[4]
+                : x === chimney + 7
+                  ? R.stone[1]
+                  : mortar
+                    ? R.stone[1]
+                    : R.stone[3];
+          pen.pset(x, y, c);
+        }
+      for (let x = chimney - 1; x < chimney + 9; x++) pen.pset(x, Y + 2, R.stone[2]);
+
+      // windows
+      for (const wx of windows) {
+        const wy = wallTop + 8;
+        for (let y = wy; y < wy + 11; y++)
+          for (let x = wx; x < wx + WINDOW_W; x++) {
+            const frame = x === wx || x === wx + WINDOW_W - 1 || y === wy || y === wy + 10;
+            const bar = x === wx + WINDOW_W / 2 || y === wy + 5;
+            const glass = look.lit
+              ? pick(R.lantern.slice(1, 4), 0.8 - (y - wy) * 0.05 - (x - wx) * 0.01, x, y)
+              : pick(R.night.slice(0, 3), 0.55 - (y - wy) * 0.05, x, y);
+            pen.pset(x, y, frame ? R.wood[0] : bar ? (look.lit ? R.lantern[0] : R.wood[0]) : glass);
+          }
+        for (let x = wx - 1; x <= wx + WINDOW_W; x++) {
+          pen.pset(x, wy + 11, R.wood[3]);
+          pen.pset(x, wy + 12, R.wood[1]);
+        }
+        // shutters, when there's wall for them
+        if (spec.style === "home")
+          for (const sx of [wx - 3, wx + WINDOW_W]) {
+            if (sx < x0 + 1 || sx + 3 > x1 - 1) continue;
+            for (let y = wy; y < wy + 11; y++)
+              for (let x = sx; x < sx + 3; x++) pen.pset(x, y, x === sx + 1 && y % 3 !== 0 ? R.wood[1] : R.wood[2]);
+          }
+        // boarded up
+        if (spec.style === "shut")
+          for (const [ax, ay, bx, by] of [
+            [wx - 1, wy + 1, wx + WINDOW_W, wy + 9],
+            [wx - 1, wy + 9, wx + WINDOW_W, wy + 2],
+          ]) {
+            pen.line(ax, ay, bx, by, R.wood[2]);
+            pen.line(ax, ay + 1, bx, by + 1, R.wood[0]);
+          }
+      }
+
+      // the door, under a stone lintel, with a step
+      const dy = footing - 17;
+      for (let x = door - 1; x <= door + DOOR_W; x++) pen.pset(x, dy - 1, R.stone[3]);
+      for (let y = dy; y < footing; y++)
+        for (let x = door; x < door + DOOR_W; x++) {
+          const frame = x === door || x === door + DOOR_W - 1 || y === dy;
+          pen.pset(x, y, frame ? R.wood[0] : (x - door) % 3 === 0 ? R.wood[1] : y < dy + 3 ? R.wood[3] : R.wood[2]);
+        }
+      pen.pset(door + DOOR_W - 3, dy + 9, spec.style === "shut" ? R.wood[0] : R.lantern[2]);
+      if (spec.style === "shut") {
+        pen.line(door, dy + 4, door + DOOR_W - 1, dy + 11, R.wood[3]);
+        pen.line(door, dy + 5, door + DOOR_W - 1, dy + 12, R.wood[0]);
+      }
+      for (let x = door - 2; x < door + DOOR_W + 2; x++) {
+        pen.pset(x, foot - 1, R.stone[3]);
+        pen.pset(x, foot, R.stone[1]);
+      }
+
+      // a drainpipe down the lab's corner
+      if (spec.style === "lab")
+        for (let y = eave + 1; y < foot; y++) {
+          pen.pset(x1 - 4, y, R.stone[1]);
+          pen.pset(x1 - 3, y, R.stone[0]);
+        }
+
+      // ivy up a corner
+      if (ivy >= 0)
+        for (let y = foot - 1; y > wallTop + 2 + Math.floor(r() * 8); y--) {
+          const dx = Math.round(Math.sin(y * 0.7 + seed) * 1.5);
+          const x = ivy + (ivy === x0 ? 1 : -1) * (1 + Math.abs(dx));
+          pen.pset(x, y, R.marsh[1]);
+          if (hash(x, y, seed + 5) < 0.45) pen.pset(x + (ivy === x0 ? 1 : -1), y, R.marsh[2]);
+        }
     },
   };
 }

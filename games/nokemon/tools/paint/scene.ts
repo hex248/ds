@@ -38,6 +38,8 @@ import {
   boardwalk,
   deadTree,
   fenceCell,
+  HOUSE_STYLES,
+  type HouseStyle,
   house,
   lantern,
   ledge,
@@ -110,12 +112,6 @@ export interface SceneInput {
 
 const PAD = 32;
 const TREE_GRID = 12;
-const HOUSES: Record<string, { roof: Colour[]; walls: Colour[]; lit: boolean }> = {
-  home: { roof: R.slate, walls: R.stone, lit: true },
-  lab: { roof: R.wood, walls: R.stone, lit: true },
-  shut: { roof: R.slate, walls: R.stone, lit: false },
-};
-
 /** a shape's own seed, from where it is, so every map that paints it paints it alike */
 const seedOf = (s: Shape) => Math.floor(hash(s.x * 7 + s.w, s.y * 13 + s.h, 99) * 1e9);
 const cellOf = (s: Shape): Point => [Math.floor(s.x / TILE), Math.floor(s.y / TILE)];
@@ -219,18 +215,20 @@ export class Scene {
           things.push(stump(cx, cy, seed));
           break;
         case "house": {
-          const style = HOUSES[s.props.style ?? "home"];
-          if (!style) throw new Error(`house "${s.name}" has an unknown style "${s.props.style}"`);
+          const style = (s.props.style ?? "home") as HouseStyle;
+          if (!HOUSE_STYLES.includes(style))
+            throw new Error(`house "${s.name}" has an unknown style "${s.props.style}"`);
           things.push(
             house({
               x: s.x,
               y: s.y,
               w: s.w,
               h: s.h,
+              style,
               door: Number(s.props.door ?? 1),
               windows: columns(s.props.windows),
-              ...style,
               seed,
+              name: s.name,
             }),
           );
           break;
