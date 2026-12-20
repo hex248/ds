@@ -1,5 +1,5 @@
-// renders a song with the game's own synth into a 16-bit stereo wav, for
-// listening and measuring on the host. built and run by tools/listen.ts.
+// renders a song with the games' synth into a 16-bit stereo wav, for
+// listening and measuring on the host. built and run by tools/music/listen.ts.
 //
 //   render <track> <seconds> <rate> <muted channel bits> <curdle at, or -1> <out.wav>
 #include <stdio.h>

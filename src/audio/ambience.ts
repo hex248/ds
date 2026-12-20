@@ -25,8 +25,8 @@ const TRACKING_DIP_CENTS = -35;
 /** Points in the pitch sag's curve. */
 const DIP_STEPS = 32;
 /** The ending's sounds, rendered with murmur (scripts/audio/scare). */
-export type Effect = "dread" | "slam" | "shards" | "creak" | "drone" | "shh" | "snap" | "mend";
-const EFFECTS: Effect[] = ["dread", "slam", "shards", "creak", "drone", "shh", "snap", "mend"];
+export type Effect = "dread" | "slam" | "shards" | "creak" | "drone" | "shh" | "snap" | "mend" | "whoosh";
+const EFFECTS: Effect[] = ["dread", "slam", "shards", "creak", "drone", "shh", "snap", "mend", "whoosh"];
 /** Seconds the dread takes to fall silent when it's cut: dead, but without a click. */
 const CUT_TIME = 0.02;
 
@@ -104,9 +104,16 @@ export class Ambience {
     else gain.setTargetAtTime(1, now, 0.8);
   }
 
-  /** One of the ending's sounds; `rate` above 1 plays it higher. */
-  effect(name: Effect, { volume = 1, rate = 1 }: { volume?: number; rate?: number } = {}) {
-    void this.play(audioUrl(name), volume, this.output, rate);
+  /** One of the ending's sounds; `rate` above 1 plays it higher, `pan` places it -1 left to 1 right. */
+  effect(name: Effect, { volume = 1, rate = 1, pan = 0 }: { volume?: number; rate?: number; pan?: number } = {}) {
+    let destination = this.output;
+    if (pan) {
+      const panner = this.context.createStereoPanner();
+      panner.pan.value = Math.max(-1, Math.min(1, pan));
+      panner.connect(this.output);
+      destination = panner;
+    }
+    void this.play(audioUrl(name), volume, destination, rate);
   }
 
   /** The dread that builds before the ending (see scare.ts): starts it, or cuts it dead. */

@@ -15,6 +15,7 @@ import {
   TextureLoader,
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { GameEvent } from "../emu/protocol";
 import { SCREEN_LAYER } from "./device";
 import { PALETTE } from "./look";
 import { createLabelMaterial, createSurfaceMaterial } from "./materials";
@@ -29,6 +30,10 @@ export interface CartSpec {
   native?: boolean;
   /** URL of the label art (128x112 pixel art, any scale), for built-in games. */
   label?: string;
+  /** A native game's event codes (see game_event in games/shared/source/cart.h), as the site names them. */
+  events?: Record<number, GameEvent>;
+  /** Typed while a native game runs, jumps straight to its win and the ending after (game_skip_to_win). */
+  skipWord?: string;
 }
 
 const SHELL = new Color("#5a3446");

@@ -1,4 +1,4 @@
-import { noteName, noteNumber } from "../compile.ts";
+import { noteName, noteNumber } from "./compile.ts";
 
 /** a note name moved by semitones: up("c2", 12) is "c3" */
 export function up(note: string, semitones: number) {

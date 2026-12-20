@@ -13,8 +13,8 @@ import type { Device, Pose } from "./device";
  * towards +z.
  */
 
-/** "scare": the ending has the device and its cartridge (see scare.ts); the director keeps its hands off. */
-export type Phase = "shelf" | "inserting" | "playing" | "ejecting" | "scare";
+/** "ending": a game's ending has the device and its cartridge (scare.ts, dawn.ts); the director keeps its hands off. */
+export type Phase = "shelf" | "inserting" | "playing" | "ejecting" | "ending";
 
 export interface InsertCues {
   /** The cartridge clicked home. */
@@ -240,7 +240,7 @@ export class Director {
         device.pose = { ...PLAY };
         this.shelfPresence = 0;
         break;
-      case "scare":
+      case "ending":
         this.shelfPresence = 0;
         break;
       case "ejecting": {
@@ -266,7 +266,7 @@ export class Director {
         apply(cart.root, shelf, shelf, 0);
         continue;
       }
-      if (this.phase === "scare") continue;
+      if (this.phase === "ending") continue;
       if (this.phase === "inserting") this.placeMoving(cart, this.clock);
       else if (this.phase === "ejecting") {
         // the insert move, run backwards once the device has turned round

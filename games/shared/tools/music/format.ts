@@ -1,5 +1,6 @@
-// the shape of a song. songs are written in tools/music/songs, compiled by
-// tools/music.ts into gen/music.c, and played by source/synth.c.
+// the shape of a song. songs are written in each game's tools/music/songs,
+// compiled by tools/music/build.ts into its gen/music.c, and played by
+// source/synth.c.
 //
 // a part is a line of text per channel, bar by bar:
 //

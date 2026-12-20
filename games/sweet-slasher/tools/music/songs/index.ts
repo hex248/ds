@@ -1,4 +1,4 @@
-import type { Song } from "../format.ts";
+import type { Song } from "../../../../shared/tools/music/format.ts";
 import candy from "./candy.ts";
 import gameover from "./gameover.ts";
 import king from "./king.ts";

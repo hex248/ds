@@ -1,42 +1,32 @@
 /// <reference lib="webworker" />
 /**
  * Runs a native game: one written for this site's 3DS XL rather than a DS
- * ROM, built as standalone WebAssembly (see games/sweet-slasher/source/core.h
- * for the functions it exports). Speaks the same protocol as worker.ts, so the
+ * ROM, built as standalone WebAssembly (see games/shared/source/cart.h for
+ * the functions it exports). Speaks the same protocol as worker.ts, so the
  * rest of the site treats it like any other cartridge.
  */
-import {
-  type FromWorker,
-  frameSize,
-  type GameEvent,
-  type ScreenLayout,
-  type TouchInput,
-  type ToWorker,
-} from "./protocol";
+import { type FromWorker, frameSize, type ScreenLayout, type TouchInput, type ToWorker } from "./protocol";
 
 interface NativeGame {
   memory: WebAssembly.Memory;
   _initialize(): void;
-  ss_init(sampleRate: number): void;
-  ss_save_buffer(): number;
-  ss_boot(): void;
-  ss_frame(keys: number, touching: number, x: number, y: number): void;
-  ss_audio(frames: number): number;
-  ss_audio_buffer(): number;
-  ss_save_changed(): number;
-  ss_save_size(): number;
-  ss_save_sync(): void;
-  ss_reset(): void;
-  ss_state_save(): number;
-  ss_state_buffer(): number;
-  ss_state_load(size: number): number;
-  ss_screens_pointer(): number;
-  ss_event(): number;
-  ss_skip_to_win(): void;
+  game_init(sampleRate: number): void;
+  game_save_buffer(): number;
+  game_boot(): void;
+  game_frame(keys: number, touching: number, x: number, y: number): void;
+  game_audio(frames: number): number;
+  game_audio_buffer(): number;
+  game_save_changed(): number;
+  game_save_size(): number;
+  game_save_sync(): void;
+  game_reset(): void;
+  game_state_save(): number;
+  game_state_buffer(): number;
+  game_state_load(size: number): number;
+  game_screens_pointer(): number;
+  game_event(): number;
+  game_skip_to_win(): void;
 }
-
-/** The game's event codes (SS_EVENT_*), as the site names them. */
-const EVENTS: Record<number, GameEvent> = { 1: "finished", 2: "dread" };
 
 /** The 3DS XL's screens. */
 const LAYOUT: ScreenLayout = { top: { width: 400, height: 240 }, bottom: { width: 320, height: 240 } };
@@ -76,13 +66,13 @@ async function load(program: ArrayBuffer, save: ArrayBuffer | null) {
     return;
   }
   game._initialize();
-  game.ss_init(sampleRate);
+  game.game_init(sampleRate);
   if (save) {
     // an older save may be shorter than the current one; the game reads what it can
-    const size = game.ss_save_size();
-    bytes(game.ss_save_buffer(), size).set(new Uint8Array(save).subarray(0, size));
+    const size = game.game_save_size();
+    bytes(game.game_save_buffer(), size).set(new Uint8Array(save).subarray(0, size));
   }
-  game.ss_boot();
+  game.game_boot();
   running = true;
   nextFrameAt = performance.now();
   post({ type: "loaded", layout: LAYOUT });
@@ -92,14 +82,14 @@ async function load(program: ArrayBuffer, save: ArrayBuffer | null) {
 /** Runs one frame and returns the audio it made, as interleaved float stereo. */
 function runFrame(): Float32Array {
   const g = game as NativeGame;
-  g.ss_frame(keys, touch ? 1 : 0, touch?.x ?? 0, touch?.y ?? 0);
-  if (g.ss_save_changed()) postSave();
-  const event = EVENTS[g.ss_event()];
-  if (event) post({ type: "event", event });
+  g.game_frame(keys, touch ? 1 : 0, touch?.x ?? 0, touch?.y ?? 0);
+  if (g.game_save_changed()) postSave();
+  const code = g.game_event();
+  if (code) post({ type: "event", code });
   audioDebt += sampleRate / FPS;
-  const count = g.ss_audio(Math.floor(audioDebt));
+  const count = g.game_audio(Math.floor(audioDebt));
   audioDebt -= count;
-  const samples = new Int16Array(g.memory.buffer, g.ss_audio_buffer(), count * 2);
+  const samples = new Int16Array(g.memory.buffer, g.game_audio_buffer(), count * 2);
   const out = new Float32Array(count * 2);
   for (let i = 0; i < out.length; i++) out[i] = samples[i] / 32768;
   return out;
@@ -107,7 +97,7 @@ function runFrame(): Float32Array {
 
 function postSave() {
   const g = game as NativeGame;
-  const data = bytes(g.ss_save_buffer(), g.ss_save_size()).slice().buffer;
+  const data = bytes(g.game_save_buffer(), g.game_save_size()).slice().buffer;
   post({ type: "save", data }, [data]);
 }
 
@@ -124,7 +114,7 @@ function tick() {
 
   if (audio.length > 0) {
     const g = game as NativeGame;
-    const pixels = bytes(g.ss_screens_pointer(), FRAME.width * FRAME.height * 4).slice().buffer;
+    const pixels = bytes(g.game_screens_pointer(), FRAME.width * FRAME.height * 4).slice().buffer;
     const joined = new Float32Array(audio.reduce((total, part) => total + part.length, 0));
     let offset = 0;
     for (const part of audio) {
@@ -144,18 +134,18 @@ function schedule() {
 
 function saveState(id: number) {
   const g = game as NativeGame;
-  const size = g.ss_state_save();
-  const data = bytes(g.ss_state_buffer(), size).slice().buffer;
+  const size = g.game_state_save();
+  const data = bytes(g.game_state_buffer(), size).slice().buffer;
   post({ type: "state-saved", id, data }, [data]);
 }
 
 function loadState(id: number, data: ArrayBuffer) {
   const g = game as NativeGame;
   // the state buffer holds exactly one state; anything else isn't one of ours
-  const size = g.ss_state_save();
+  const size = g.game_state_save();
   const ok = data.byteLength === size;
-  if (ok) bytes(g.ss_state_buffer(), size).set(new Uint8Array(data));
-  post({ type: "state-loaded", id, ok: ok && g.ss_state_load(size) === 0 });
+  if (ok) bytes(g.game_state_buffer(), size).set(new Uint8Array(data));
+  post({ type: "state-loaded", id, ok: ok && g.game_state_load(size) === 0 });
 }
 
 scope.onmessage = (event: MessageEvent<ToWorker>) => {
@@ -180,10 +170,10 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
       }
       break;
     case "reset":
-      game?.ss_reset();
+      game?.game_reset();
       break;
     case "skip-win":
-      game?.ss_skip_to_win();
+      game?.game_skip_to_win();
       break;
     case "state-save":
       saveState(message.id);
@@ -194,8 +184,8 @@ scope.onmessage = (event: MessageEvent<ToWorker>) => {
     case "flush":
       // the candydex counts up during a run; bring the save up to date before the game stops
       if (game) {
-        game.ss_save_sync();
-        if (game.ss_save_changed()) postSave();
+        game.game_save_sync();
+        if (game.game_save_changed()) postSave();
       }
       post({ type: "flushed", id: message.id });
       break;

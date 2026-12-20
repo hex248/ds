@@ -1,4 +1,4 @@
-import { song } from "../format.ts";
+import { song } from "../../../../shared/tools/music/format.ts";
 import { candyKit } from "./kit.ts";
 
 // the end: a bright fanfare up to a held c major chord, three seconds in.

@@ -1,4 +1,4 @@
-import type { Instrument } from "../format.ts";
+import type { Instrument } from "../../../../shared/tools/music/format.ts";
 
 /** the candy world's drums: a punchy kick that sets the sidechain off, a bright snare and clap */
 export const candyKit: Record<string, Instrument> = {

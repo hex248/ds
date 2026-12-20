@@ -4,7 +4,6 @@ import {
   DS_LAYOUT,
   ERROR_ENCRYPTED_ROM,
   type FromWorker,
-  type GameEvent,
   type ScreenLayout,
   type TouchInput,
   type ToWorker,
@@ -32,8 +31,8 @@ export interface EmulatorEvents {
   frame(pixels: Uint8Array): void;
   /** The battery save was written to storage. */
   saved(): void;
-  /** A native game has news for the site. */
-  gameEvent(event: GameEvent): void;
+  /** A native game has news for the site, as its own event code. */
+  gameEvent(code: number): void;
 }
 
 /** Thrown by `boot` with a message fit to show the player. */
@@ -194,7 +193,7 @@ export class Emulator {
         if (this.game) void storage.putSave(this.game.id, message.data).then(() => this.events.saved());
         break;
       case "event":
-        this.events.gameEvent(message.event);
+        this.events.gameEvent(message.code);
         break;
       case "state-saved":
       case "state-loaded":
