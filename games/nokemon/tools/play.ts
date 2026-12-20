@@ -4,8 +4,9 @@
 //   right:16      hold keys for 16 frames (keys joined with +, e.g. right+b:8)
 //   shot:name     save the screen to build/play/name.png at 3x
 // e.g. bun tools/play.ts 90 shot:boot right:40 shot:walked
+// --sram=file keeps the cartridge's save in a file: read before the run if it's there, written after.
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import createMgba from "../../../core/dist/mgba.js";
 import { encodePng } from "../../shared/tools/png.ts";
@@ -39,6 +40,11 @@ const core = await createMgba({
 core._gba_init(32768);
 const rom = readFileSync(join(here, "nokemon.gba"));
 core.HEAPU8.set(rom, core._gba_rom_buffer(rom.byteLength));
+const sram = process.argv.find((arg) => arg.startsWith("--sram="))?.slice("--sram=".length);
+if (sram && existsSync(sram)) {
+  const save = readFileSync(sram);
+  core.HEAPU8.set(save, core._gba_save_buffer(save.byteLength));
+}
 if (core._gba_load_rom() !== 0) throw new Error("mgba couldn't load nokemon.gba");
 const width = core._gba_width();
 const height = core._gba_height();
@@ -58,7 +64,7 @@ function shot(name: string) {
 }
 
 let frame = 0;
-for (const step of process.argv.slice(2)) {
+for (const step of process.argv.slice(2).filter((arg) => !arg.startsWith("--"))) {
   const [what, arg] = step.split(":");
   if (what === "shot") {
     shot(arg);
@@ -68,5 +74,10 @@ for (const step of process.argv.slice(2)) {
   const frames = Number(arg ?? what);
   if (!Number.isInteger(frames)) throw new Error(`don't understand "${step}"`);
   for (let i = 0; i < frames; i++, frame++) core._gba_run_frame(keys);
+}
+if (sram && core._gba_save_changed()) {
+  const pointer = core._gba_save_pointer();
+  writeFileSync(sram, core.HEAPU8.slice(pointer, pointer + core._gba_save_size()));
+  console.log(`saved ${sram}`);
 }
 console.log(`${frame} frames`);

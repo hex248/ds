@@ -1,40 +1,23 @@
 #include "text_box.h"
 
 #include "bn_keypad.h"
-#include "bn_regular_bg_items_text_box.h"
 #include "bn_sprite_items_arrow.h"
-#include "bn_string_view.h"
 
-#include "nk_assets.h"
-#include "nk_font.h"
+#include "ui_text.h"
 
 namespace nk
 {
 
 namespace
 {
-    // the ui's layer, over everything; text over its panel
     constexpr int ui_priority = 0;
-    constexpr int text_z = -1;
-    // the lines' tops: each glyph sits 3px down its 16px cell (the bible's text at y 123 and 137)
-    constexpr int text_x = assets::text_box_x + 8;
-    constexpr int line_y[] = { assets::text_box_y + 6, assets::text_box_y + 20 };
-    constexpr int arrow_x = assets::text_box_x + assets::text_box_width - 12;
-    constexpr int arrow_y = assets::text_box_y + assets::text_box_height - 10;
+    constexpr int arrow_z = -1;
+    // the lines' cell tops below the panel's top, and their indent
+    constexpr int line_y[] = { 6, 20 };
+    constexpr int text_inset = 8;
     constexpr int blink_frames = 16;
-
-    // the end of a page: the next \f or the end of the text
-    [[nodiscard]] int page_length(const char* page)
-    {
-        int length = 0;
-
-        while(page[length] && page[length] != '\f')
-        {
-            ++length;
-        }
-
-        return length;
-    }
+    // a timed page stays this long once typed
+    constexpr int timed_frames = 48;
 
     [[nodiscard]] bool utf8_continuation(char c)
     {
@@ -42,32 +25,64 @@ namespace
     }
 }
 
-text_box::text_box() :
-    _panel(bn::regular_bg_items::text_box.create_bg(0, 0)),
-    _arrow(bn::sprite_items::arrow.create_sprite(0, 0)),
-    _generator(font)
+text_box::text_box(ui_layer& layer, int x, int y, int width, int height, bool always_shown) :
+    _layer(layer),
+    _x(x),
+    _y(y),
+    _width(width),
+    _height(height),
+    _always_shown(always_shown),
+    _arrow(bn::sprite_items::arrow.create_sprite(0, 0))
 {
-    _panel.set_top_left_position(0, 0);
-    _panel.set_priority(ui_priority);
-    _panel.set_visible(false);
-    _arrow.set_top_left_position(arrow_x, arrow_y);
+    reset_line_width();
+    _arrow.set_top_left_position(layer.screen_x(x + width) - 12, layer.screen_y(y + height) - 10);
     _arrow.set_bg_priority(ui_priority);
+    _arrow.set_z_order(arrow_z);
     _arrow.set_visible(false);
-    _generator.set_left_alignment();
-    _generator.set_bg_priority(ui_priority);
-    _generator.set_z_order(text_z);
+
+    if(always_shown)
+    {
+        redraw();
+    }
 }
 
-void text_box::show(const char* text)
+void text_box::reset_line_width()
 {
-    _text = text;
-    _panel.set_visible(true);
-    _start_page(text);
+    _line_width = _width * ui_layer::tile - text_inset * 2 - 4;
+}
+
+void text_box::show(const bn::string_view& text, mode ending)
+{
+    ui_text::wrap(text, _line_width, _text);
+    _mode = ending;
+    _active = true;
+    redraw();
+    _start_page(0);
+}
+
+void text_box::redraw()
+{
+    if(_active || _always_shown)
+    {
+        _layer.panel(_x, _y, _width, _height);
+    }
+}
+
+void text_box::close()
+{
+    _active = false;
+    _arrow.set_visible(false);
+    _clear_lines();
+
+    if(! _always_shown)
+    {
+        _layer.clear(_x, _y, _width, _height);
+    }
 }
 
 void text_box::update()
 {
-    if(! _text)
+    if(! _active)
     {
         return;
     }
@@ -89,7 +104,7 @@ void text_box::update()
             {
                 ++_shown;
 
-                while(_shown < _page_length && utf8_continuation(_page[_shown]))
+                while(_shown < _page_length && utf8_continuation(_text[_page_start + _shown]))
                 {
                     ++_shown;
                 }
@@ -100,26 +115,44 @@ void text_box::update()
         return;
     }
 
-    ++_frame;
-    _arrow.set_visible((_frame / blink_frames) % 2 == 0);
+    bool last = _page_end >= _text.size();
 
-    if(pressed)
+    if(_mode == mode::hold && last)
     {
-        if(_page[_page_length] == '\f')
+        return;
+    }
+
+    ++_frame;
+
+    if(_mode == mode::wait)
+    {
+        _arrow.set_visible((_frame / blink_frames) % 2 == 0);
+    }
+
+    if(pressed || (_mode == mode::timed && _frame >= timed_frames))
+    {
+        if(last)
         {
-            _start_page(_page + _page_length + 1);
+            close();
         }
         else
         {
-            _close();
+            _start_page(_page_end + 1);
         }
     }
 }
 
-void text_box::_start_page(const char* page)
+void text_box::_start_page(int start)
 {
-    _page = page;
-    _page_length = page_length(page);
+    _page_start = start;
+    _page_end = start;
+
+    while(_page_end < _text.size() && _text[_page_end] != '\f')
+    {
+        ++_page_end;
+    }
+
+    _page_length = _page_end - _page_start;
     _shown = 0;
     _drawn[0] = -1;
     _drawn[1] = -1;
@@ -130,13 +163,15 @@ void text_box::_start_page(const char* page)
 
 void text_box::_draw()
 {
+    const char* page = _text.data() + _page_start;
     int line_start = 0;
+    int text_x = _layer.screen_x(_x) + text_inset;
 
     for(int line = 0; line < 2; ++line)
     {
         int line_end = line_start;
 
-        while(line_end < _page_length && _page[line_end] != '\n')
+        while(line_end < _page_length && page[line_end] != '\n')
         {
             ++line_end;
         }
@@ -146,13 +181,9 @@ void text_box::_draw()
         if(visible != _drawn[line])
         {
             _drawn[line] = visible;
-            bn::vector<bn::sprite_ptr, 16>& sprites = _lines[line];
-            sprites.clear();
-
-            if(visible)
-            {
-                _generator.generate_top_left(text_x, line_y[line], bn::string_view(_page + line_start, visible), sprites);
-            }
+            _lines[line].clear();
+            ui_text::print(_lines[line], text_x, _layer.screen_y(_y) + line_y[line],
+                           bn::string_view(page + line_start, visible));
         }
 
         line_start = line_end + 1;
@@ -170,13 +201,8 @@ void text_box::_draw()
     }
 }
 
-void text_box::_close()
+void text_box::_clear_lines()
 {
-    _text = nullptr;
-    _page = nullptr;
-    _panel.set_visible(false);
-    _arrow.set_visible(false);
-
     for(bn::vector<bn::sprite_ptr, 16>& sprites : _lines)
     {
         sprites.clear();

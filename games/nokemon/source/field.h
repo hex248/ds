@@ -4,36 +4,68 @@
 #include "bn_camera_ptr.h"
 #include "bn_fixed.h"
 #include "bn_optional.h"
-#include "bn_random.h"
 #include "bn_regular_bg_ptr.h"
 #include "bn_sprite_ptr.h"
 #include "bn_vector.h"
 
 #include "actor.h"
 #include "map_data.h"
+#include "menu.h"
 #include "popup.h"
+#include "screens.h"
 #include "script.h"
 #include "text_box.h"
+#include "ui_layer.h"
 
 namespace nk
 {
 
 // the overworld: the current map's layers, the player and the npcs on it, the fog, the lights, the time
 // of day, warps and the seamless crossings between connected maps, and the scripts and text they run.
+// the start menu and its screens, and wild encounters, which it hands to a battle once its transition
+// has played. it starts where the game state says the player is.
 class field
 {
 
 public:
-    field();
+    // returning: back from a battle, fading in, without the place's name popping up again
+    explicit field(bool returning = false);
 
     void update();
 
     // what scripts can do
-    void say(const char* text);
+    void say(const bn::string_view& text);
 
-    [[nodiscard]] bool saying() const
+    // a text, a question or a screen is open
+    [[nodiscard]] bool busy() const
     {
-        return _text.active();
+        return _text.active() || _overlay != overlay::none;
+    }
+
+    // a yes or no question; answer() once it's no longer busy
+    void ask(const bn::string_view& question);
+
+    [[nodiscard]] bool answer() const
+    {
+        return _answer;
+    }
+
+    void open_box();
+
+    // a wild monster has jumped out and the transition has played
+    [[nodiscard]] bool battle_ready() const
+    {
+        return _battle_ready;
+    }
+
+    [[nodiscard]] int wild_species() const
+    {
+        return _wild_species;
+    }
+
+    [[nodiscard]] int wild_level() const
+    {
+        return _wild_level;
     }
 
     [[nodiscard]] actor& player()
@@ -54,6 +86,26 @@ public:
     }
 
 private:
+    enum class overlay : uint8_t
+    {
+        none,
+        start,
+        party,
+        bag,
+        item_target,
+        box,
+        save_question,
+        question
+    };
+
+    enum class start_entry : uint8_t
+    {
+        party,
+        bag,
+        save,
+        close
+    };
+
     struct npc_state
     {
         actor body;
@@ -67,6 +119,7 @@ private:
     bn::optional<bn::regular_bg_ptr> _over;
     bn::regular_bg_ptr _fog;
     bn::fixed _fog_drift;
+    ui_layer _ui;
     text_box _text;
     bn::optional<popup> _popup;
     const char* _shown_name = nullptr;
@@ -75,7 +128,6 @@ private:
     bn::vector<npc_state, 16> _npcs;
     bn::vector<bn::sprite_ptr, 8> _glows;
     script _script;
-    bn::random _random;
     int _darkness = -1;
     // frames a held direction waits after a turn, so a tap only turns
     int _turn_delay = 0;
@@ -83,6 +135,24 @@ private:
     int _fade = 0;
     int _warp_map = 0;
     int _warp_index = 0;
+    // frames left fading in, back from a battle
+    int _fade_in = 0;
+    // frames into a wild encounter's flashes, then its fade
+    int _transition = 0;
+    bool _battle_ready = false;
+    int _wild_species = 0;
+    int _wild_level = 0;
+    // the start menu and the screens off it
+    overlay _overlay = overlay::none;
+    bn::optional<menu> _start;
+    bn::vector<start_entry, 4> _start_entries;
+    int _start_selected = 0;
+    bn::optional<yes_no> _question;
+    bn::optional<party_screen> _party;
+    bn::optional<bag_screen> _bag;
+    bn::optional<box_screen> _box;
+    int _pending_item = -1;
+    bool _answer = false;
 
     [[nodiscard]] const map_data& _data() const;
     void _load(int map);
@@ -97,6 +167,15 @@ private:
     void _cross();
     void _move_npcs();
     void _update_fade();
+    void _update_transition();
+    void _roll_encounter();
+    void _open_start();
+    void _update_overlay();
+    void _close_overlay();
+    void _use_from_bag(int item);
+    void _hide_world();
+    void _show_world();
+    void _remember();
     void _update_daylight();
     void _follow();
 };

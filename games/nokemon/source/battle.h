@@ -1,0 +1,223 @@
+#ifndef NK_BATTLE_H
+#define NK_BATTLE_H
+
+#include "bn_optional.h"
+#include "bn_regular_bg_ptr.h"
+#include "bn_sprite_ptr.h"
+#include "bn_string.h"
+#include "bn_vector.h"
+
+#include "front_sprite.h"
+#include "menu.h"
+#include "monster.h"
+#include "screens.h"
+#include "text_box.h"
+#include "ui_layer.h"
+
+namespace nk
+{
+
+// a wild battle: the player's party against one wild monster. a turn is worked out all at once, as a
+// list of events (lines of text, hp draining, sprites moving), which then play out one by one.
+class battle
+{
+
+public:
+    enum class outcome : uint8_t
+    {
+        // still going
+        none,
+        won,
+        ran,
+        caught,
+        // the whole party fainted
+        lost
+    };
+
+    battle(int species, int level);
+
+    battle(const battle&) = delete;
+    battle& operator=(const battle&) = delete;
+
+    void update();
+
+    // set once it has faded out at the end
+    [[nodiscard]] outcome result() const
+    {
+        return _result;
+    }
+
+private:
+    enum class phase : uint8_t
+    {
+        intro,
+        events,
+        action,
+        moves,
+        bag,
+        item_target,
+        party,
+        forced_party,
+        learn_ask,
+        learn_pick,
+        fade_out
+    };
+
+    enum class event_kind : uint8_t
+    {
+        // a line of text that moves on by itself
+        text,
+        // one that waits for a
+        wait_text,
+        hp,
+        attack,
+        hit,
+        faint,
+        send_out,
+        recall,
+        exp,
+        level,
+        learn,
+        jar_throw,
+        jar_shake,
+        jar_break,
+        // redraws a side's panel: its status has changed
+        refresh,
+        finish
+    };
+
+    struct event
+    {
+        event_kind kind;
+        // 0 the player's side, 1 the wild monster's
+        uint8_t side;
+        int value;
+        int extra;
+        bn::string<96> text;
+    };
+
+    // what only lasts the battle: stat stages (in data::stat's order) and confusion
+    struct fighter
+    {
+        int8_t stages[7] = {};
+        uint8_t confusion = 0;
+    };
+
+    struct choice
+    {
+        enum class kind : uint8_t
+        {
+            move,
+            item,
+            swap,
+            run
+        };
+
+        kind what;
+        // the move slot (-1 to struggle), the item, or who to swap in
+        int8_t index;
+        // who an item is for
+        int8_t target;
+    };
+
+    // the model
+    monster _wild;
+    int _active;
+    fighter _fighters[2];
+    // party members who've been out against it, for the experience
+    uint8_t _participants = 0;
+    int _run_attempts = 0;
+    outcome _ending = outcome::none;
+    outcome _result = outcome::none;
+    // each side's faint has been told
+    bool _fainted_said[2] = {};
+
+    // the display
+    bn::regular_bg_ptr _backdrop;
+    ui_layer _layer;
+    text_box _text;
+    front_sprite _foe;
+    bn::optional<bn::sprite_ptr> _back;
+    bn::optional<bn::sprite_ptr> _trainer;
+    bn::sprite_ptr _jar;
+    bn::vector<bn::sprite_ptr, 12> _foe_labels;
+    bn::vector<bn::sprite_ptr, 16> _player_labels;
+    bn::vector<bn::sprite_ptr, 4> _hp_labels;
+    bn::vector<bn::sprite_ptr, 8> _info_labels;
+    // the move the info panel shows
+    int _info_slot = -1;
+    int _shown_active = -1;
+    int _shown_hp[2] = {};
+    int _shown_level = 0;
+    int _shown_exp = 0;
+    bool _panel_shown[2] = {};
+    int _darkness = -1;
+
+    // the turn's events
+    bn::vector<event, 40> _events;
+    int _next_event = 0;
+    int _event_frame = 0;
+
+    phase _phase = phase::intro;
+    int _frame = 0;
+    bn::optional<menu> _menu;
+    bn::optional<yes_no> _question;
+    bn::optional<party_screen> _party;
+    bn::optional<bag_screen> _bag;
+    int _pending_item = -1;
+    int _last_action = 0;
+    int _last_move = 0;
+
+    [[nodiscard]] monster& _side(int side);
+    [[nodiscard]] bn::string<24> _name(int side, bool starts_sentence = true);
+
+    // working out a turn
+    void _push(event_kind kind, int side = 0, int value = 0, int extra = 0, const bn::string_view& text = "");
+    void _say(const bn::string_view& text, bool wait = false);
+    // a line on its own, outside a turn, then back to the turn menu
+    void _tell(const bn::string_view& text);
+    [[nodiscard]] bool _try_run();
+    void _run_turn(const choice& player);
+    [[nodiscard]] int _foe_move();
+    [[nodiscard]] bool _goes_first(int player_move, int foe_move);
+    [[nodiscard]] int _speed(int side);
+    void _use_move(int side, int slot);
+    [[nodiscard]] bool _can_act(int side);
+    void _hurt(int side, int damage);
+    void _apply_effect(int side, const data::move_data& move, int damage);
+    bool _give_status(int target, data::status status, bool said_on_fail);
+    void _change_stage(int target, int stat, int stages, bool said_on_fail);
+    bool _check_faint(int side);
+    void _award_exp();
+    void _grow(int index, int gained);
+    void _throw_jar();
+    void _send_out(int index, bool first);
+    void _end_of_turn();
+
+    // the phases
+    void _next_phase();
+    void _open_action();
+    void _open_moves();
+    void _show_move_info(int slot);
+    void _update_action();
+    void _update_moves();
+    void _update_bag();
+    void _update_item_target();
+    void _update_party();
+    void _update_learn();
+
+    // the display
+    void _play();
+    [[nodiscard]] bool _play_event(event& current);
+    void _draw_panel(int side);
+    void _hide_panel(int side);
+    void _draw_bars();
+    void _hide_scene();
+    void _show_scene();
+    void _update_daylight();
+    void _animate_intro();
+};
+
+}
+
+#endif

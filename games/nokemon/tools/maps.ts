@@ -6,6 +6,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { encodePng } from "../../shared/tools/png.ts";
+import { ENCOUNTERS } from "../data/encounters.ts";
 import { encodeBmp } from "./bmp.ts";
 import { colours, night, type Rgb, snap } from "./daylight.ts";
 import { compile, DIRECTIONS, OPS } from "./script.ts";
@@ -329,6 +330,9 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       return `{ ${world.findIndex((m) => m.name === name)}, ${Number(offset)} }`;
     };
     const display = map.props.display ? `"${map.props.display}"` : "nullptr";
+    const encounters = map.props.encounters ? Object.keys(ENCOUNTERS).indexOf(map.props.encounters) : -1;
+    if (map.props.encounters && encounters < 0)
+      throw new Error(`${where}: no encounter table "${map.props.encounters}"`);
     entries.push(
       [
         `    { ${display}, ${map.width}, ${map.height},`,
@@ -340,7 +344,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("trigger_data", "triggers", triggers)},`,
         `      ${array("light_data", "lights", lights)},`,
         `      ${["north", "south", "west", "east"].map(connection).join(", ")},`,
-        `      ${w.painted.set.indoor ? "nullptr" : `${w.painted.set.name}_night`}, ${w.painted.set.indoor} }`,
+        `      ${w.painted.set.indoor ? "nullptr" : `${w.painted.set.name}_night`}, ${w.painted.set.indoor}, ${encounters} }`,
       ].join("\n"),
     );
   }

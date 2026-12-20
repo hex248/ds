@@ -1,11 +1,58 @@
-// nokémon: the overworld for now. see DESIGN.md for where it's going.
+// nokémon: the field and wild battles. see DESIGN.md for where it's going.
 #include "bn_bg_palettes.h"
 #include "bn_blending.h"
 #include "bn_core.h"
+#include "bn_unique_ptr.h"
 
+#include "battle.h"
 #include "clock.h"
 #include "field.h"
+#include "menu.h"
 #include "nk_assets.h"
+#include "rng.h"
+#include "save.h"
+#include "state.h"
+
+namespace
+{
+    void next_frame()
+    {
+        nk::clock::tick();
+        // so how long the player takes changes what happens
+        static_cast<void>(nk::rng().get());
+        bn::core::update();
+    }
+
+    // with a save: carry on, or start again
+    void choose_game()
+    {
+        if(! nk::save::exists())
+        {
+            return;
+        }
+
+        constexpr bn::string_view options[] = { "Continue", "New game" };
+        nk::ui_layer layer(0, 0);
+        nk::menu choice(layer, 10, 7, 10, 5, options, 1, false);
+
+        while(true)
+        {
+            int chosen = choice.update();
+            layer.update();
+            bn::core::update();
+
+            if(chosen >= 0)
+            {
+                if(chosen == 0)
+                {
+                    nk::save::load();
+                }
+
+                return;
+            }
+        }
+    }
+}
 
 int main()
 {
@@ -14,12 +61,50 @@ int main()
     // the fog and the lights at night blend over what's under them
     bn::blending::set_transparency_alpha(0.375);
 
-    nk::field field;
+    choose_game();
+    bn::unique_ptr<nk::field> field(new nk::field());
+    bn::unique_ptr<nk::battle> battle;
 
     while(true)
     {
-        field.update();
-        nk::clock::tick();
-        bn::core::update();
+        if(battle)
+        {
+            battle->update();
+            nk::battle::outcome result = battle->result();
+
+            if(result != nk::battle::outcome::none)
+            {
+                battle.reset();
+
+                if(result == nk::battle::outcome::lost)
+                {
+                    // home, with the party seen to
+                    nk::game_state& s = nk::state();
+                    s.map = -1;
+                    nk::heal_party();
+                }
+
+                field.reset(new nk::field(true));
+
+                if(result == nk::battle::outcome::lost)
+                {
+                    field->say("You ran all the way home through the fog. Your monsters have had a rest.");
+                }
+            }
+        }
+        else
+        {
+            field->update();
+
+            if(field->battle_ready())
+            {
+                int species = field->wild_species();
+                int level = field->wild_level();
+                field.reset();
+                battle.reset(new nk::battle(species, level));
+            }
+        }
+
+        next_frame();
     }
 }

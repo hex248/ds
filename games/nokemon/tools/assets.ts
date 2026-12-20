@@ -6,9 +6,12 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { backdrop, cursor, jar, uiTiles } from "./battle.ts";
 import { encodeBmp, type Rgb } from "./bmp.ts";
+import { buildData, MONSTER_IDS } from "./data.ts";
 import { colours, night } from "./daylight.ts";
 import { buildWorld } from "./maps.ts";
+import { ART } from "./monsters.ts";
 
 const require = createRequire(import.meta.url);
 // biome-ignore lint/suspicious/noExplicitAny: the bible's modules are untyped
@@ -18,6 +21,7 @@ const scene = require("./bible/scene.cjs");
 const { all: player, toBuf } = require("./bible/player.cjs");
 const ui = require("./bible/ui.cjs");
 const { f0: frog } = require("./bible/frog.cjs");
+const trainerBack = require("./bible/backsprite.cjs");
 
 const root = join(import.meta.dir, "..");
 const gen = join(root, "gen");
@@ -157,13 +161,56 @@ for (const [name, frames] of SPRITES) {
   nights.push(nightOf("fog", pal));
 }
 
-// --- the ui's background layer: the text box's panel, low on the screen -------------------------------
+// --- the ui layer's tiles: panels and bars, laid out at run time (source/ui_layer.cpp) ----------------
 
-export const TEXT_BOX = { x: 4, y: 114, w: 232, h: 42 };
+// the field's text box, on the 8px grid of the field's ui layer (which sits 4px right and 2px down)
+export const TEXT_BOX = { x: 4, y: 114, w: 232, h: 40 };
+const UI_TILES = uiTiles();
 {
-  const ui_bg = new P.Buf(256, 256);
-  ui.panel(ui_bg, TEXT_BOX.x, TEXT_BOX.y, TEXT_BOX.w, TEXT_BOX.h);
-  write("text_box", ui_bg, palette("text_box", [ui_bg], 15), 4, { type: "regular_bg", bpp_mode: "bpp_4_manual" });
+  const pal = palette("ui", [UI_TILES.sheet], 15);
+  write("ui_tiles", UI_TILES.sheet, pal, 4, { type: "regular_bg_tiles", bpp_mode: "bpp_4" });
+  write("ui_palette", new P.Buf(8, 8), pal, 4, { type: "bg_palette", bpp_mode: "bpp_4" });
+}
+
+// --- battle: the backdrop, the jar, the trainer's back, and the menu cursor ----------------------------
+
+{
+  const marsh = backdrop();
+  const pal = write("battle_marsh", marsh, palette("battle_marsh", [marsh], 15), 4, {
+    type: "regular_bg",
+    bpp_mode: "bpp_4_manual",
+  });
+  nights.push(nightOf("battle_marsh", pal));
+  const jars = jar();
+  write("jar", column(jars), palette("jar", jars, 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
+  // a monster's silhouette, all white, for the jar's flash
+  const white: Rgb = [255, 255, 255];
+  const flash = { rgb: [CLEAR, ...Array.from({ length: 15 }, () => white)], of: () => 0 };
+  write("flash", new P.Buf(8, 8), flash, 4, { type: "sprite_palette", bpp_mode: "bpp_4" });
+  const c = cursor();
+  write("cursor", c, palette("cursor", [c], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+  const back = [trainerBack.idle, trainerBack.windup, trainerBack.release, trainerBack.follow];
+  write("trainer_back", column(back), palette("trainer_back", back, 15), 4, {
+    type: "sprite",
+    height: 64,
+    bpp_mode: "bpp_4",
+  });
+}
+
+// --- the monsters: fronts as 9 32x32 cells a frame (sprites go up to 64x64), two frames; backs 64x64 ----
+
+for (const id of MONSTER_IDS) {
+  const make = ART[id];
+  if (!make) throw new Error(`tools/monsters.ts has no art for "${id}"`);
+  const art = make();
+  const cells = art.front.flatMap((f: Buf) => {
+    const out: Buf[] = [];
+    for (let cy = 0; cy < 3; cy++) for (let cx = 0; cx < 3; cx++) out.push(P.crop(f, cx * 32, cy * 32, 32, 32));
+    return out;
+  });
+  const pal = palette(id, [...art.front, art.back], 15);
+  write(`mon_${id}_front`, column(cells), pal, 4, { type: "sprite", height: 32, bpp_mode: "bpp_4" });
+  write(`mon_${id}_back`, art.back, pal, 4, { type: "sprite", bpp_mode: "bpp_4" });
 }
 
 // --- small sprites: the "more" arrow and a lantern's glow at night ---------------------------------------
@@ -198,7 +245,11 @@ const EXTRA = ["é"];
   const widths = chars.map((ch) => ui.glyph(ch)[0].length + 1);
   for (const [i, w] of widths.entries()) if (w > 8) throw new Error(`"${chars[i]}" is ${w}px wide, more than its cell`);
   const sheet = column(cells);
-  write("font", sheet, palette("font", [sheet], 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
+  const pal = write("font", sheet, palette("font", [sheet], 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
+  // the same font in the ui's dim colour, for labels and options not chosen
+  const bright = pal.rgb.findIndex((c) => dist2(c, rgb(ui.BRIGHT)) === 0);
+  const dim = { ...pal, rgb: pal.rgb.map((c, i) => (i === bright ? rgb(ui.DIM) : c)) };
+  write("font_dim", new P.Buf(8, 8), dim, 4, { type: "sprite_palette", bpp_mode: "bpp_4" });
   const quote = (ch: string) => `"${ch}"`;
   writeFileSync(
     join(include, "nk_font.h"),
@@ -265,7 +316,9 @@ const POPUP = { w: 64, h: 20 };
   P.save(label.scaled(4), join(gen, "label.png"));
 }
 
-// --- the world: tilesets, maps and scripts -----------------------------------------------------------
+// --- the world: tilesets, maps and scripts; the game's data -------------------------------------------
+
+buildData(include, source);
 
 buildWorld(
   { root, gen, graphics, include, source },
@@ -303,6 +356,12 @@ writeFileSync(
     `constexpr int text_box_width = ${TEXT_BOX.w};`,
     `constexpr int text_box_height = ${TEXT_BOX.h};`,
     "",
+    "// the ui layer's tiles, by name",
+    "enum class ui_tile : uint16_t",
+    "{",
+    ...UI_TILES.names.map((n) => `    ${n},`),
+    "};",
+    "",
     "// the characters' sprite sheets, by the maps' sprite ids",
     "constexpr const bn::sprite_item* characters[] = {",
     ...SPRITES.map(([name]) => `    &bn::sprite_items::char_${name},`),
@@ -322,4 +381,6 @@ writeFileSync(
   ].join("\n"),
 );
 
-console.log(`assets: ${SPRITES.map(([n]) => n).join(", ")}, fog, text box, arrow, glow, font, popup, label, world`);
+console.log(
+  `assets: ${SPRITES.map(([n]) => n).join(", ")}, fog, ui, battle, monsters, arrow, glow, font, popup, label, world, data`,
+);

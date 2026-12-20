@@ -106,6 +106,8 @@ struct map_data
     // the tileset's night colours; nullptr indoors, where the time of day doesn't show
     const bn::color* night;
     bool indoor;
+    // its wild monsters: an index into data::encounters, or -1 for none
+    int8_t encounters;
 };
 
 }

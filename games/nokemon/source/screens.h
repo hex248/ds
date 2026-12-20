@@ -1,0 +1,169 @@
+#ifndef NK_SCREENS_H
+#define NK_SCREENS_H
+
+#include "bn_optional.h"
+#include "bn_span.h"
+#include "bn_sprite_ptr.h"
+#include "bn_string.h"
+#include "bn_vector.h"
+
+#include "front_sprite.h"
+#include "menu.h"
+#include "monster.h"
+#include "ui_layer.h"
+
+// the full-screen menus the field and the battle share: the party, a monster's summary, the bag and
+// the storage box. each draws on its owner's ui layer, with the layer's origin at the screen's top left
+// while it's open; the owner hides its own things meanwhile.
+namespace nk
+{
+
+// a short tag for a status, or empty
+[[nodiscard]] bn::string_view status_tag(data::status status);
+
+// uses a healing or curing item on a monster. what happened goes in message; false when it would do
+// nothing (and the item isn't used up)
+bool use_item(int item, monster& target, bn::istring& message);
+
+// keeps the layer's origin at the screen's corner while a screen is open
+class screen_origin
+{
+
+public:
+    explicit screen_origin(ui_layer& layer);
+    ~screen_origin();
+
+    screen_origin(const screen_origin&) = delete;
+    screen_origin& operator=(const screen_origin&) = delete;
+
+private:
+    ui_layer& _layer;
+    int _x;
+    int _y;
+};
+
+// one monster's front, types, stats and moves. up and down go through the others in the list
+class summary_screen
+{
+
+public:
+    summary_screen(ui_layer& layer, bn::span<const monster> monsters, int index);
+    ~summary_screen();
+
+    // false once closed
+    bool update();
+
+private:
+    screen_origin _origin;
+    ui_layer& _layer;
+    bn::span<const monster> _monsters;
+    int _index;
+    bn::optional<front_sprite> _front;
+    bn::vector<bn::sprite_ptr, 64> _labels;
+    int _frame = 0;
+
+    void _draw();
+};
+
+class party_screen
+{
+
+public:
+    enum class mode : uint8_t
+    {
+        // look at summaries and reorder the party
+        field,
+        // choose who to switch in
+        battle,
+        // as battle, after a faint: no going back
+        forced,
+        // choose who an item is for
+        item
+    };
+
+    // active: who's out in battle, or -1
+    party_screen(ui_layer& layer, mode purpose, int active = -1);
+    ~party_screen();
+
+    // menu::waiting, menu::cancelled, or who was chosen
+    int update();
+
+private:
+    screen_origin _origin;
+    ui_layer& _layer;
+    mode _mode;
+    int _active;
+    int _selected = 0;
+    // the monster being moved in the field, or -1
+    int _moving = -1;
+    bn::vector<bn::sprite_ptr, 64> _labels;
+    bn::vector<bn::sprite_ptr, 16> _prompt;
+    bn::sprite_ptr _cursor;
+    bn::optional<menu> _actions;
+    bn::optional<summary_screen> _summary;
+
+    void _draw();
+    void _say(const bn::string_view& text);
+    void _point();
+    int _act(int action);
+};
+
+class bag_screen
+{
+
+public:
+    explicit bag_screen(ui_layer& layer);
+    ~bag_screen();
+
+    // menu::waiting, menu::cancelled, or the chosen item
+    int update();
+
+private:
+    static constexpr int rows = 7;
+
+    screen_origin _origin;
+    ui_layer& _layer;
+    // the items there are any of
+    bn::vector<int8_t, data::items_count> _items;
+    int _selected = 0;
+    int _top = 0;
+    bn::vector<bn::sprite_ptr, 48> _labels;
+    bn::vector<bn::sprite_ptr, 32> _about;
+    bn::sprite_ptr _cursor;
+
+    void _draw();
+    void _describe();
+};
+
+// moves monsters between the party and the box
+class box_screen
+{
+
+public:
+    explicit box_screen(ui_layer& layer);
+    ~box_screen();
+
+    // false once closed
+    bool update();
+
+private:
+    static constexpr int rows = 6;
+
+    screen_origin _origin;
+    ui_layer& _layer;
+    // 0 the party, 1 the box
+    int _side = 0;
+    int _selected = 0;
+    int _top = 0;
+    bn::vector<bn::sprite_ptr, 48> _labels;
+    bn::vector<bn::sprite_ptr, 32> _message;
+    bn::sprite_ptr _cursor;
+
+    void _draw();
+    void _say(const bn::string_view& text);
+    void _point();
+};
+
+}
+
+#endif

@@ -12,6 +12,8 @@
 #include "nk_assets.h"
 #include "nk_maps.h"
 #include "nk_script_data.h"
+#include "rng.h"
+#include "save.h"
 #include "state.h"
 
 namespace nk
@@ -42,6 +44,45 @@ namespace
     // idle npcs act every so often
     constexpr int idle_min = 60;
     constexpr int idle_range = 120;
+    // the ui layer's grid sits 4px in and 2px down, under the text box (tiles 0, 14, 29 by 5)
+    constexpr int ui_x = 4;
+    constexpr int ui_y = 2;
+    // a wild encounter: two white flashes, then a fade to black
+    constexpr int flash_frames = 8;
+    constexpr int flashes_end = flash_frames * 4;
+    constexpr int transition_end = flashes_end + 24;
+    // gen 3's odds per step in grass: rate * 16 in 2880
+    constexpr int encounter_scale = 16;
+    constexpr int encounter_range = 2880;
+
+    constexpr bn::string_view start_names[] = { "Party", "Bag", "Save", "Close" };
+
+    // where the game state says the player is, or the new game's start
+    [[nodiscard]] int start_map()
+    {
+        return state().map >= 0 ? state().map : maps::start.map;
+    }
+
+    [[nodiscard]] int start_x()
+    {
+        return state().map >= 0 ? state().x : maps::start.x;
+    }
+
+    [[nodiscard]] int start_y()
+    {
+        return state().map >= 0 ? state().y : maps::start.y;
+    }
+
+    [[nodiscard]] direction start_facing()
+    {
+        return state().map >= 0 ? state().facing : direction::down;
+    }
+
+    void fade(bn::color color, bn::fixed amount)
+    {
+        bn::bg_palettes::set_fade(color, amount);
+        bn::sprite_palettes::set_fade(color, amount);
+    }
 
     [[nodiscard]] bool held_direction(direction& result)
     {
@@ -89,16 +130,26 @@ namespace
     }
 }
 
-field::field() :
+field::field(bool returning) :
     _camera(bn::camera_ptr::create(0, 0)),
     _fog(bn::regular_bg_items::fog.create_bg(0, 0)),
-    _player(*assets::characters[0], assets::character_nights[0], maps::start.x, maps::start.y, direction::down,
-            _camera)
+    _ui(ui_x, ui_y),
+    _text(_ui, 0, 14, 29, 5),
+    _player(*assets::characters[0], assets::character_nights[0], start_x(), start_y(), start_facing(), _camera)
 {
     _fog.set_camera(_camera);
     _fog.set_priority(fog_priority);
     _fog.set_blending_enabled(true);
-    _load(maps::start.map);
+    int map = start_map();
+
+    if(returning)
+    {
+        _shown_name = maps::all[map].name;
+        _fade_in = fade_frames;
+        fade(bn::color(0, 0, 0), 1);
+    }
+
+    _load(map);
     _follow();
 }
 
@@ -107,9 +158,23 @@ const map_data& field::_data() const
     return maps::all[_map];
 }
 
-void field::say(const char* text)
+void field::say(const bn::string_view& text)
 {
     _text.show(text);
+}
+
+void field::ask(const bn::string_view& question)
+{
+    _text.show(question, text_box::mode::hold);
+    _question.emplace(_ui, 28, 13);
+    _overlay = overlay::question;
+}
+
+void field::open_box()
+{
+    _hide_world();
+    _box.emplace(_ui);
+    _overlay = overlay::box;
 }
 
 actor* field::npc(int index)
@@ -166,7 +231,7 @@ void field::_load(int map)
         _npcs.push_back(npc_state{
             actor(*assets::characters[npc.sprite], assets::character_nights[npc.sprite], npc.x, npc.y, npc.facing,
                   _camera),
-            &npc, idle_min + _random.get_int(idle_range), false });
+            &npc, idle_min + rng().get_int(idle_range), false });
         npc_state& added = _npcs.back();
 
         if(! shown(npc))
@@ -302,22 +367,45 @@ const warp_data* field::_warp_at(int x, int y) const
 
 void field::update()
 {
+    if(_transition)
+    {
+        _update_transition();
+        return;
+    }
+
     _update_fade();
 
-    if(! _fade)
+    if(_fade_in)
     {
-        if(_script.running())
+        --_fade_in;
+        fade(bn::color(0, 0, 0), bn::fixed(_fade_in) / fade_frames);
+    }
+    else if(! _fade)
+    {
+        if(_overlay != overlay::none)
+        {
+            _update_overlay();
+        }
+        else if(_script.running())
         {
             _script.update(*this);
         }
         else if(! _text.active())
         {
-            _control();
-            _move_npcs();
+            if(bn::keypad::start_pressed() && ! _player.moving())
+            {
+                _open_start();
+            }
+            else
+            {
+                _control();
+                _move_npcs();
+            }
         }
     }
 
     _text.update();
+    _ui.update();
 
     if(_player.update())
     {
@@ -348,6 +436,7 @@ void field::update()
 
     _update_daylight();
     _follow();
+    _remember();
 }
 
 void field::_control()
@@ -485,6 +574,373 @@ void field::_stepped()
             return;
         }
     }
+
+    game_state& s = state();
+
+    if(s.repel && --s.repel == 0)
+    {
+        say("The repellent's smell has faded.");
+        return;
+    }
+
+    if(data.encounters >= 0 && _behaviour_at(x, y) == behaviour::grass && first_able() >= 0)
+    {
+        _roll_encounter();
+    }
+}
+
+void field::_roll_encounter()
+{
+    const data::encounter_table& table = data::encounters[_data().encounters];
+
+    if(rng().get_int(encounter_range) >= table.rate * encounter_scale)
+    {
+        return;
+    }
+
+    bn::span<const data::encounter_slot> slots = clock::darkness() >= clock::darkest / 2 ? table.night : table.day;
+    int total = 0;
+
+    for(const data::encounter_slot& slot : slots)
+    {
+        total += slot.weight;
+    }
+
+    int pick = rng().get_int(total);
+
+    for(const data::encounter_slot& slot : slots)
+    {
+        if(pick >= slot.weight)
+        {
+            pick -= slot.weight;
+            continue;
+        }
+
+        int level = rng().get_int(slot.min, slot.max + 1);
+        const game_state& s = state();
+
+        // the repellent keeps away anything weaker than the party's lead
+        if(s.repel && level < s.party[first_able()].level)
+        {
+            return;
+        }
+
+        _wild_species = slot.monster;
+        _wild_level = level;
+        _transition = 1;
+        return;
+    }
+}
+
+void field::_update_transition()
+{
+    ++_transition;
+
+    if(_transition <= flashes_end)
+    {
+        int into = _transition % (flash_frames * 2);
+        int up = into < flash_frames ? into : flash_frames * 2 - into;
+        fade(bn::color(31, 31, 31), bn::fixed(up) / (flash_frames + 2));
+    }
+    else if(_transition <= transition_end)
+    {
+        fade(bn::color(0, 0, 0), bn::fixed(_transition - flashes_end) / (transition_end - flashes_end));
+    }
+    else
+    {
+        _battle_ready = true;
+    }
+}
+
+void field::_open_start()
+{
+    _start_entries.clear();
+
+    if(state().party_count)
+    {
+        _start_entries.push_back(start_entry::party);
+    }
+
+    _start_entries.push_back(start_entry::bag);
+    _start_entries.push_back(start_entry::save);
+    _start_entries.push_back(start_entry::close);
+    bn::string_view names[4];
+
+    for(int index = 0; index < _start_entries.size(); ++index)
+    {
+        names[index] = start_names[int(_start_entries[index])];
+    }
+
+    int count = _start_entries.size();
+    _start_selected = bn::min(_start_selected, count - 1);
+    _start.emplace(_ui, 21, 1, 8, (count * 14 + 8 + 7) / 8, bn::span<const bn::string_view>(names, count), 1, true,
+                   _start_selected);
+    _overlay = overlay::start;
+}
+
+void field::_update_overlay()
+{
+    game_state& s = state();
+
+    switch(_overlay)
+    {
+
+    case overlay::start:
+    {
+        int chosen = _start->update();
+
+        if(chosen == menu::waiting)
+        {
+            return;
+        }
+
+        _start.reset();
+        _overlay = overlay::none;
+
+        if(chosen == menu::cancelled)
+        {
+            return;
+        }
+
+        _start_selected = chosen;
+
+        switch(_start_entries[chosen])
+        {
+
+        case start_entry::party:
+            _hide_world();
+            _party.emplace(_ui, party_screen::mode::field);
+            _overlay = overlay::party;
+            break;
+
+        case start_entry::bag:
+            _hide_world();
+            _bag.emplace(_ui);
+            _overlay = overlay::bag;
+            break;
+
+        case start_entry::save:
+            _text.show("Save your progress?", text_box::mode::hold);
+            _question.emplace(_ui, 28, 13);
+            _overlay = overlay::save_question;
+            break;
+
+        default:
+            break;
+        }
+
+        break;
+    }
+
+    case overlay::party:
+        if(_party->update() == menu::cancelled)
+        {
+            _party.reset();
+            _close_overlay();
+            _open_start();
+        }
+
+        break;
+
+    case overlay::bag:
+    {
+        int chosen = _bag->update();
+
+        if(chosen == menu::waiting)
+        {
+            return;
+        }
+
+        _bag.reset();
+
+        if(chosen == menu::cancelled)
+        {
+            _close_overlay();
+            _open_start();
+        }
+        else
+        {
+            _use_from_bag(chosen);
+        }
+
+        break;
+    }
+
+    case overlay::item_target:
+    {
+        int chosen = _party->update();
+
+        if(chosen == menu::waiting)
+        {
+            return;
+        }
+
+        _party.reset();
+        _close_overlay();
+
+        if(chosen >= 0)
+        {
+            bn::string<64> message;
+
+            if(use_item(_pending_item, s.party[chosen], message))
+            {
+                --s.bag[_pending_item];
+            }
+
+            say(message);
+        }
+
+        break;
+    }
+
+    case overlay::box:
+        if(! _box->update())
+        {
+            _box.reset();
+            _close_overlay();
+        }
+
+        break;
+
+    case overlay::save_question:
+    case overlay::question:
+    {
+        int chosen = _question->update();
+
+        if(chosen == menu::waiting)
+        {
+            return;
+        }
+
+        bool saving = _overlay == overlay::save_question;
+        _question.reset();
+        _text.close();
+        _overlay = overlay::none;
+        _answer = chosen == 0;
+
+        if(saving && _answer)
+        {
+            _remember();
+            save::write();
+            say("Your progress was saved.");
+        }
+
+        break;
+    }
+
+    default:
+        break;
+    }
+}
+
+void field::_use_from_bag(int item)
+{
+    game_state& s = state();
+    const data::item_data& data = data::items[item];
+
+    switch(data.kind)
+    {
+
+    case data::use::capture:
+        _close_overlay();
+        say("There's nothing here to catch.");
+        break;
+
+    case data::use::repel:
+        _close_overlay();
+
+        if(s.repel)
+        {
+            say("The last one is still working.");
+        }
+        else
+        {
+            s.repel = data.amount;
+            --s.bag[item];
+            say("You dab on the repellent. Its bitter smell will keep weaker monsters away.");
+        }
+
+        break;
+
+    default:
+        _pending_item = item;
+        _party.emplace(_ui, party_screen::mode::item);
+        _overlay = overlay::item_target;
+        break;
+    }
+}
+
+void field::_close_overlay()
+{
+    _overlay = overlay::none;
+    _show_world();
+}
+
+void field::_hide_world()
+{
+    _ground->set_visible(false);
+
+    if(_over)
+    {
+        _over->set_visible(false);
+    }
+
+    _fog.set_visible(false);
+    _player.set_visible(false);
+    _popup.reset();
+
+    for(npc_state& npc : _npcs)
+    {
+        npc.body.set_visible(false);
+    }
+
+    for(bn::sprite_ptr& glow : _glows)
+    {
+        glow.set_visible(false);
+    }
+}
+
+void field::_show_world()
+{
+    _ground->set_visible(true);
+
+    if(_over)
+    {
+        _over->set_visible(true);
+    }
+
+    _fog.set_visible(! _data().indoor);
+    _player.set_visible(true);
+
+    for(npc_state& npc : _npcs)
+    {
+        npc.body.set_visible(! npc.gone);
+    }
+
+    // the glows come back with the next daylight update
+    _darkness = -1;
+}
+
+void field::_remember()
+{
+    if(_player.moving())
+    {
+        return;
+    }
+
+    game_state& s = state();
+    int x = _player.x();
+    int y = _player.y();
+    const map_data& data = _data();
+
+    // only from inside the map: on an edge crossing, the next map's load sets it
+    if(x >= 0 && y >= 0 && x < data.width && y < data.height)
+    {
+        s.map = int8_t(_map);
+        s.x = int8_t(x);
+        s.y = int8_t(y);
+        s.facing = _player.facing();
+    }
 }
 
 void field::_cross()
@@ -531,8 +987,8 @@ void field::_move_npcs()
             continue;
         }
 
-        npc.timer = idle_min + _random.get_int(idle_range);
-        auto facing = direction(_random.get_int(4));
+        npc.timer = idle_min + rng().get_int(idle_range);
+        auto facing = direction(rng().get_int(4));
 
         if(npc.data->move == movement::look)
         {
@@ -608,7 +1064,7 @@ void field::_update_daylight()
 
     for(bn::sprite_ptr& glow : _glows)
     {
-        glow.set_visible(darkness >= glow_darkness);
+        glow.set_visible(darkness >= glow_darkness && _player.visible());
     }
 }
 

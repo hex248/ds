@@ -1,0 +1,1696 @@
+#include "battle.h"
+
+#include "bn_bg_palette_ptr.h"
+#include "bn_bg_palettes.h"
+#include "bn_display.h"
+#include "bn_keypad.h"
+#include "bn_math.h"
+#include "bn_regular_bg_items_battle_marsh.h"
+#include "bn_sprite_items_jar.h"
+#include "bn_sprite_items_trainer_back.h"
+#include "bn_sprite_palettes.h"
+
+#include "daylight.h"
+#include "nk_assets.h"
+#include "rng.h"
+#include "state.h"
+#include "ui_text.h"
+
+namespace nk
+{
+
+namespace
+{
+    using ui_text::tone;
+
+    // the backdrop behind everything, the monsters over it, the ui over them
+    constexpr int backdrop_priority = 3;
+    constexpr int sprite_priority = 1;
+    constexpr int foe_z = 2;
+    constexpr int jar_z = 1;
+
+    // where they stand: the foe's front centred on its pad, the player's back low on the left
+    constexpr int foe_x = 128;
+    constexpr int foe_feet = 64;
+    constexpr int back_x = 32;
+    constexpr int back_y = 58;
+    constexpr int trainer_frames = 4;
+
+    // panels, in tiles
+    constexpr int message_y = 15;
+    constexpr int message_height = 5;
+    constexpr int screen_columns = 30;
+
+    // the turn menu's prompt fits beside the menu
+    constexpr int prompt_width = 128;
+
+    constexpr int intro_frames = 48;
+    constexpr int fade_frames = 24;
+    constexpr int sleep_min = 2;
+    constexpr int sleep_limit = 6;
+    constexpr int confusion_min = 2;
+    constexpr int confusion_limit = 6;
+    constexpr int max_stage = 6;
+
+    constexpr bn::string_view action_names[] = { "Fight", "Bag", "Party", "Run" };
+
+    constexpr bn::string_view type_names[] = {
+        "Normal", "Fire", "Water", "Grass", "Electric", "Ground", "Rock", "Flying", "Bug", "Poison", "Ghost", "Dark"
+    };
+
+    constexpr bn::string_view stat_names[] = {
+        "Attack", "Defense", "Sp. Attack", "Sp. Defense", "Speed", "accuracy", "evasiveness"
+    };
+
+    // when nothing has pp left: typeless, and it hurts the user too
+    constexpr data::move_data struggle = {
+        "Struggle", data::type::normal, data::category::physical, 50, 0, 1, 0, false, data::effect::recoil, 100, 0,
+        0, false, 25
+    };
+
+    [[nodiscard]] int apply_stage(int value, int stage)
+    {
+        return stage >= 0 ? (value * (2 + stage)) / 2 : (value * 2) / (2 - stage);
+    }
+
+    // how well a move's type hits a monster: 0 to 16, where 4 is normal
+    [[nodiscard]] int effectiveness(data::type attack, const monster& target)
+    {
+        const data::monster_data& data = target.data();
+        int first = data::chart[int(attack)][int(data.types[0])];
+        return data.types_count > 1 ? first * data::chart[int(attack)][int(data.types[1])] : first * 2;
+    }
+
+    [[nodiscard]] bool has_type(const monster& m, data::type type)
+    {
+        const data::monster_data& data = m.data();
+        return data.types[0] == type || (data.types_count > 1 && data.types[1] == type);
+    }
+
+    // a monster's max hp at another level, for showing it part way through levelling up
+    [[nodiscard]] int max_hp_at(const monster& m, int level)
+    {
+        monster copy = m;
+        copy.level = uint8_t(level);
+        return copy.max_hp();
+    }
+
+    [[nodiscard]] bn::string<96> sentence(const bn::string_view& a, const bn::string_view& b = "",
+                                          const bn::string_view& c = "", const bn::string_view& d = "")
+    {
+        bn::string<96> result(a);
+        result.append(b);
+        result.append(c);
+        result.append(d);
+        return result;
+    }
+
+    void fade(bn::fixed amount)
+    {
+        bn::bg_palettes::set_fade(bn::color(0, 0, 0), amount);
+        bn::sprite_palettes::set_fade(bn::color(0, 0, 0), amount);
+    }
+}
+
+battle::battle(int species, int level) :
+    _wild(make_monster(species, level)),
+    _active(first_able()),
+    _backdrop(bn::regular_bg_items::battle_marsh.create_bg(0, 0)),
+    _layer(0, 0),
+    _text(_layer, 0, message_y, screen_columns, message_height, true),
+    _foe(_wild.data().front, -front_sprite::size, foe_feet - _wild.data().front_bottom),
+    _jar(bn::sprite_items::jar.create_sprite(0, 0))
+{
+    fade(1);
+    _backdrop.set_top_left_position(0, 0);
+    _backdrop.set_priority(backdrop_priority);
+    _foe.set_bg_priority(sprite_priority);
+    _trainer = bn::sprite_items::trainer_back.create_sprite(0, 0);
+    _trainer->set_top_left_position(bn::display::width(), back_y);
+    _trainer->set_bg_priority(sprite_priority);
+    _jar.set_bg_priority(sprite_priority);
+    _jar.set_z_order(jar_z);
+    _jar.set_visible(false);
+    _shown_hp[1] = _wild.hp;
+    state().seen.set(species, true);
+    _update_daylight();
+
+    _push(event_kind::refresh, 1);
+    _say(sentence("A wild ", _wild.data().name, " appeared!"), true);
+    _send_out(_active, true);
+}
+
+monster& battle::_side(int side)
+{
+    return side ? _wild : state().party[_active];
+}
+
+bn::string<24> battle::_name(int side, bool starts_sentence)
+{
+    bn::string<24> result;
+
+    if(side)
+    {
+        result.append(starts_sentence ? "The wild " : "the wild ");
+    }
+
+    result.append(_side(side).data().name);
+    return result;
+}
+
+// --- working out a turn ----------------------------------------------------------------------------------
+
+void battle::_push(event_kind kind, int side, int value, int extra, const bn::string_view& text)
+{
+    BN_ASSERT(! _events.full(), "Too many battle events");
+    _events.push_back(event{ kind, uint8_t(side), value, extra, bn::string<96>(text) });
+}
+
+void battle::_say(const bn::string_view& text, bool wait)
+{
+    _push(wait ? event_kind::wait_text : event_kind::text, 0, 0, 0, text);
+}
+
+void battle::_tell(const bn::string_view& text)
+{
+    _events.clear();
+    _next_event = 0;
+    _event_frame = 0;
+    _say(text, true);
+    _phase = phase::events;
+}
+
+void battle::_run_turn(const choice& player)
+{
+    _events.clear();
+    _next_event = 0;
+    _event_frame = 0;
+    _phase = phase::events;
+    int foe_slot = _foe_move();
+
+    switch(player.what)
+    {
+
+    case choice::kind::run:
+        if(_try_run())
+        {
+            _say("You got away safely.");
+            _ending = outcome::ran;
+            _push(event_kind::finish);
+            return;
+        }
+
+        _say("You couldn't get away!");
+        break;
+
+    case choice::kind::item:
+        if(data::items[player.index].kind == data::use::capture)
+        {
+            _throw_jar();
+
+            if(_ending != outcome::none)
+            {
+                return;
+            }
+        }
+        else
+        {
+            game_state& s = state();
+            monster& target = s.party[player.target];
+            bn::string<64> message;
+            use_item(player.index, target, message);
+            --s.bag[player.index];
+            _say(sentence("You used the ", data::items[player.index].name, "."));
+
+            if(player.target == _active)
+            {
+                _push(event_kind::hp, 0, target.hp);
+                _push(event_kind::refresh, 0);
+            }
+
+            _say(message);
+        }
+
+        break;
+
+    case choice::kind::swap:
+        _say(sentence("Come back, ", _side(0).data().name, "!"));
+        _push(event_kind::recall);
+        _send_out(player.index, false);
+        break;
+
+    case choice::kind::move:
+    {
+        bool player_first = _goes_first(player.index, foe_slot);
+        int order[] = { player_first ? 0 : 1, player_first ? 1 : 0 };
+
+        for(int side : order)
+        {
+            if(_ending != outcome::none || _side(0).fainted())
+            {
+                break;
+            }
+
+            _use_move(side, side ? foe_slot : player.index);
+        }
+
+        if(_ending == outcome::none && ! _side(0).fainted())
+        {
+            _end_of_turn();
+        }
+
+        return;
+    }
+
+    default:
+        break;
+    }
+
+    if(_ending == outcome::none)
+    {
+        _use_move(1, foe_slot);
+    }
+
+    if(_ending == outcome::none && ! _side(0).fainted())
+    {
+        _end_of_turn();
+    }
+}
+
+bool battle::_try_run()
+{
+    ++_run_attempts;
+    int player = _speed(0);
+    int foe = bn::max(_speed(1), 1);
+
+    if(player >= foe)
+    {
+        return true;
+    }
+
+    // gen 3's odds: better the faster you are, and with every try
+    int odds = ((player * 128) / foe + 30 * _run_attempts) % 256;
+    return rng().get_int(256) < odds;
+}
+
+int battle::_foe_move()
+{
+    int usable[max_moves];
+    int count = 0;
+
+    for(int slot = 0; slot < max_moves; ++slot)
+    {
+        if(_wild.moves[slot] >= 0 && _wild.pp[slot])
+        {
+            usable[count++] = slot;
+        }
+    }
+
+    return count ? usable[rng().get_int(count)] : -1;
+}
+
+int battle::_speed(int side)
+{
+    const monster& m = _side(side);
+    int speed = apply_stage(m.stat(stat_id::speed), _fighters[side].stages[int(data::stat::speed)]);
+    return m.status == data::status::paralysis ? speed / 4 : speed;
+}
+
+bool battle::_goes_first(int player_move, int foe_move)
+{
+    int player_priority = player_move >= 0 ? data::moves[_side(0).moves[player_move]].priority : 0;
+    int foe_priority = foe_move >= 0 ? data::moves[_wild.moves[foe_move]].priority : 0;
+
+    if(player_priority != foe_priority)
+    {
+        return player_priority > foe_priority;
+    }
+
+    int player_speed = _speed(0);
+    int foe_speed = _speed(1);
+    return player_speed != foe_speed ? player_speed > foe_speed : rng().get_bool();
+}
+
+bool battle::_can_act(int side)
+{
+    monster& m = _side(side);
+    fighter& f = _fighters[side];
+
+    if(m.status == data::status::sleep)
+    {
+        if(m.sleep_turns)
+        {
+            --m.sleep_turns;
+        }
+
+        if(m.sleep_turns)
+        {
+            _say(sentence(_name(side), " is fast asleep."));
+            return false;
+        }
+
+        m.status = data::status::none;
+        _push(event_kind::refresh, side);
+        _say(sentence(_name(side), " woke up!"));
+    }
+
+    if(m.status == data::status::paralysis && rng().get_int(4) == 0)
+    {
+        _say(sentence(_name(side), " is paralysed! It can't move!"));
+        return false;
+    }
+
+    if(f.confusion)
+    {
+        if(--f.confusion == 0)
+        {
+            _say(sentence(_name(side), " is no longer confused."));
+            return true;
+        }
+
+        _say(sentence(_name(side), " is confused!"));
+
+        if(rng().get_bool())
+        {
+            // a typeless 40 power hit on itself
+            int attack = apply_stage(m.stat(stat_id::attack), f.stages[int(data::stat::attack)]);
+            int defense = apply_stage(m.stat(stat_id::defense), f.stages[int(data::stat::defense)]);
+            int damage = ((2 * m.level / 5 + 2) * 40 * attack / bn::max(defense, 1)) / 50 + 2;
+            _say("It hurt itself in its confusion!");
+            _hurt(side, damage);
+            _check_faint(side);
+            return false;
+        }
+    }
+
+    return true;
+}
+
+void battle::_use_move(int side, int slot)
+{
+    monster& user = _side(side);
+    monster& target = _side(1 - side);
+
+    if(user.fainted() || target.fainted() || ! _can_act(side))
+    {
+        return;
+    }
+
+    const data::move_data& move = slot >= 0 ? data::moves[user.moves[slot]] : struggle;
+
+    if(slot >= 0 && user.pp[slot])
+    {
+        --user.pp[slot];
+    }
+
+    _say(sentence(_name(side), " used ", move.name, "!"));
+    _push(event_kind::attack, side, move.group == data::category::status);
+
+    if(move.accuracy)
+    {
+        const fighter& f = _fighters[side];
+        int stage = bn::clamp(f.stages[int(data::stat::accuracy)] -
+                              _fighters[1 - side].stages[int(data::stat::evasion)], -max_stage, max_stage);
+        int chance = stage >= 0 ? (move.accuracy * (3 + stage)) / 3 : (move.accuracy * 3) / (3 - stage);
+
+        if(rng().get_int(100) >= chance)
+        {
+            _say(sentence(_name(side), "'s attack missed!"));
+            return;
+        }
+    }
+
+    if(move.group == data::category::status)
+    {
+        _apply_effect(side, move, 0);
+        return;
+    }
+
+    int effect = &move == &struggle ? 4 : effectiveness(move.kind, target);
+
+    if(! effect)
+    {
+        _say(sentence("It doesn't affect ", _name(1 - side, false), "..."));
+        return;
+    }
+
+    // gen 3's damage formula
+    bool physical = move.group == data::category::physical;
+    const fighter& uf = _fighters[side];
+    const fighter& tf = _fighters[1 - side];
+    int attack_stat = int(physical ? data::stat::attack : data::stat::sp_attack);
+    int defense_stat = int(physical ? data::stat::defense : data::stat::sp_defense);
+    bool critical = rng().get_int(move.keen ? 8 : 16) == 0;
+    // a critical hit ignores the user's drops and the target's rises
+    int attack_stage = critical ? bn::max(int(uf.stages[attack_stat]), 0) : uf.stages[attack_stat];
+    int defense_stage = critical ? bn::min(int(tf.stages[defense_stat]), 0) : tf.stages[defense_stat];
+    int attack = apply_stage(user.stat(stat_id(attack_stat + 1)), attack_stage);
+    int defense = bn::max(apply_stage(target.stat(stat_id(defense_stat + 1)), defense_stage), 1);
+
+    if(physical && user.status == data::status::burn)
+    {
+        attack /= 2;
+    }
+
+    int damage = ((2 * user.level / 5 + 2) * move.power * attack / defense) / 50 + 2;
+
+    if(critical)
+    {
+        damage *= 2;
+    }
+
+    if(&move != &struggle && has_type(user, move.kind))
+    {
+        damage = (damage * 3) / 2;
+    }
+
+    damage = (damage * effect) / 4;
+    damage = bn::max((damage * rng().get_int(85, 101)) / 100, 1);
+    damage = bn::min(damage, int(target.hp));
+    _hurt(1 - side, damage);
+
+    if(critical)
+    {
+        _say("A critical hit!");
+    }
+
+    if(effect > 4)
+    {
+        _say("It's super effective!");
+    }
+    else if(effect < 4)
+    {
+        _say("It's not very effective...");
+    }
+
+    _apply_effect(side, move, damage);
+    _check_faint(1 - side);
+    _check_faint(side);
+}
+
+void battle::_hurt(int side, int damage)
+{
+    monster& m = _side(side);
+    m.hp = uint16_t(bn::max(int(m.hp) - damage, 0));
+    _push(event_kind::hit, side);
+    _push(event_kind::hp, side, m.hp);
+}
+
+void battle::_apply_effect(int side, const data::move_data& move, int damage)
+{
+    monster& user = _side(side);
+    bool status_move = move.group == data::category::status;
+
+    if(move.chance < 100 && rng().get_int(100) >= move.chance)
+    {
+        return;
+    }
+
+    switch(move.what)
+    {
+
+    case data::effect::status:
+        if(! _side(1 - side).fainted())
+        {
+            _give_status(1 - side, data::status(move.arg), status_move);
+        }
+
+        break;
+
+    case data::effect::stat:
+    {
+        int target = move.self ? side : 1 - side;
+
+        if(! _side(target).fainted())
+        {
+            _change_stage(target, move.arg, move.stages, status_move);
+        }
+
+        break;
+    }
+
+    case data::effect::heal:
+    {
+        int healed = bn::min((user.max_hp() * move.share) / 100, user.max_hp() - user.hp);
+
+        if(healed <= 0)
+        {
+            _say("But it failed!");
+            break;
+        }
+
+        user.hp = uint16_t(user.hp + healed);
+        _push(event_kind::hp, side, user.hp);
+        _say(sentence(_name(side), " got some of its strength back."));
+        break;
+    }
+
+    case data::effect::drain:
+    {
+        int healed = bn::min(bn::max((damage * move.share) / 100, 1), user.max_hp() - user.hp);
+
+        if(healed > 0)
+        {
+            user.hp = uint16_t(user.hp + healed);
+            _push(event_kind::hp, side, user.hp);
+            _say(sentence(_name(1 - side), " had its strength drained!"));
+        }
+
+        break;
+    }
+
+    case data::effect::recoil:
+        _hurt(side, bn::max((damage * move.share) / 100, 1));
+        _say(sentence(_name(side), " is hit by the recoil!"));
+        break;
+
+    default:
+        if(status_move)
+        {
+            _say("But nothing happened.");
+        }
+
+        break;
+    }
+}
+
+bool battle::_give_status(int target, data::status status, bool said_on_fail)
+{
+    monster& m = _side(target);
+    fighter& f = _fighters[target];
+
+    if(status == data::status::confusion)
+    {
+        if(f.confusion)
+        {
+            if(said_on_fail)
+            {
+                _say(sentence(_name(target), " is already confused!"));
+            }
+
+            return false;
+        }
+
+        f.confusion = uint8_t(rng().get_int(confusion_min, confusion_limit));
+        _say(sentence(_name(target), " became confused!"));
+        return true;
+    }
+
+    bool immune = (status == data::status::burn && has_type(m, data::type::fire)) ||
+                  (status == data::status::poison && has_type(m, data::type::poison));
+
+    if(m.status != data::status::none || immune)
+    {
+        if(said_on_fail)
+        {
+            _say("But it failed!");
+        }
+
+        return false;
+    }
+
+    m.status = status;
+    _push(event_kind::refresh, target);
+
+    switch(status)
+    {
+
+    case data::status::burn:
+        _say(sentence(_name(target), " was burned!"));
+        break;
+
+    case data::status::poison:
+        _say(sentence(_name(target), " was poisoned!"));
+        break;
+
+    case data::status::paralysis:
+        _say(sentence(_name(target), " is paralysed! It may not be able to move!"));
+        break;
+
+    default:
+        m.sleep_turns = uint8_t(rng().get_int(sleep_min, sleep_limit));
+        _say(sentence(_name(target), " fell asleep!"));
+        break;
+    }
+
+    return true;
+}
+
+void battle::_change_stage(int target, int stat, int stages, bool said_on_fail)
+{
+    int8_t& stage = _fighters[target].stages[stat];
+
+    if((stages > 0 && stage >= max_stage) || (stages < 0 && stage <= -max_stage))
+    {
+        if(said_on_fail)
+        {
+            _say(sentence(_name(target), "'s ", stat_names[stat], stages > 0 ? " won't go any higher!" :
+                                                                                 " won't go any lower!"));
+        }
+
+        return;
+    }
+
+    stage = int8_t(bn::clamp(stage + stages, -max_stage, max_stage));
+    bn::string_view how = stages > 1 ? " rose sharply!" : stages > 0 ? " rose!" : stages < -1 ? " fell sharply!" :
+                                                                                               " fell!";
+    _say(sentence(_name(target), "'s ", stat_names[stat], how));
+}
+
+bool battle::_check_faint(int side)
+{
+    if(! _side(side).fainted() || _fainted_said[side])
+    {
+        return false;
+    }
+
+    _fainted_said[side] = true;
+    _push(event_kind::faint, side);
+    _say(sentence(_name(side), " fainted!"), true);
+
+    if(side)
+    {
+        _award_exp();
+        _ending = outcome::won;
+        _push(event_kind::finish);
+    }
+    else
+    {
+        _participants &= uint8_t(~(1 << _active));
+
+        if(first_able() < 0)
+        {
+            _say("You have no monsters left that can fight!", true);
+            _ending = outcome::lost;
+            _push(event_kind::finish);
+        }
+    }
+
+    return true;
+}
+
+void battle::_award_exp()
+{
+    const game_state& s = state();
+    int count = 0;
+
+    for(int index = 0; index < s.party_count; ++index)
+    {
+        if((_participants & (1 << index)) && ! s.party[index].fainted())
+        {
+            ++count;
+        }
+    }
+
+    if(! count)
+    {
+        return;
+    }
+
+    // gen 3's: the yield by the foe's level over 7, shared out
+    int gained = bn::max((_wild.data().yield * _wild.level) / 7 / count, 1);
+
+    for(int index = 0; index < s.party_count; ++index)
+    {
+        if((_participants & (1 << index)) && ! s.party[index].fainted())
+        {
+            _grow(index, gained);
+        }
+    }
+}
+
+void battle::_grow(int index, int gained)
+{
+    monster& m = state().party[index];
+    bool shown = index == _active;
+
+    if(m.level >= max_level)
+    {
+        return;
+    }
+
+    _say(sentence(m.data().name, " gained ", bn::to_string<8>(gained), " experience points!"));
+    m.exp += gained;
+
+    while(m.level < max_level && m.exp >= exp_for_level(m.data(), m.level + 1))
+    {
+        if(shown)
+        {
+            _push(event_kind::exp, 0, exp_for_level(m.data(), m.level + 1));
+        }
+
+        int old_max = m.max_hp();
+        ++m.level;
+        m.hp = uint16_t(m.hp + m.max_hp() - old_max);
+
+        if(shown)
+        {
+            _push(event_kind::level, 0, m.level, m.hp);
+        }
+
+        _say(sentence(m.data().name, " grew to level ", bn::to_string<4>(m.level), "!"), true);
+
+        for(const data::learn& learn : m.learnable_now())
+        {
+            const char* move_name = data::moves[learn.move].name;
+
+            if(m.knows(learn.move))
+            {
+                continue;
+            }
+
+            if(m.learn(learn.move))
+            {
+                _say(sentence(m.data().name, " learned ", move_name, "!"), true);
+            }
+            else
+            {
+                _say(sentence(m.data().name, " wants to learn ", move_name, ", but it already knows four moves."),
+                     true);
+                _push(event_kind::learn, index, learn.move);
+            }
+        }
+    }
+
+    if(shown)
+    {
+        _push(event_kind::exp, 0, m.exp);
+    }
+}
+
+void battle::_throw_jar()
+{
+    game_state& s = state();
+    const data::item_data& jar = data::items[data::item::jar];
+    --s.bag[data::item::jar];
+    _push(event_kind::text, 0, 1, 0, sentence("You threw a ", jar.name, "!"));
+    _push(event_kind::jar_throw);
+
+    // gen 3's catch formula
+    int max = _wild.max_hp();
+    int odds = ((3 * max - 2 * _wild.hp) * _wild.data().catch_rate * jar.amount) / (3 * max);
+
+    if(_wild.status == data::status::sleep)
+    {
+        odds *= 2;
+    }
+    else if(_wild.status != data::status::none)
+    {
+        odds = (odds * 3) / 2;
+    }
+
+    odds = bn::max(odds, 1);
+    int shakes = 4;
+
+    if(odds < 255)
+    {
+        int shake_odds = 1048560 / bn::sqrt(bn::sqrt(16711680 / odds));
+        shakes = 0;
+
+        while(shakes < 4 && rng().get_int(65536) < shake_odds)
+        {
+            ++shakes;
+        }
+    }
+
+    _push(event_kind::jar_shake, 1, bn::min(shakes, 3));
+
+    if(shakes < 4)
+    {
+        constexpr bn::string_view escapes[] = {
+            "It burst straight back out!", "The lid rattled loose!", "So close... it slipped out!",
+            "It was nearly in there!"
+        };
+
+        _push(event_kind::jar_break);
+        _say(escapes[shakes]);
+        return;
+    }
+
+    _say(sentence("Got it! ", _wild.data().name, " is in the jar!"), true);
+    bool to_party = s.party_count < party_size;
+    add_monster(_wild);
+    _say(sentence(_wild.data().name, to_party ? " joined your party." : " was put in the box."), true);
+    _ending = outcome::caught;
+    _push(event_kind::finish);
+}
+
+void battle::_send_out(int index, bool first)
+{
+    _active = index;
+    _participants |= uint8_t(1 << index);
+    _fighters[0] = fighter();
+    _fainted_said[0] = false;
+    // said while the trainer throws; otherwise first
+    _push(event_kind::text, 0, _trainer ? 1 : 0, 0,
+          sentence(first ? "Go, " : "Your turn, ", state().party[index].data().name, "!"));
+    _push(event_kind::send_out, 0, index, state().party[index].hp);
+}
+
+void battle::_end_of_turn()
+{
+    for(int side = 0; side < 2 && _ending == outcome::none; ++side)
+    {
+        monster& m = _side(side);
+
+        if(m.fainted() || (m.status != data::status::burn && m.status != data::status::poison))
+        {
+            continue;
+        }
+
+        int damage = bn::max(m.max_hp() / 8, 1);
+        _say(sentence(_name(side), m.status == data::status::burn ? " is hurt by its burn!" : " is hurt by poison!"));
+        m.hp = uint16_t(bn::max(int(m.hp) - damage, 0));
+        _push(event_kind::hp, side, m.hp);
+        _check_faint(side);
+    }
+}
+
+// --- the phases ------------------------------------------------------------------------------------------
+
+void battle::update()
+{
+    ++_frame;
+    _update_daylight();
+
+    switch(_phase)
+    {
+
+    case phase::intro:
+        _animate_intro();
+        break;
+
+    case phase::events:
+        _play();
+        break;
+
+    case phase::action:
+        _update_action();
+        break;
+
+    case phase::moves:
+        _update_moves();
+        break;
+
+    case phase::bag:
+        _update_bag();
+        break;
+
+    case phase::item_target:
+        _update_item_target();
+        break;
+
+    case phase::party:
+    case phase::forced_party:
+        _update_party();
+        break;
+
+    case phase::learn_ask:
+    case phase::learn_pick:
+        _update_learn();
+        break;
+
+    case phase::fade_out:
+        fade(bn::fixed(bn::min(_frame, fade_frames)) / fade_frames);
+
+        if(_frame > fade_frames)
+        {
+            _result = _ending;
+        }
+
+        break;
+
+    default:
+        break;
+    }
+
+    // a breath every so often while it waits for the player
+    if(_panel_shown[1])
+    {
+        _foe.set_frame((_frame / 32) % 4 == 3 ? 1 : 0);
+    }
+
+    _text.update();
+    _layer.update();
+}
+
+void battle::_animate_intro()
+{
+    int f = bn::min(_frame, intro_frames);
+    fade(bn::fixed(bn::max(16 - f, 0)) / 16);
+    _foe.set_position(-front_sprite::size + ((foe_x + front_sprite::size) * f) / intro_frames, _foe.y());
+    _trainer->set_top_left_position(bn::display::width() - ((bn::display::width() - back_x) * f) / intro_frames,
+                                    back_y);
+
+    if(_frame >= intro_frames)
+    {
+        _phase = phase::events;
+    }
+}
+
+void battle::_next_phase()
+{
+    if(_ending != outcome::none)
+    {
+        return;
+    }
+
+    if(_side(0).fainted())
+    {
+        _hide_scene();
+        _party.emplace(_layer, party_screen::mode::forced, _active);
+        _phase = phase::forced_party;
+        return;
+    }
+
+    _open_action();
+}
+
+void battle::_open_action()
+{
+    _phase = phase::action;
+    _text.set_line_width(prompt_width);
+    _text.show(sentence("What will ", _side(0).data().name, " do?"), text_box::mode::hold);
+    _menu.emplace(_layer, 18, message_y, 12, message_height, action_names, 2, false, _last_action);
+}
+
+void battle::_update_action()
+{
+    int chosen = _menu->update();
+
+    if(chosen == menu::waiting)
+    {
+        return;
+    }
+
+    _last_action = chosen;
+    _menu.reset();
+    _text.close();
+    _text.reset_line_width();
+    _text.redraw();
+    const monster& m = _side(0);
+
+    switch(chosen)
+    {
+
+    case 0:
+    {
+        bool any = false;
+
+        for(int slot = 0; slot < max_moves; ++slot)
+        {
+            any = any || (m.moves[slot] >= 0 && m.pp[slot]);
+        }
+
+        if(any)
+        {
+            _open_moves();
+        }
+        else
+        {
+            _run_turn(choice{ choice::kind::move, -1, -1 });
+        }
+
+        break;
+    }
+
+    case 1:
+        _hide_scene();
+        _bag.emplace(_layer);
+        _phase = phase::bag;
+        break;
+
+    case 2:
+        _hide_scene();
+        _party.emplace(_layer, party_screen::mode::battle, _active);
+        _phase = phase::party;
+        break;
+
+    default:
+        _run_turn(choice{ choice::kind::run, 0, -1 });
+        break;
+    }
+}
+
+void battle::_open_moves()
+{
+    const monster& m = _side(0);
+    bn::string_view names[max_moves];
+
+    for(int slot = 0; slot < max_moves; ++slot)
+    {
+        names[slot] = m.moves[slot] >= 0 ? bn::string_view(data::moves[m.moves[slot]].name) : bn::string_view("-");
+    }
+
+    _phase = phase::moves;
+    _menu.emplace(_layer, 0, message_y, 20, message_height, bn::span<const bn::string_view>(names, max_moves), 2, true,
+                  _last_move);
+    _layer.panel(20, message_y, 10, message_height);
+    _info_slot = -1;
+    _show_move_info(_menu->selected());
+}
+
+void battle::_show_move_info(int slot)
+{
+    if(slot == _info_slot)
+    {
+        return;
+    }
+
+    _info_slot = slot;
+    _info_labels.clear();
+    const monster& m = _side(0);
+
+    if(m.moves[slot] < 0)
+    {
+        return;
+    }
+
+    const data::move_data& move = data::moves[m.moves[slot]];
+    bn::string<16> pp = "PP ";
+    pp.append(bn::to_string<4>(m.pp[slot]));
+    pp.push_back('/');
+    pp.append(bn::to_string<4>(move.pp));
+    ui_text::print(_info_labels, 168, 124, pp, m.pp[slot] ? tone::bright : tone::dim);
+    ui_text::print(_info_labels, 168, 138, type_names[int(move.kind)], tone::dim);
+}
+
+void battle::_update_moves()
+{
+    int chosen = _menu->update();
+
+    if(chosen == menu::waiting)
+    {
+        _show_move_info(_menu->selected());
+        return;
+    }
+
+    const monster& m = _side(0);
+
+    if(chosen >= 0 && (m.moves[chosen] < 0 || ! m.pp[chosen]))
+    {
+        return;
+    }
+
+    _menu.reset();
+    _info_labels.clear();
+    _text.redraw();
+
+    if(chosen == menu::cancelled)
+    {
+        _open_action();
+        return;
+    }
+
+    _last_move = chosen;
+    _run_turn(choice{ choice::kind::move, int8_t(chosen), -1 });
+}
+
+void battle::_update_bag()
+{
+    int chosen = _bag->update();
+
+    if(chosen == menu::waiting)
+    {
+        return;
+    }
+
+    _bag.reset();
+
+    if(chosen == menu::cancelled)
+    {
+        _show_scene();
+        _open_action();
+        return;
+    }
+
+    const game_state& s = state();
+
+    switch(data::items[chosen].kind)
+    {
+
+    case data::use::capture:
+        _show_scene();
+
+        if(s.party_count >= party_size && s.box_count >= box_size)
+        {
+            _tell("There's no room for another monster.");
+        }
+        else
+        {
+            _run_turn(choice{ choice::kind::item, int8_t(chosen), -1 });
+        }
+
+        break;
+
+    case data::use::repel:
+        _show_scene();
+        _tell("That's no use in a battle.");
+        break;
+
+    default:
+        _pending_item = chosen;
+        _party.emplace(_layer, party_screen::mode::item);
+        _phase = phase::item_target;
+        break;
+    }
+}
+
+void battle::_update_item_target()
+{
+    int chosen = _party->update();
+
+    if(chosen == menu::waiting)
+    {
+        return;
+    }
+
+    _party.reset();
+    _show_scene();
+
+    if(chosen == menu::cancelled)
+    {
+        _open_action();
+        return;
+    }
+
+    // tried on a copy first: an item that would do nothing isn't used up
+    monster copy = state().party[chosen];
+    bn::string<64> message;
+
+    if(! use_item(_pending_item, copy, message))
+    {
+        _tell(message);
+        return;
+    }
+
+    _run_turn(choice{ choice::kind::item, int8_t(_pending_item), int8_t(chosen) });
+}
+
+void battle::_update_party()
+{
+    int chosen = _party->update();
+
+    if(chosen == menu::waiting)
+    {
+        return;
+    }
+
+    bool forced = _phase == phase::forced_party;
+    _party.reset();
+    _show_scene();
+
+    if(chosen == menu::cancelled)
+    {
+        _open_action();
+        return;
+    }
+
+    if(forced)
+    {
+        _events.clear();
+        _next_event = 0;
+        _event_frame = 0;
+        _send_out(chosen, true);
+        _phase = phase::events;
+        return;
+    }
+
+    _run_turn(choice{ choice::kind::swap, int8_t(chosen), -1 });
+}
+
+void battle::_update_learn()
+{
+    event& current = _events[_next_event];
+    monster& m = state().party[current.side];
+    const char* move_name = data::moves[current.value].name;
+    bn::string<96> outcome_text;
+
+    if(_phase == phase::learn_ask)
+    {
+        int answer = _question->update();
+
+        if(answer == menu::waiting)
+        {
+            return;
+        }
+
+        _question.reset();
+
+        if(answer == 0)
+        {
+            bn::string_view names[max_moves + 1];
+
+            for(int slot = 0; slot < max_moves; ++slot)
+            {
+                names[slot] = data::moves[m.moves[slot]].name;
+            }
+
+            names[max_moves] = "Keep them";
+            _text.show(sentence("Which move should ", m.data().name, " forget?"), text_box::mode::hold);
+            _menu.emplace(_layer, 17, 4, 13, 10, bn::span<const bn::string_view>(names, max_moves + 1));
+            _phase = phase::learn_pick;
+            return;
+        }
+
+        outcome_text = sentence(m.data().name, " didn't learn ", move_name, ".");
+    }
+    else
+    {
+        int slot = _menu->update();
+
+        if(slot == menu::waiting)
+        {
+            return;
+        }
+
+        _menu.reset();
+
+        if(slot >= 0 && slot < max_moves)
+        {
+            outcome_text = sentence(m.data().name, " forgot ", data::moves[m.moves[slot]].name, " and learned ");
+            outcome_text.append(move_name);
+            outcome_text.append("!");
+            m.moves[slot] = int8_t(current.value);
+            m.pp[slot] = data::moves[current.value].pp;
+        }
+        else
+        {
+            outcome_text = sentence(m.data().name, " didn't learn ", move_name, ".");
+        }
+    }
+
+    _text.close();
+    _draw_panel(0);
+    event said{ event_kind::wait_text, 0, 0, 0, outcome_text };
+    _events.insert(_events.begin() + _next_event + 1, said);
+    ++_next_event;
+    _event_frame = 0;
+    _phase = phase::events;
+}
+
+// --- the display -----------------------------------------------------------------------------------------
+
+void battle::_play()
+{
+    if(_next_event >= _events.size())
+    {
+        _events.clear();
+        _next_event = 0;
+        _event_frame = 0;
+        _next_phase();
+        return;
+    }
+
+    if(_play_event(_events[_next_event]))
+    {
+        ++_next_event;
+        _event_frame = 0;
+    }
+}
+
+bool battle::_play_event(event& current)
+{
+    int f = _event_frame++;
+    int side = current.side;
+
+    switch(current.kind)
+    {
+
+    case event_kind::text:
+    case event_kind::wait_text:
+        if(f == 0)
+        {
+            _text.show(current.text, current.kind == event_kind::wait_text ? text_box::mode::wait :
+                                                                              text_box::mode::timed);
+            // a line with value 1 carries on with what follows while it shows
+            return current.value == 1;
+        }
+
+        return ! _text.active();
+
+    case event_kind::refresh:
+        _draw_panel(side);
+        return true;
+
+    case event_kind::hp:
+    {
+        int max = side ? _wild.max_hp() : max_hp_at(state().party[_shown_active], _shown_level);
+        int step = bn::max(max / 48, 1);
+        int& shown = _shown_hp[side];
+        shown = shown < current.value ? bn::min(shown + step, int(current.value)) :
+                                        bn::max(shown - step, int(current.value));
+        _draw_bars();
+        return shown == current.value && f >= 8;
+    }
+
+    case event_kind::attack:
+    {
+        // a lunge at the other side, or a hop for a move that doesn't touch it
+        int reach = f < 6 ? f : 12 - f;
+        int dx = current.value ? 0 : (side ? -reach : reach);
+        int dy = current.value ? -bn::min(reach, 4) : 0;
+
+        if(side)
+        {
+            _foe.set_position(foe_x + dx, foe_feet - _wild.data().front_bottom + dy);
+        }
+        else if(_back)
+        {
+            _back->set_top_left_position(back_x + dx, back_y + dy);
+        }
+
+        return f >= 12;
+    }
+
+    case event_kind::hit:
+    {
+        bool visible = (f / 3) % 2 == 1 || f >= 18;
+
+        if(side)
+        {
+            _foe.set_visible(visible);
+        }
+        else if(_back)
+        {
+            _back->set_visible(visible);
+        }
+
+        return f >= 18;
+    }
+
+    case event_kind::faint:
+        if(side)
+        {
+            _foe.set_position(foe_x, foe_feet - _wild.data().front_bottom + f * 2);
+        }
+        else if(_back)
+        {
+            _back->set_top_left_position(back_x, back_y + f * 4);
+        }
+
+        if(f < 16)
+        {
+            return false;
+        }
+
+        if(side)
+        {
+            _foe.set_visible(false);
+        }
+        else
+        {
+            _back.reset();
+        }
+
+        _hide_panel(side);
+        return true;
+
+    case event_kind::send_out:
+    {
+        // with the trainer still there: the throw, then they slide away as the monster appears
+        int appear = _trainer ? 16 : 0;
+
+        if(_trainer)
+        {
+            _trainer->set_tiles(bn::sprite_items::trainer_back.tiles_item(), bn::min(f / 8, trainer_frames - 1));
+
+            if(f >= 16)
+            {
+                _trainer->set_top_left_position(back_x - (f - 16) * 4, back_y);
+            }
+        }
+
+        if(f == appear)
+        {
+            const monster& m = state().party[current.value];
+            _shown_active = current.value;
+            _shown_hp[0] = current.extra;
+            _shown_level = m.level;
+            _shown_exp = m.exp;
+            _back = m.data().back.create_sprite(0, 0);
+            _back->set_top_left_position(back_x, back_y);
+            _back->set_bg_priority(sprite_priority);
+            _back->set_scale(bn::fixed(1) / 8);
+        }
+
+        if(f >= appear && f < appear + 12)
+        {
+            _back->set_scale(bn::fixed(f - appear + 1) / 12);
+        }
+
+        if(f == appear + 12)
+        {
+            _back->remove_affine_mat();
+            _draw_panel(0);
+        }
+
+        if(f < appear + 12 || (_trainer && f < 40))
+        {
+            return false;
+        }
+
+        _trainer.reset();
+        return true;
+    }
+
+    case event_kind::recall:
+        if(_back && f < 12)
+        {
+            _back->set_scale(bn::fixed(12 - f) / 12);
+            return false;
+        }
+
+        _back.reset();
+        _hide_panel(0);
+        return true;
+
+    case event_kind::exp:
+    {
+        const monster& m = state().party[_shown_active];
+        int base = exp_for_level(m.data(), _shown_level);
+        int next = exp_for_level(m.data(), _shown_level + 1);
+        int target = bn::min(int(current.value), next);
+        _shown_exp = bn::min(_shown_exp + bn::max((next - base) / 32, 1), target);
+        _draw_bars();
+        return _shown_exp >= target;
+    }
+
+    case event_kind::level:
+        _shown_level = current.value;
+        _shown_hp[0] = current.extra;
+        _shown_exp = exp_for_level(state().party[_shown_active].data(), _shown_level);
+        _draw_panel(0);
+        return true;
+
+    case event_kind::learn:
+        if(f == 0)
+        {
+            _text.show(sentence("Forget a move to make room for ", data::moves[current.value].name, "?"),
+                       text_box::mode::hold);
+            _question.emplace(_layer, 29, message_y - 1);
+            _phase = phase::learn_ask;
+        }
+
+        return false;
+
+    case event_kind::jar_throw:
+    {
+        // an arc from the bottom left onto the wild monster, which goes in in a flash
+        constexpr int flight = 24;
+        int target_x = foe_x + front_sprite::size / 2 - 8;
+        int target_y = 36;
+
+        if(f < flight)
+        {
+            _jar.set_visible(true);
+            _jar.set_tiles(bn::sprite_items::jar.tiles_item(), 0);
+            int x = 40 + ((target_x - 40) * f) / flight;
+            int y = 100 + ((target_y - 100) * f) / flight - (f * (flight - f)) / 4;
+            _jar.set_top_left_position(x, y);
+            return false;
+        }
+
+        if(f < flight + 12)
+        {
+            _jar.set_tiles(bn::sprite_items::jar.tiles_item(), 3);
+            // it blinks white, then it's gone
+            _foe.set_flash((f - flight) % 6 < 3);
+            return false;
+        }
+
+        if(f == flight + 12)
+        {
+            _foe.set_visible(false);
+            _foe.set_flash(false);
+            _jar.set_tiles(bn::sprite_items::jar.tiles_item(), 0);
+        }
+
+        // it drops onto the pad
+        int fall = f - flight - 12;
+        int landed = foe_feet - 16;
+        _jar.set_top_left_position(target_x, bn::min(target_y + fall * fall / 4, landed));
+        return target_y + fall * fall / 4 >= landed && fall > 16;
+    }
+
+    case event_kind::jar_shake:
+    {
+        // a pause, then each wobble: left, right, still
+        constexpr int wobble = 36;
+        int shake = (f - 20) / wobble;
+        int into = (f - 20) % wobble;
+        int frame = f < 20 || shake >= current.value ? 0 : into < 8 ? 1 : into < 16 ? 2 : 0;
+        _jar.set_tiles(bn::sprite_items::jar.tiles_item(), frame);
+        return f >= 20 + current.value * wobble + 12;
+    }
+
+    case event_kind::jar_break:
+        if(f == 0)
+        {
+            _jar.set_visible(false);
+            _foe.set_visible(true);
+        }
+
+        _foe.set_flash(f < 8 && f % 4 < 2);
+        return f >= 8;
+
+    case event_kind::finish:
+        _phase = phase::fade_out;
+        _frame = 0;
+        return false;
+
+    default:
+        break;
+    }
+
+    return true;
+}
+
+void battle::_draw_panel(int side)
+{
+    _panel_shown[side] = true;
+
+    if(side)
+    {
+        _foe_labels.clear();
+        _layer.panel(1, 1, 13, 4);
+        ui_text::print(_foe_labels, 14, 10, _wild.data().name);
+        bn::string<8> level = "Lv";
+        level.append(bn::to_string<4>(_wild.level));
+        ui_text::print_right(_foe_labels, 106, 10, level, tone::dim);
+        ui_text::print(_foe_labels, 70, 10, status_tag(_wild.status), tone::dim);
+        ui_text::print(_foe_labels, 14, 21, "HP", tone::dim);
+    }
+    else
+    {
+        const monster& m = state().party[_shown_active];
+        _player_labels.clear();
+        _layer.panel(16, 9, 13, 6);
+        ui_text::print(_player_labels, 134, 74, m.data().name);
+        bn::string<8> level = "Lv";
+        level.append(bn::to_string<4>(_shown_level));
+        ui_text::print_right(_player_labels, 226, 74, level, tone::dim);
+        ui_text::print(_player_labels, 134, 85, "HP", tone::dim);
+        ui_text::print(_player_labels, 134, 96, status_tag(m.status), tone::dim);
+    }
+
+    _draw_bars();
+}
+
+void battle::_hide_panel(int side)
+{
+    _panel_shown[side] = false;
+
+    if(side)
+    {
+        _foe_labels.clear();
+        _layer.clear(1, 1, 13, 4);
+    }
+    else
+    {
+        _player_labels.clear();
+        _hp_labels.clear();
+        _layer.clear(16, 9, 13, 6);
+    }
+}
+
+void battle::_draw_bars()
+{
+    if(_panel_shown[1])
+    {
+        _layer.bar(4, 3, 9, _shown_hp[1], _wild.max_hp(), bar_kind::hp);
+    }
+
+    if(_panel_shown[0])
+    {
+        const monster& m = state().party[_shown_active];
+        int max = max_hp_at(m, _shown_level);
+        _layer.bar(19, 11, 9, _shown_hp[0], max, bar_kind::hp);
+        _hp_labels.clear();
+        bn::string<16> numbers = bn::to_string<8>(_shown_hp[0]);
+        numbers.push_back('/');
+        numbers.append(bn::to_string<8>(max));
+        ui_text::print_right(_hp_labels, 226, 96, numbers);
+
+        int base = exp_for_level(m.data(), _shown_level);
+        int next = exp_for_level(m.data(), _shown_level + 1);
+        _layer.bar(17, 13, 11, _shown_level >= max_level ? 1 : _shown_exp - base,
+                   _shown_level >= max_level ? 1 : next - base, bar_kind::exp);
+    }
+}
+
+void battle::_hide_scene()
+{
+    _backdrop.set_visible(false);
+    _foe.set_visible(false);
+
+    if(_back)
+    {
+        _back->set_visible(false);
+    }
+
+    _jar.set_visible(false);
+    _foe_labels.clear();
+    _player_labels.clear();
+    _hp_labels.clear();
+    _info_labels.clear();
+    _text.close();
+}
+
+void battle::_show_scene()
+{
+    _backdrop.set_visible(true);
+    _foe.set_visible(_panel_shown[1]);
+
+    if(_back)
+    {
+        _back->set_visible(true);
+    }
+
+    _text.redraw();
+
+    for(int side = 0; side < 2; ++side)
+    {
+        if(_panel_shown[side])
+        {
+            _draw_panel(side);
+        }
+    }
+}
+
+void battle::_update_daylight()
+{
+    int darkness = clock::darkness();
+
+    if(darkness == _darkness)
+    {
+        return;
+    }
+
+    _darkness = darkness;
+    bn::bg_palette_ptr palette = _backdrop.palette();
+    daylight::tint(palette, bn::regular_bg_items::battle_marsh.palette_item().colors_ref(), assets::battle_marsh_night,
+                   darkness);
+}
+
+}

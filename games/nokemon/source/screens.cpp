@@ -1,0 +1,646 @@
+#include "screens.h"
+
+#include "bn_keypad.h"
+#include "bn_sprite_items_cursor.h"
+
+#include "state.h"
+#include "ui_text.h"
+
+namespace nk
+{
+
+namespace
+{
+    using ui_text::tone;
+
+    constexpr int ui_priority = 0;
+    constexpr int cursor_z = -1;
+
+    constexpr bn::string_view type_names[] = {
+        "Normal", "Fire", "Water", "Grass", "Electric", "Ground", "Rock", "Flying", "Bug", "Poison", "Ghost", "Dark"
+    };
+
+    constexpr bn::string_view field_actions[] = { "Summary", "Move", "Cancel" };
+    constexpr bn::string_view battle_actions[] = { "Switch", "Summary", "Cancel" };
+
+    [[nodiscard]] bn::sprite_ptr make_cursor()
+    {
+        bn::sprite_ptr result = bn::sprite_items::cursor.create_sprite(0, 0);
+        result.set_bg_priority(ui_priority);
+        result.set_z_order(cursor_z);
+        return result;
+    }
+
+    // "20/21"
+    [[nodiscard]] bn::string<16> fraction(int value, int max)
+    {
+        bn::string<16> result = bn::to_string<16>(value);
+        result.push_back('/');
+        result.append(bn::to_string<8>(max));
+        return result;
+    }
+
+    [[nodiscard]] bn::string<8> level_of(const monster& m)
+    {
+        bn::string<8> result = "Lv";
+        result.append(bn::to_string<4>(m.level));
+        return result;
+    }
+}
+
+bn::string_view status_tag(data::status status)
+{
+    switch(status)
+    {
+
+    case data::status::burn:
+        return "BRN";
+
+    case data::status::poison:
+        return "PSN";
+
+    case data::status::paralysis:
+        return "PAR";
+
+    case data::status::sleep:
+        return "SLP";
+
+    default:
+        return "";
+    }
+}
+
+bool use_item(int item, monster& target, bn::istring& message)
+{
+    const data::item_data& data = data::items[item];
+    message.clear();
+
+    if(data.kind == data::use::heal && ! target.fainted() && target.hp < target.max_hp())
+    {
+        int healed = bn::min(int(data.amount), target.max_hp() - target.hp);
+        target.hp = uint16_t(target.hp + healed);
+        message.append(target.data().name);
+        message.append("'s HP went up by ");
+        message.append(bn::to_string<8>(healed));
+        message.append(".");
+        return true;
+    }
+
+    if(data.kind == data::use::cure && target.status != data::status::none && ! target.fainted())
+    {
+        target.status = data::status::none;
+        target.sleep_turns = 0;
+        message.append(target.data().name);
+        message.append(" is well again.");
+        return true;
+    }
+
+    message.append("It wouldn't do anything.");
+    return false;
+}
+
+screen_origin::screen_origin(ui_layer& layer) :
+    _layer(layer),
+    _x(layer.origin_x()),
+    _y(layer.origin_y())
+{
+    layer.set_origin(0, 0);
+    layer.clear();
+}
+
+screen_origin::~screen_origin()
+{
+    _layer.clear();
+    _layer.set_origin(_x, _y);
+}
+
+// --- the summary ----------------------------------------------------------------------------------------
+
+summary_screen::summary_screen(ui_layer& layer, bn::span<const monster> monsters, int index) :
+    _origin(layer),
+    _layer(layer),
+    _monsters(monsters),
+    _index(index)
+{
+    _draw();
+}
+
+summary_screen::~summary_screen()
+{
+    _layer.clear();
+}
+
+void summary_screen::_draw()
+{
+    const monster& m = _monsters[_index];
+    const data::monster_data& data = m.data();
+    _layer.clear();
+    _labels.clear();
+    _front.reset();
+    _front.emplace(data.front, 8, 8 + (96 - data.front_bottom) / 2);
+    _front->set_bg_priority(ui_priority);
+    _layer.panel(14, 1, 15, 12);
+    _layer.panel(1, 13, 28, 6);
+
+    ui_text::print(_labels, 120, 11, data.name);
+    ui_text::print_right(_labels, 224, 11, level_of(m), tone::dim);
+    bn::string<24> types(type_names[int(data.types[0])]);
+
+    if(data.types_count > 1)
+    {
+        types.append(" / ");
+        types.append(type_names[int(data.types[1])]);
+    }
+
+    ui_text::print(_labels, 120, 23, types, tone::dim);
+    ui_text::print_right(_labels, 224, 23, status_tag(m.status), tone::dim);
+
+    constexpr bn::string_view stat_names[] = { "HP", "Attack", "Defense", "Sp. Attack", "Sp. Defense", "Speed" };
+
+    for(int index = 0; index < 6; ++index)
+    {
+        int y = 37 + index * 11;
+        ui_text::print(_labels, 120, y, stat_names[index], tone::dim);
+        ui_text::print_right(_labels, 224, y, index == 0 ? fraction(m.hp, m.max_hp()) :
+                                                           bn::string<16>(bn::to_string<8>(m.stat(stat_id(index)))));
+    }
+
+    for(int slot = 0; slot < max_moves; ++slot)
+    {
+        int x = 22 + (slot % 2) * 106;
+        int y = 108 + (slot / 2) * 14;
+
+        if(m.moves[slot] < 0)
+        {
+            ui_text::print(_labels, x, y, "-", tone::dim);
+            continue;
+        }
+
+        const data::move_data& move = data::moves[m.moves[slot]];
+        ui_text::print(_labels, x, y, move.name);
+        ui_text::print_right(_labels, x + 98, y, fraction(m.pp[slot], move.pp), tone::dim);
+    }
+
+    bn::string<40> next = "To the next level: ";
+
+    if(m.level < max_level)
+    {
+        next.append(bn::to_string<8>(exp_for_level(data, m.level + 1) - m.exp));
+    }
+    else
+    {
+        next.append("-");
+    }
+
+    ui_text::print(_labels, 22, 136, next, tone::dim);
+}
+
+bool summary_screen::update()
+{
+    if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
+    {
+        return false;
+    }
+
+    int count = _monsters.size();
+
+    if(count > 1 && (bn::keypad::up_pressed() || bn::keypad::down_pressed()))
+    {
+        _index = (_index + (bn::keypad::up_pressed() ? count - 1 : 1)) % count;
+        _draw();
+    }
+
+    // a breath now and then
+    ++_frame;
+    _front->set_frame((_frame / 32) % 4 == 3 ? 1 : 0);
+    return true;
+}
+
+// --- the party ------------------------------------------------------------------------------------------
+
+namespace
+{
+    constexpr int slot_top(int index)
+    {
+        return 8 + index * 32;
+    }
+}
+
+party_screen::party_screen(ui_layer& layer, mode purpose, int active) :
+    _origin(layer),
+    _layer(layer),
+    _mode(purpose),
+    _active(active),
+    _selected(bn::max(active, 0)),
+    _cursor(make_cursor())
+{
+    _draw();
+}
+
+party_screen::~party_screen()
+{
+    _layer.clear();
+}
+
+void party_screen::_draw()
+{
+    const game_state& s = state();
+    _layer.clear();
+    _labels.clear();
+
+    for(int index = 0; index < s.party_count; ++index)
+    {
+        const monster& m = s.party[index];
+        int top = slot_top(index);
+        _layer.panel(1, 1 + index * 4, 28, 4);
+        ui_text::print(_labels, 22, top + 3, m.data().name, index == _moving ? tone::dim : tone::bright);
+        ui_text::print(_labels, 88, top + 3, level_of(m), tone::dim);
+        ui_text::print(_labels, 22, top + 14, status_tag(m.status), tone::dim);
+        ui_text::print(_labels, 126, top + 14, "HP", tone::dim);
+        _layer.bar(18, 3 + index * 4, 6, m.hp, m.max_hp(), bar_kind::hp);
+        ui_text::print_right(_labels, 224, top + 14, fraction(m.hp, m.max_hp()));
+    }
+
+    _layer.panel(0, 17, 30, 3);
+    _say(_mode == mode::item ? "Use it on which monster?" :
+         _mode == mode::forced ? "Who goes next?" :
+         _moving >= 0 ? "Move it where?" : "Choose a monster.");
+    _point();
+}
+
+void party_screen::_say(const bn::string_view& text)
+{
+    _prompt.clear();
+    ui_text::print(_prompt, 8, 140, text);
+}
+
+void party_screen::_point()
+{
+    _cursor.set_top_left_position(11, slot_top(_selected) + 8);
+}
+
+int party_screen::update()
+{
+    game_state& s = state();
+
+    if(_summary)
+    {
+        if(! _summary->update())
+        {
+            _summary.reset();
+            _cursor.set_visible(true);
+            _draw();
+        }
+
+        return menu::waiting;
+    }
+
+    if(_actions)
+    {
+        int chosen = _actions->update();
+
+        if(chosen == menu::waiting)
+        {
+            return chosen;
+        }
+
+        _actions.reset();
+        _draw();
+        return chosen == menu::cancelled ? menu::waiting : _act(chosen);
+    }
+
+    if(bn::keypad::up_pressed() || bn::keypad::down_pressed())
+    {
+        _selected = (_selected + (bn::keypad::up_pressed() ? s.party_count - 1 : 1)) % s.party_count;
+        _point();
+        return menu::waiting;
+    }
+
+    if(bn::keypad::b_pressed())
+    {
+        if(_moving >= 0)
+        {
+            _moving = -1;
+            _draw();
+            return menu::waiting;
+        }
+
+        return _mode == mode::forced ? menu::waiting : menu::cancelled;
+    }
+
+    if(! bn::keypad::a_pressed())
+    {
+        return menu::waiting;
+    }
+
+    if(_mode == mode::item)
+    {
+        return _selected;
+    }
+
+    if(_moving >= 0)
+    {
+        bn::swap(s.party[_moving], s.party[_selected]);
+        _moving = -1;
+        _draw();
+        return menu::waiting;
+    }
+
+    bn::string<40> question = "Do what with ";
+    question.append(s.party[_selected].data().name);
+    question.append("?");
+    _say(question);
+    bool field = _mode == mode::field;
+    _actions.emplace(_layer, 19, 9, 10, 7, field ? bn::span<const bn::string_view>(field_actions) :
+                                                    bn::span<const bn::string_view>(battle_actions));
+    return menu::waiting;
+}
+
+int party_screen::_act(int action)
+{
+    game_state& s = state();
+    bool field = _mode == mode::field;
+    bn::string_view chosen = (field ? field_actions : battle_actions)[action];
+
+    if(chosen == "Summary")
+    {
+        _labels.clear();
+        _prompt.clear();
+        _cursor.set_visible(false);
+        _summary.emplace(_layer, bn::span<const monster>(s.party.data(), s.party_count), _selected);
+        return menu::waiting;
+    }
+
+    if(chosen == "Move")
+    {
+        _moving = _selected;
+        _draw();
+        return menu::waiting;
+    }
+
+    if(chosen == "Switch")
+    {
+        const monster& m = s.party[_selected];
+        bn::string<40> problem(m.data().name);
+
+        if(_selected == _active)
+        {
+            problem.append(" is already out!");
+        }
+        else if(m.fainted())
+        {
+            problem.append(" can't fight!");
+        }
+        else
+        {
+            return _selected;
+        }
+
+        _say(problem);
+    }
+
+    return menu::waiting;
+}
+
+// --- the bag --------------------------------------------------------------------------------------------
+
+bag_screen::bag_screen(ui_layer& layer) :
+    _origin(layer),
+    _layer(layer),
+    _cursor(make_cursor())
+{
+    const game_state& s = state();
+
+    for(int item = 0; item < data::items_count; ++item)
+    {
+        if(s.bag[item])
+        {
+            _items.push_back(int8_t(item));
+        }
+    }
+
+    _draw();
+}
+
+bag_screen::~bag_screen()
+{
+    _layer.clear();
+}
+
+void bag_screen::_draw()
+{
+    const game_state& s = state();
+    _labels.clear();
+    _layer.panel(1, 1, 28, 13);
+    _layer.panel(0, 14, 30, 6);
+
+    // the items, then "Close"
+    int count = _items.size() + 1;
+
+    for(int row = 0; row < rows && _top + row < count; ++row)
+    {
+        int entry = _top + row;
+        int y = 12 + row * 14;
+
+        if(entry == _items.size())
+        {
+            ui_text::print(_labels, 22, y, "Close", tone::dim);
+            continue;
+        }
+
+        const data::item_data& item = data::items[_items[entry]];
+        ui_text::print(_labels, 22, y, item.name);
+        bn::string<8> amount = "x";
+        amount.append(bn::to_string<4>(s.bag[_items[entry]]));
+        ui_text::print_right(_labels, 220, y, amount, tone::dim);
+    }
+
+    _cursor.set_top_left_position(12, 12 + (_selected - _top) * 14 + 5);
+    _describe();
+}
+
+void bag_screen::_describe()
+{
+    _about.clear();
+    bn::string_view text = _selected < _items.size() ? bn::string_view(data::items[_items[_selected]].about) :
+                                                         bn::string_view("Put the bag away.");
+    bn::string<160> wrapped;
+    ui_text::wrap(text, 220, wrapped);
+    int line = 0;
+    int start = 0;
+
+    for(int index = 0; index <= wrapped.size() && line < 2; ++index)
+    {
+        if(index == wrapped.size() || wrapped[index] == '\n' || wrapped[index] == '\f')
+        {
+            ui_text::print(_about, 8, 118 + line * 14, bn::string_view(wrapped.data() + start, index - start));
+            start = index + 1;
+            ++line;
+        }
+    }
+}
+
+int bag_screen::update()
+{
+    int count = _items.size() + 1;
+
+    if(bn::keypad::b_pressed())
+    {
+        return menu::cancelled;
+    }
+
+    if(bn::keypad::a_pressed())
+    {
+        return _selected == _items.size() ? menu::cancelled : _items[_selected];
+    }
+
+    if(bn::keypad::up_pressed() || bn::keypad::down_pressed())
+    {
+        _selected = (_selected + (bn::keypad::up_pressed() ? count - 1 : 1)) % count;
+        _top = bn::clamp(_top, _selected - rows + 1, _selected);
+        _draw();
+    }
+
+    return menu::waiting;
+}
+
+// --- the box --------------------------------------------------------------------------------------------
+
+box_screen::box_screen(ui_layer& layer) :
+    _origin(layer),
+    _layer(layer),
+    _cursor(make_cursor())
+{
+    _draw();
+    _say("A moves a monster across. B closes the box.");
+}
+
+box_screen::~box_screen()
+{
+    _layer.clear();
+}
+
+void box_screen::_draw()
+{
+    const game_state& s = state();
+    _labels.clear();
+    _layer.panel(1, 1, 13, 13);
+    _layer.panel(15, 1, 14, 13);
+    _layer.panel(0, 14, 30, 6);
+    ui_text::print(_labels, 16, 10, "Party", tone::dim);
+    bn::string<16> title = "Box ";
+    title.append(fraction(s.box_count, box_size));
+    ui_text::print(_labels, 128, 10, title, tone::dim);
+
+    for(int index = 0; index < s.party_count; ++index)
+    {
+        const monster& m = s.party[index];
+        ui_text::print(_labels, 26, 26 + index * 14, m.data().name);
+        ui_text::print_right(_labels, 104, 26 + index * 14, level_of(m), tone::dim);
+    }
+
+    for(int row = 0; row < rows && _top + row < s.box_count; ++row)
+    {
+        const monster& m = s.box[_top + row];
+        ui_text::print(_labels, 138, 26 + row * 14, m.data().name);
+        ui_text::print_right(_labels, 224, 26 + row * 14, level_of(m), tone::dim);
+    }
+
+    _point();
+}
+
+void box_screen::_say(const bn::string_view& text)
+{
+    _message.clear();
+    ui_text::print(_message, 8, 118, text);
+}
+
+void box_screen::_point()
+{
+    bool empty = _side == 1 && state().box_count == 0;
+    _cursor.set_visible(! empty);
+    int x = _side == 0 ? 16 : 128;
+    _cursor.set_top_left_position(x, 26 + (_selected - (_side ? _top : 0)) * 14 + 5);
+}
+
+bool box_screen::update()
+{
+    const game_state& s = state();
+    int count = _side == 0 ? s.party_count : s.box_count;
+
+    if(bn::keypad::b_pressed())
+    {
+        return false;
+    }
+
+    if(bn::keypad::left_pressed() || bn::keypad::right_pressed())
+    {
+        _side = bn::keypad::right_pressed() ? 1 : 0;
+        _selected = 0;
+        _top = 0;
+        _draw();
+        return true;
+    }
+
+    if(count && (bn::keypad::up_pressed() || bn::keypad::down_pressed()))
+    {
+        _selected = (_selected + (bn::keypad::up_pressed() ? count - 1 : 1)) % count;
+
+        if(_side == 1)
+        {
+            int top = bn::clamp(_top, _selected - rows + 1, _selected);
+
+            if(top != _top)
+            {
+                _top = top;
+                _draw();
+            }
+        }
+
+        _point();
+        return true;
+    }
+
+    if(! count || ! bn::keypad::a_pressed())
+    {
+        return true;
+    }
+
+    bn::string<48> said(_side == 0 ? s.party[_selected].data().name : s.box[_selected].data().name);
+
+    if(_side == 0)
+    {
+        if(s.party_count <= 1)
+        {
+            _say("You can't put your last monster away.");
+            return true;
+        }
+
+        if(! deposit(_selected))
+        {
+            _say("The box is full.");
+            return true;
+        }
+
+        said.append(" went into the box.");
+    }
+    else
+    {
+        if(! withdraw(_selected))
+        {
+            _say("Your party is full.");
+            return true;
+        }
+
+        said.append(" joined your party.");
+    }
+
+    int left = _side == 0 ? s.party_count : s.box_count;
+    _selected = bn::min(_selected, bn::max(left - 1, 0));
+    _top = bn::clamp(_top, bn::max(_selected - rows + 1, 0), _selected);
+    _draw();
+    _say(said);
+    return true;
+}
+
+}

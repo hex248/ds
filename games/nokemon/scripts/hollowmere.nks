@@ -14,7 +14,12 @@ script jetty
   end
 
 script lantern
-  say "A magic lantern. Its warm light makes you feel rested."
+  say "A magic lantern. Its warm light washes over you."
+  heal
+  say "Your monsters look rested."
+  ask "Open the lantern's box?" lantern_done
+  box
+lantern_done:
   end
 
 script lab_door
@@ -39,6 +44,13 @@ script edith
 first:
   say "Oh! You gave me a start."
   say "Out walking in this fog? Mind the water's edge. It moves when you aren't looking."
+  # for now: edith hands over a fogling. content milestone 1 replaces this with the choice of three
+  say "Here, take this one with you. It's been restless in the lab all week."
+  givemon fogling 5
+  giveitem jar 5
+  giveitem salve 2
+  say "You got a Fogling, five jars and two salves!"
+  say "If it gets hurt, the lantern by the pond will see to it."
   set met_edith
   end
 

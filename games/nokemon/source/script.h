@@ -31,6 +31,9 @@ private:
     int _self = -1;
     int _wait = 0;
     bool _saying = false;
+    // a yes or no question: where a no goes
+    bool _asking = false;
+    int _no = 0;
     // a walk in progress: who (0 the player, 1 self) and the steps left
     int _walker = -1;
     bn::vector<direction, 16> _steps;

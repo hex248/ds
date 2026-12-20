@@ -14,8 +14,13 @@
 // other commands: clear flag, goto label, wait frames, look self|player up|down|left|right,
 // walk self|player dir..., warp map warp-name, hide (the npc), setvar/addvar var n,
 // ifvar var ==|<|>= n label. flags and vars are named; their numbers are generated.
+//
+// the party and the bag: heal (the whole party), box (opens the storage box), givemon monster level,
+// giveitem item count, and ask "question?" label, which jumps to the label if the answer is no.
 
 import { createRequire } from "node:module";
+import { ITEMS } from "../data/items.ts";
+import { MONSTERS } from "../data/monsters.ts";
 
 const require = createRequire(import.meta.url);
 const ui = require("./bible/ui.cjs");
@@ -38,6 +43,11 @@ export const OPS = [
   "setvar",
   "addvar",
   "ifvar",
+  "heal",
+  "box",
+  "givemon",
+  "giveitem",
+  "ask",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -202,6 +212,8 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
         case "end":
         case "face":
         case "hide":
+        case "heal":
+        case "box":
           code.push(op(cmd));
           return;
         case "look":
@@ -250,6 +262,25 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           jump(args[3], where);
           return;
         }
+        case "givemon": {
+          const monster = Object.keys(MONSTERS).indexOf(args[0]);
+          if (monster < 0) throw new Error(`${where}: no monster "${args[0]}"`);
+          const level = Number(args[1]);
+          if (!Number.isInteger(level) || level < 1 || level > 100) throw new Error(`${where}: bad level "${args[1]}"`);
+          code.push(op("givemon"), monster, level);
+          return;
+        }
+        case "giveitem": {
+          const item = Object.keys(ITEMS).indexOf(args[0]);
+          if (item < 0) throw new Error(`${where}: no item "${args[0]}"`);
+          code.push(op("giveitem"), item, Number(args[1] ?? 1));
+          return;
+        }
+        case "ask":
+          code.push(op("ask"));
+          u16(string(wrap(str(args[0]), where)));
+          jump(args[1], where);
+          return;
         default:
           throw new Error(`${where}: unknown command "${cmd}"`);
       }

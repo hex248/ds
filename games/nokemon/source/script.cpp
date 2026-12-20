@@ -2,6 +2,7 @@
 
 #include "actor.h"
 #include "field.h"
+#include "monster.h"
 #include "nk_script_data.h"
 #include "state.h"
 
@@ -24,6 +25,7 @@ void script::start(int id, int self)
     _self = self;
     _wait = 0;
     _saying = false;
+    _asking = false;
     _walker = -1;
 }
 
@@ -40,14 +42,20 @@ bool script::_ready(field& host)
         return false;
     }
 
-    if(_saying)
+    if(_saying || _asking)
     {
-        if(host.saying())
+        if(host.busy())
         {
             return false;
         }
 
+        if(_asking && ! host.answer())
+        {
+            _pc = _no;
+        }
+
         _saying = false;
+        _asking = false;
     }
 
     if(_walker >= 0)
@@ -194,6 +202,34 @@ void script::update(field& host)
             _pc = yes ? u16(_pc + 5) : _pc + 7;
             break;
         }
+
+        case op::heal_:
+            heal_party();
+            _pc += 1;
+            break;
+
+        case op::box_:
+            host.open_box();
+            _saying = true;
+            _pc += 1;
+            break;
+
+        case op::givemon_:
+            add_monster(make_monster(code[_pc + 1], code[_pc + 2]));
+            _pc += 3;
+            break;
+
+        case op::giveitem_:
+            s.bag[code[_pc + 1]] = uint8_t(bn::min(s.bag[code[_pc + 1]] + code[_pc + 2], 99));
+            _pc += 3;
+            break;
+
+        case op::ask_:
+            host.ask(script_data::strings[u16(_pc + 1)]);
+            _no = u16(_pc + 3);
+            _asking = true;
+            _pc += 5;
+            break;
 
         default:
             BN_ERROR("Unknown script op: ", int(instruction));
