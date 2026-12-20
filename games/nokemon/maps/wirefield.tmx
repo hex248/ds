@@ -234,7 +234,7 @@
   </object>
   <object id="51" name="walker" type="npc" x="272" y="320" width="16" height="16">
    <properties>
-    <property name="sprite" value="father"/>
+    <property name="sprite" value="townsfolk_d"/>
     <property name="facing" value="up"/>
     <property name="move" value="look"/>
     <property name="script" value="wirefield_walker"/>

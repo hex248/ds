@@ -124,54 +124,11 @@ const SPRITES: [string, Buf[]][] = [];
     [...still(scene.cloaked(true)), ...still(scene.cloaked(false)), ...still(scene.cloaked(true))],
   ]);
 }
-// people still to be drawn (milestone 5's art): the player recoloured, each its own hue, so they're
-// told apart in testing and plainly temporary
-const PEOPLE = ["father", "villager", "clerk", "guard", "townsfolk_a", "townsfolk_b", "townsfolk_c"];
+// every trainer's sprite must be drawn
 {
-  const base = SPRITES[0][1];
   const drawn = new Set(SPRITES.map(([name]) => name));
-  [...TRAINER_SPRITES, ...PEOPLE]
-    .filter((name) => !drawn.has(name))
-    .forEach((name, i) => {
-      const turn = ((i + 1) * 0.618) % 1;
-      SPRITES.push([name, base.map((b: Buf) => recolour(b, turn))]);
-    });
-}
-
-/** an image with every colour's hue turned by a share of the wheel */
-function recolour(b: Buf, turn: number) {
-  const out = new P.Buf(b.w, b.h);
-  for (let i = 0; i < b.px.length; i++) {
-    const p = b.px[i];
-    if (!(p >>> 24)) continue;
-    const [r, g, bl] = rgb(p).map((v) => v / 255);
-    const max = Math.max(r, g, bl);
-    const min = Math.min(r, g, bl);
-    const l = (max + min) / 2;
-    const d = max - min;
-    if (d < 0.08) {
-      out.px[i] = p;
-      continue;
-    }
-    const sat = d / (1 - Math.abs(2 * l - 1));
-    let h = max === r ? ((g - bl) / d) % 6 : max === g ? (bl - r) / d + 2 : (r - g) / d + 4;
-    h = (((h / 6 + turn) % 1) + 1) % 1;
-    // purple is the cloaks' alone: anything turned into it goes blue
-    if (h > 0.68 && h < 0.92) h = 0.6;
-    const c = (1 - Math.abs(2 * l - 1)) * sat;
-    const x = c * (1 - Math.abs(((h * 6) % 2) - 1));
-    const [r1, g1, b1] = [
-      [c, x, 0],
-      [x, c, 0],
-      [0, c, x],
-      [0, x, c],
-      [x, 0, c],
-      [c, 0, x],
-    ][Math.floor(h * 6) % 6];
-    const m = l - c / 2;
-    out.px[i] = P.col([r1, g1, b1].map((v) => Math.round((v + m) * 255)));
-  }
-  return out;
+  const missing = TRAINER_SPRITES.filter((name) => !drawn.has(name));
+  if (missing.length) throw new Error(`trainer sprites not drawn: ${missing.join(", ")}`);
 }
 
 // --- the player's portrait for the name entry: 64x80, as three 64x32 strips (sprites stop at 64) -------

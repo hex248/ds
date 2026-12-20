@@ -42,6 +42,11 @@ function dress(costume) {
         g[y][x] = ch;
       };
       costume.draw?.(view, put, frame, g);
+      // a child: rows taken out of the body, and the whole figure dropped to stand on the same feet
+      if (costume.shrink) {
+        const kept = g.filter((_, y) => !costume.shrink.includes(y));
+        return [...costume.shrink.map(() => Array(W).fill(".")), ...kept];
+      }
       return g;
     });
   }
@@ -61,6 +66,22 @@ function dress(costume) {
 }
 
 const rows = (text) => text.trim().split(/\s+/);
+
+/**
+ * a skirt or the tail of a long coat: from row `top` to `bottom`, flaring a pixel every few rows,
+ * outlined; `split` draws the coat's opening down the middle
+ */
+function hem(put, view, top, bottom, ch, { split = false, shade = ch } = {}) {
+  const [l, r] = view === "side" ? [4, 11] : [4, 11];
+  for (let y = top; y <= bottom; y++) {
+    const flare = Math.floor((y - top) / 3);
+    for (let x = l - flare; x <= r + flare; x++) {
+      const edge = x === l - flare || x === r + flare || y === bottom;
+      const middle = split && view === "front" && y > top && (x === 7 || x === 8);
+      put(x, y, edge ? "o" : middle ? (x === 7 ? "o" : shade) : x < l + 2 ? shade : ch);
+    }
+  }
+}
 
 // --- alma, the birdwatcher: an olive bucket hat and anorak, binoculars on her chest -------------
 const alma = dress({
@@ -306,11 +327,293 @@ const lizzy = dress({
   },
 });
 
-const PEOPLE = [alma, wren, hal, lineworker, lizzy];
+// --- the player's father: neat dark hair, stubble, a warm knit jumper -----------------------------
+const father = dress({
+  name: "father",
+  colours: {
+    G: R.wood[1], g: R.wood[2], l: R.wood[3],
+    L: R.wood[2], d: R.wood[2],
+    B: R.stone[1], b: R.stone[2], c: R.stone[3],
+    R: R.earth[0], r: R.earth[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      .....oooooo..... ....ohhhjjho.... ...ohhhhjjhho... ...oHhhhhhhHo...
+      ...oHhhhhhhHo... ...oHssssssHo... ...oHEksskEHo... ...osSssssSso...
+      ....oSSssSSo.... .....oSSSSo..... ...ooggSSggoo...`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....ohhhjjho.... ...ohhhhjjhho... ...oHhhhhhhHo...
+      ...oHhhhhhhHo... ...oHhhhhhhHo... ...oHhhhhhhHo... ...oHHhhhhHHo...
+      ....oHHHHHHo.... .....oSSSSo..... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....ohhjjho....
+      ....ohhhjjjhho.. ...ohhhhjjhhho.. ..ohHhhhhhhhho.. ..oHHhhhhhssho..
+      ...oHhhhhsssko.. ...ohHhhSssEso.. ....oHhhSSssso.. ....oHHHhSSso...
+      .....ooSSSoo.... .....ooSSSo.....`),
+  },
+  draw(view, put) {
+    // the jumper's ribbed hem and cuffs
+    if (view !== "side") for (let x = 4; x <= 11; x++) put(x, 19, "G");
+  },
+});
+
+// --- the villager: an older woman in a headscarf, a cardigan and a long skirt ---------------------
+const villager = dress({
+  name: "villager",
+  colours: {
+    A: R.marsh[1], a: R.marsh[2], q: R.marsh[3],
+    H: R.stone[3], h: R.stone[3],
+    G: R.earth[1], g: R.earth[2], l: R.earth[3],
+    L: R.earth[2], d: R.earth[2],
+    B: R.night[1], b: R.night[2], c: R.night[2],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oaqqqqao.... ...oaaqqqqaao... ...oAaaaaaaAo...
+      ...oAhhhhhhAo... ...oAssssssAo... ...oAEksskEAo... ...oASssssSAo...
+      ....oSssssSo.... .....oaaaao..... ...ooggaaggoo...`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oaqqqqao.... ...oaaqqqqaao... ...oAaaaaaaAo...
+      ...oAaaaaaaAo... ...oAaaaaaaAo... ...oAaaqqaaAo... ...oAaaaaaaAo...
+      ....oAaaaaAo.... .....oaaaao..... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....oaqqqqo....
+      ....oaaqqqqao... ...oAaaaaaaaao.. ..oAaaaaaaahho.. ..oAaaaaahssso..
+      ...oAaaaasssko.. ...oAaaaSssEso.. ....oAaasssssso. ....oAaaaSSso...
+      .....oaaaaoo.... .....ooaaao.....`),
+  },
+  draw(view, put) {
+    hem(put, view, 20, 26, "b", { shade: "B" });
+  },
+});
+
+// --- the clerk: a side parting, a moustache and a shop apron over a blue shirt --------------------
+const clerk = dress({
+  name: "clerk",
+  colours: {
+    H: R.earth[1], h: R.earth[2], j: R.earth[3],
+    G: R.water[1], g: R.water[2], l: R.water[2],
+    L: R.water[2], d: R.water[2],
+    A: R.bone[2], q: R.bone[3],
+    B: R.night[1], b: R.night[2], c: R.night[2],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oHhhjjjho... ...oHhhhjjjhho.. ...oHhhhhhhhHo..
+      ...oHHhhhhhhHo.. ...oHssssssHo... ...oHEksskEHo... ...osSsHHsSso...
+      ....oSssssSo.... .....oSSSSo..... ...ooggSSggoo...`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....ohhhjjho.... ...ohhhjjjhho... ...oHhhhhhhHo...
+      ...oHhhhhhhHo... ...oHhhhhhhHo... ...oHhhhhhhHo... ...oHHhhhhHHo...
+      ....oHHHHHHo.... .....oSSSSo..... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....ohhjjjo....
+      ....ohhhjjjjo... ...ohhhhhjjjho.. ..ohHhhhhhhhho.. ..oHHhhhhhssho..
+      ...oHhhhhsssko.. ...ohHhhSssEso.. ....oHhhsssHHo.. ....oHHHhSSso...
+      .....ooSSSoo.... .....ooSSSo.....`),
+  },
+  draw(view, put) {
+    if (view === "front") {
+      // the apron: a bib on two straps, then down to the knees
+      put(6, 13, "A");
+      put(9, 13, "A");
+      put(6, 14, "A");
+      put(9, 14, "A");
+      for (let y = 15; y <= 24; y++)
+        for (let x = y < 20 ? 6 : 5; x <= (y < 20 ? 9 : 10); x++) put(x, y, y === 24 || x === 5 || x === 6 ? "A" : "q");
+    }
+    // its strings, tied at the back
+    if (view === "back") for (const [x, y] of [[6, 20], [7, 20], [8, 20], [9, 20], [7, 21], [8, 22]]) put(x, y, "q");
+    if (view === "side") for (let y = 15; y <= 24; y++) put(11, y, y === 24 ? "A" : "q");
+  },
+});
+
+// --- the guard: a peaked cap with a brass badge, a long navy greatcoat with brass buttons ----------
+const guard = dress({
+  name: "guard",
+  colours: {
+    A: R.night[1], a: R.night[2], q: R.lantern[2],
+    H: R.hair[0], h: R.hair[1],
+    G: R.night[1], g: R.night[2], l: R.night[3],
+    L: R.night[2], d: R.night[2],
+    B: R.night[1], b: R.night[2], c: R.night[2],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      ....oooooooo.... ...oaaaaaaaao... ...oaaaqqaaao... ...oAAAAAAAAo...
+      ..oAAAAAAAAAAo.. ...oHssssssHo... ...oHEksskEHo... ...osSssssSso...
+      ....oSssssSo.... .....oSSSSo..... ...ooggSSggoo...`),
+    back: rows(`
+      ................ ................ ................
+      ....oooooooo.... ...oaaaaaaaao... ...oaaaaaaaao... ...oAAAAAAAAo...
+      ...oAAAAAAAAo... ...oHhhhhhhHo... ...oHhhhhhhHo... ...oHHhhhhHHo...
+      ....oHHHHHHo.... .....oSSSSo..... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ .....oooooo..... ....oaaaaaao....
+      ....oaaaaaqo.... ....oAAAAAAAoo.. ...oAAAAAAAAAAo. ...oHhhhhhssso..
+      ...oHhhhhsssko.. ...ohHhhSssEso.. ....oHhhssssso.. ....oHHHhSSso...
+      .....ooSSSoo.... .....ooSSSo.....`),
+  },
+  draw(view, put) {
+    hem(put, view, 20, 25, "g", { split: true, shade: "G" });
+    if (view === "front") for (const y of [15, 17, 19]) put(7, y, "q");
+  },
+});
+
+// --- the lineman (and hollowmere's south gate): a ribbed beanie, a work jacket and jeans ----------
+const townsfolkA = dress({
+  name: "townsfolk_a",
+  colours: {
+    S: R.skin[0], s: R.skin[1], k: R.skin[2],
+    A: R.water[1], a: R.water[2], q: R.water[3],
+    H: R.hair[0], h: R.hair[0],
+    G: R.earth[1], g: R.earth[2], l: R.earth[3],
+    L: R.earth[2], d: R.earth[2],
+    c: R.denim[1],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oaqaqaao.... ...oaaqaqaaao... ...oAAAAAAAAo...
+      ...oAAAAAAAAo... ...oHssssssHo... ...oHEksskEHo... ...osSssssSso...
+      ....oSssssSo.... .....oSSSSo..... ...ooggSSggoo...`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oaqaqaao.... ...oaaqaqaaao... ...oAAAAAAAAo...
+      ...oAAAAAAAAo... ...oHhhhhhhHo... ...oHhhhhhhHo... ...ohHhhhhHho...
+      ....oHhhhhHo.... .....oSSSSo..... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....oaqaqao....
+      ....oaqaqaqao... ...oAAAAAAAAo... ...oAAAAAAAAAo.. ...oHhhhhhssso..
+      ...oHhhhhsssko.. ...ohHhhSssEso.. ....oHhhssssso.. ....oHHHhSSso...
+      .....ooSSSoo.... .....ooSSSo.....`),
+  },
+  draw(view, put) {
+    // the jacket's zip
+    if (view === "front") for (let y = 14; y <= 19; y++) put(7, y, "G");
+  },
+});
+
+// --- the listener (and the gym's guide): long hair, headphones on, a green cardigan --------------
+const townsfolkB = dress({
+  name: "townsfolk_b",
+  colours: {
+    G: R.marsh[1], g: R.marsh[2], l: R.marsh[3],
+    L: R.marsh[2], d: R.marsh[2],
+    N: R.night[1], n: R.stone[2],
+    B: R.stone[1], b: R.stone[2], c: R.stone[2],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oNNNNNNo.... ...oNhhjjhhNo... ..oNhhhhhhhhNo..
+      ..oNHhhhhhhHNo.. ..onHssssssHno.. ..onHEksskEHno.. ...oHSssssSHo...
+      ..oHoSssssSoHo.. ..oHHoSSSSoHHo.. ..oHoggSSggoHo..`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oNNNNNNo.... ...oNhhjjhhNo... ..oNhhhhhhhhNo..
+      ..oNhhhhhhhhNo.. ..onHhhhhhhHno.. ..onHhhhhhhHno.. ..oHHhhhhhhHHo..
+      ..oHHhhhhhhHHo.. ...oHHhhhhHHo... ...ooHggggHoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....oNNNNo.....
+      ....ohhNjjjho... ...ohhhNhjjhho.. ..ohhhhNhhhhho.. ..oHHhhnnhssho..
+      ...oHhhnnsssko.. ...ohHhnnSsEso.. ...oHHhhhsssso.. ...oHHHhhSSso...
+      ...oHHHooSSSo... ....oHooSSSo....`),
+  },
+});
+
+// --- the child (and the shopper): pigtails, a striped top and dungarees, a head shorter ----------
+const townsfolkC = dress({
+  name: "townsfolk_c",
+  colours: {
+    G: R.earth[2], g: R.bone[3], l: R.bone[3],
+    L: R.denim[0], d: R.denim[0],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  shrink: [16, 17, 23],
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      .....oooooo..... ....ohhjjhho.... ...ohhhjjhhho... ...oHhhhhhhHo...
+      .ohoHhhhhhhHoho. .ohoHssssssHoho. ..ooHEksskEHoo.. ...osSssssSso...
+      ....oSssssSo.... .....oSSSSo..... ...ooggSSggoo...`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....ohhjjhho.... ...ohhhjjhhho... ...oHhhhhhhHo...
+      .ohoHhhjjhhHoho. .ohoHhhhhhhHoho. ..ooHhhhhhhHoo.. ...oHHhhhhHHo...
+      ....oHHHHHHo.... .....oSSSSo..... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....ohhjjho....
+      ....ohhhjjjhho.. ...ohhhhjjhhho.. ..ohHhhhhhhhho.. .ohoHhhhhssho...
+      .ohoHhhhhsssko.. ..oohHhhSssEso.. ....oHhhssssso.. ....oHHHhSSso...
+      .....ooSSSoo.... .....ooSSSo.....`),
+  },
+  draw(view, put, frame, g) {
+    // stripes across the top, then the dungarees' bib and straps over it
+    for (let y = 13; y <= 21; y++) for (let x = 0; x < W; x++) if ("Ggl".includes(g[y][x])) g[y][x] = y % 2 ? "g" : "G";
+    if (view === "front") {
+      for (let y = 13; y <= 15; y++) {
+        put(5, y, "B");
+        put(10, y, "B");
+      }
+      for (let y = 16; y <= 19; y++) for (let x = 5; x <= 10; x++) put(x, y, x === 5 ? "B" : "b");
+    }
+    if (view === "back") for (const [x, y] of [[5, 13], [6, 14], [7, 15], [8, 15], [9, 14], [10, 13], [7, 16], [8, 16]]) put(x, y, "B");
+  },
+});
+
+// --- the walker: an old man, bald, white at the sides, a long coat and a scarf -------------------
+const townsfolkD = dress({
+  name: "townsfolk_d",
+  colours: {
+    H: R.bone[3], h: R.bone[4],
+    G: R.wood[1], g: R.wood[2], l: R.wood[3],
+    L: R.wood[2], d: R.wood[2],
+    M: R.marsh[2], m: R.marsh[3],
+    B: R.stone[1], b: R.stone[2], c: R.stone[2],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oSkkkkSo.... ...oSskkkksSo... ...oHssssssHo...
+      ...oHssssssHo... ...oHhhsshhHo... ...oHEksskEHo... ...osSssssSso...
+      ....oSssssSo.... .....oSSSSo..... ...ooMMmmMMoo...`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oSkkkkSo.... ...oSskkkksSo... ...oSssssssSo...
+      ...oSssssssSo... ...oHSssssSHo... ...oHhhhhhhHo... ....oHhhhhHo....
+      .....oSSSSo..... .....oSSSSo..... ...ooMMMMMMoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....oSkkkko....
+      ....oSskkkkso... ...oSssskkksso.. ..oSssssssssso.. ..oHHhhsssssso..
+      ...oHhhhssssko.. ...ohHhhSssEso.. ....oHhhssssso.. ....oHHHhSSso...
+      .....ooSSSoo.... .....ooMMMo.....`),
+  },
+  draw(view, put) {
+    hem(put, view, 20, 24, "g", { split: true, shade: "G" });
+    // the scarf's end, hanging down the front
+    if (view === "front") for (let y = 14; y <= 17; y++) put(9, y, y % 2 ? "m" : "M");
+  },
+});
+
+const PEOPLE = [alma, wren, hal, lineworker, lizzy, father, villager, clerk, guard, townsfolkA, townsfolkB, townsfolkC, townsfolkD];
 module.exports = { PEOPLE, dress };
 
 if (require.main === module) {
-  const groups = { route1: PEOPLE.slice(0, 3), gym: PEOPLE.slice(3) };
+  const groups = { route1: PEOPLE.slice(0, 3), gym: PEOPLE.slice(3, 5), town: PEOPLE.slice(5) };
   for (const [group, people] of Object.entries(groups)) sheet(group, people);
 }
 
