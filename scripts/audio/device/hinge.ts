@@ -1,8 +1,9 @@
-import { bandpass, brown, db, define, drift, envelope, hz, mix, ms, noise, param, seconds, strike } from "murmur-audio";
+import { bandpass, brown, db, define, drift, envelope, hz, mix, ms, noise, param, seconds } from "murmur-audio";
+import { plastic } from "./plastic";
 import { tape } from "./tape";
 
-// the lid opening: the hinge turns stiffly through its barrel (0.9 s, eased), then settles
-// against its stop with a soft knock
+// the lid opening: the hinge turns stiffly through its barrel (0.9 s, eased), then clicks
+// into its detent at the stop
 export default define({
   name: "hinge",
   description: "A stiff plastic hinge opening, then settling against its stop.",
@@ -29,7 +30,7 @@ export default define({
     const body = brown()
       .through(bandpass(hz(300), { resonance: 0.8 }))
       .gain(db(-6));
-    const stop = strike({ frequency: hz(380), material: "wood", hardness: 0.5, ring: 0.6 });
-    return tape(mix(mix(grind, body).shape(swing).gain(db(4)), stop.at(ms(870)).gain(db(-2))));
+    const detent = plastic(hz(2600), ms(16));
+    return tape(mix(mix(grind, body).shape(swing).gain(db(4)), detent.at(ms(870)).gain(db(-4))));
   },
 });

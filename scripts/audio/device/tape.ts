@@ -1,12 +1,13 @@
 import { highpass, hz, lowpass, reverb, type Signal, seconds } from "murmur-audio";
 
 /**
- * How the handheld's sounds reach the player: off the tape, so the top end is gone and the
- * lowest rumble with it, in a small dark room. Every device sound goes through it, so they
- * all sit in the same place under the hum.
+ * How the handheld's sounds reach the player: off the tape, so the very top end is gone and
+ * the lowest rumble with it, in a small dark room. The cut sits high enough that clicks keep
+ * their snap. Every device sound goes through it, so they all sit in the same place under
+ * the hum.
  */
 export const tape = (input: Signal<"audio">) =>
   input
-    .through(lowpass(hz(3400), { resonance: 0.6 }))
-    .through(highpass(hz(90)))
-    .through(reverb({ size: 0.25, decay: seconds(0.5), damping: 0.7, mix: 0.12 }));
+    .through(lowpass(hz(7000), { resonance: 0.6 }))
+    .through(highpass(hz(150)))
+    .through(reverb({ size: 0.15, decay: seconds(0.25), damping: 0.6, mix: 0.06 }));
