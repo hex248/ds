@@ -111,6 +111,9 @@ const SPRITES: [string, Buf[]][] = [];
   const still = (b: Buf) => [b, b, b];
   SPRITES.push(["player", [...player.front, ...player.back, ...player.side].map(toBuf)]);
   SPRITES.push(["edith", [...still(edith.front), ...still(edith.back), ...still(edith.front)]]);
+  // the people dressed on the player's body (bible/people.cjs)
+  const { PEOPLE: dressed } = require("./bible/people.cjs");
+  for (const p of dressed) SPRITES.push([p.name, [...p.front, ...p.back, ...p.side]]);
   // a monster jar standing on the ground, for edith's three: the battle's jar at the cell's foot
   const [shut] = jar();
   const standing = new P.Buf(16, 32);
