@@ -6,7 +6,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 for script in palette player scene frog characters ui people trainers; do bun "$script.cjs" >/dev/null; done
-for monster in moldermole; do bun review.cjs "$monster" >/dev/null; done
+for monster in moldermole barrowking; do bun review.cjs "$monster" >/dev/null; done
 
 # the painted maps and the battle backdrops, from the game's build (run ../../build.sh first)
 gen=../../gen

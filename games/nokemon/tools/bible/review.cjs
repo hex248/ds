@@ -8,7 +8,15 @@ async function main() {
   const id = process.argv[2];
   const { ART } = await import("../monsters.ts");
   const { backdrop } = await import("../battle.ts");
-  const line = { moldermole: ["mossling", "moldermole"] }[id] ?? [id];
+  const { MONSTERS } = await import("../../data/monsters.ts");
+  // its line up to it: whatever evolves into it, back to the first stage
+  const line = [id];
+  for (let at = id; ; ) {
+    const from = Object.keys(MONSTERS).find((k) => MONSTERS[k].evolves?.into === at);
+    if (!from) break;
+    line.unshift(from);
+    at = from;
+  }
   const items = [];
   for (const name of line) {
     const art = ART[name]();
