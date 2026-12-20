@@ -5,7 +5,6 @@
 #include "bn_display.h"
 #include "bn_keypad.h"
 #include "bn_math.h"
-#include "bn_regular_bg_items_battle_marsh.h"
 #include "bn_sprite_items_jar.h"
 #include "bn_sprite_items_trainer_back.h"
 #include "bn_sprite_palettes.h"
@@ -140,11 +139,12 @@ namespace
     }
 }
 
-battle::battle(int trainer, int species, int level) :
+battle::battle(int trainer, int species, int level, int backdrop) :
     _foes(foes_of(trainer, species, level)),
     _trainer_id(trainer),
     _active(first_able()),
-    _backdrop(bn::regular_bg_items::battle_marsh.create_bg(0, 0)),
+    _backdrop_id(backdrop),
+    _backdrop(assets::backdrops[backdrop]->create_bg(0, 0)),
     _layer(0, 0),
     _text(_layer, 0, message_y, screen_columns, message_height, true),
     _foe(_foes[0].data().front, -front_sprite::size, foe_feet - _foes[0].data().front_bottom),
@@ -2081,8 +2081,8 @@ void battle::_update_daylight()
 
     _darkness = darkness;
     bn::bg_palette_ptr palette = _backdrop.palette();
-    daylight::tint(palette, bn::regular_bg_items::battle_marsh.palette_item().colors_ref(), assets::battle_marsh_night,
-                   darkness);
+    daylight::tint(palette, assets::backdrops[_backdrop_id]->palette_item().colors_ref(),
+                   assets::backdrop_nights[_backdrop_id], darkness);
 }
 
 }

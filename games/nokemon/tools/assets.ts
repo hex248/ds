@@ -7,7 +7,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { backdrop, cursor, jar, uiTiles } from "./battle.ts";
+import { BACKDROPS, backdrop, cursor, INDOOR_BACKDROPS, jar, uiTiles } from "./battle.ts";
 import { encodeBmp, type Rgb } from "./bmp.ts";
 import { buildData, MONSTER_IDS, TRAINER_SPRITES } from "./data.ts";
 import { colours, night } from "./daylight.ts";
@@ -292,12 +292,14 @@ const UI_TILES = uiTiles();
 // --- battle: the backdrop, the jar, the trainer's back, and the menu cursor ----------------------------
 
 {
-  const marsh = backdrop();
-  const pal = write("battle_marsh", marsh, palette("battle_marsh", [marsh], 15), 4, {
-    type: "regular_bg",
-    bpp_mode: "bpp_4_manual",
-  });
-  nights.push(nightOf("battle_marsh", pal));
+  for (const kind of BACKDROPS) {
+    const art = backdrop(kind);
+    const pal = write(`battle_${kind}`, art, palette(`battle_${kind}`, [art], 15), 4, {
+      type: "regular_bg",
+      bpp_mode: "bpp_4_manual",
+    });
+    if (!INDOOR_BACKDROPS.includes(kind)) nights.push(nightOf(`battle_${kind}`, pal));
+  }
   const jars = jar();
   write("jar", column(jars), palette("jar", jars, 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
   // a monster's silhouette, all white, for the jar's flash
@@ -502,6 +504,7 @@ writeFileSync(
     '#include "bn_color.h"',
     '#include "bn_sprite_item.h"',
     ...SPRITES.map(([name]) => `#include "bn_sprite_items_char_${name}.h"`),
+    ...BACKDROPS.map((kind) => `#include "bn_regular_bg_items_battle_${kind}.h"`),
     "",
     "namespace nk::assets",
     "{",
@@ -542,6 +545,15 @@ writeFileSync(
     "",
     "constexpr const bn::color* character_nights[] = {",
     ...SPRITES.map(([name]) => `    char_${name}_night,`),
+    "};",
+    "",
+    "// the battle backdrops, by the maps' backdrop ids, and their night colours (nullptr indoors)",
+    "constexpr const bn::regular_bg_item* backdrops[] = {",
+    ...BACKDROPS.map((kind) => `    &bn::regular_bg_items::battle_${kind},`),
+    "};",
+    "",
+    "constexpr const bn::color* backdrop_nights[] = {",
+    ...BACKDROPS.map((kind) => `    ${INDOOR_BACKDROPS.includes(kind) ? "nullptr" : `battle_${kind}_night`},`),
     "};",
     "",
     "}",

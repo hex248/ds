@@ -14,6 +14,7 @@ import { basename, join } from "node:path";
 import { encodePng } from "../../shared/tools/png.ts";
 import { ENCOUNTERS } from "../data/encounters.ts";
 import { TRAINERS } from "../data/trainers.ts";
+import { BACKDROPS } from "./battle.ts";
 import { bankPalette, decodeLayer, encodeLayer, from15, type Layer, planBanks, to15 } from "./canvas.ts";
 import { colours, night, type Rgb } from "./daylight.ts";
 import { type Canvas, P, R } from "./paint/kit.ts";
@@ -395,6 +396,8 @@ export function buildWorld(paths: Paths, sprites: string[]) {
     const encounters = map.props.encounters ? Object.keys(ENCOUNTERS).indexOf(map.props.encounters) : -1;
     if (map.props.encounters && encounters < 0)
       throw new Error(`${where}: no encounter table "${map.props.encounters}"`);
+    const backdrop = BACKDROPS.indexOf((map.props.backdrop ?? "marsh") as (typeof BACKDROPS)[number]);
+    if (backdrop < 0) throw new Error(`${where}: no battle backdrop "${map.props.backdrop}"`);
     const pools = map.props.pool_encounters ? Object.keys(ENCOUNTERS).indexOf(map.props.pool_encounters) : -1;
     if (map.props.pool_encounters && pools < 0)
       throw new Error(`${where}: no encounter table "${map.props.pool_encounters}"`);
@@ -411,7 +414,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("light_data", "lights", lights)},`,
         `      ${array("dark_data", "darks", darks)},`,
         `      ${SIDES.map(connection).join(", ")},`,
-        `      ${w.indoor}, ${encounters}, ${pools} }`,
+        `      ${w.indoor}, ${encounters}, ${pools}, ${backdrop} }`,
       ].join("\n"),
     );
   }

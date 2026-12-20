@@ -36,7 +36,8 @@ public:
     };
 
     // a trainer (data::trainers), or -1 for a wild monster of this species and level
-    battle(int trainer, int species, int level);
+    // backdrop: where it's fought (assets::backdrops)
+    battle(int trainer, int species, int level, int backdrop);
 
     battle(const battle&) = delete;
     battle& operator=(const battle&) = delete;
@@ -154,6 +155,7 @@ private:
     bool _fainted_said[2] = {};
 
     // the display
+    int _backdrop_id;
     bn::regular_bg_ptr _backdrop;
     ui_layer _layer;
     text_box _text;

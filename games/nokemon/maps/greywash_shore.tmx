@@ -4,6 +4,7 @@
   <property name="display" value="Greywash Shore"/>
   <property name="encounters" value="greywash_dunes"/>
   <property name="pool_encounters" value="greywash_pools"/>
+  <property name="backdrop" value="shore"/>
   <property name="border" value="forest"/>
   <property name="north" value="hollowmere 4"/>
  </properties>

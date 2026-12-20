@@ -90,6 +90,12 @@ public:
         return _wild_level;
     }
 
+    // where this map's battles are fought (assets::backdrops)
+    [[nodiscard]] int backdrop() const
+    {
+        return _data().backdrop;
+    }
+
     [[nodiscard]] actor& player()
     {
         return _player;

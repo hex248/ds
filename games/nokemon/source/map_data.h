@@ -148,6 +148,8 @@ struct map_data
     // its wild monsters: an index into data::encounters, or -1 for none; in grass, and in rock pools
     int8_t encounters;
     int8_t pool_encounters;
+    // where its battles are fought: assets::backdrops
+    uint8_t backdrop;
 };
 
 }

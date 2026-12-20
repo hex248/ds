@@ -145,9 +145,10 @@ int main()
                 trainer = field->trainer();
                 int species = field->wild_species();
                 int level = field->wild_level();
+                int backdrop = field->backdrop();
                 field.reset();
                 next_frame();
-                battle.reset(new nk::battle(trainer, species, level));
+                battle.reset(new nk::battle(trainer, species, level, backdrop));
             }
         }
 
