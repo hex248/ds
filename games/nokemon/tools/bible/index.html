@@ -1,0 +1,54 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nokémon art bible</title>
+<style>
+  body { background: #0e0d14; color: #c5bdac; font: 14px/1.5 ui-monospace, monospace; margin: 24px; max-width: 1500px; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 16px; margin: 32px 0 4px; color: #e6ac4a; }
+  p { margin: 0 0 10px; color: #ac9c7b; }
+  img { image-rendering: pixelated; max-width: 100%; border: 1px solid #29204a; background: #181829; }
+  .new { color: #5a8b52; }
+</style>
+<h1>Nokémon art bible</h1>
+<p>Images load fresh on every refresh.</p>
+
+<h2>1. Master palette</h2>
+<p>20 hue-shifted ramps, snapped to GBA 15-bit colour. Cloak purple and abyss red are reserved.</p>
+<img src="palette.png">
+
+<h2>2. Player</h2>
+<p>Front, back and side: idle plus two steps each. Strap across the chest, no bag.</p>
+<img src="player.png">
+<p>Walk loop:</p>
+<img src="player-walk.gif">
+
+<h2>3. Hollowmere test screen</h2>
+<p>240x160 from 16x16 tiles. Day and night, fog layer, lantern and window light pools, fence, a cloaked figure facing the wall.</p>
+<img src="hollowmere.png">
+<p>Cloaked figure close-up, back and front:</p>
+<img src="cloak.png">
+
+<h2>4. Starters <span class="new">(newt and mole are new)</span></h2>
+<p>Stage 1, head-on, 96x96. Fog-frog (Water), lantern-tailed newt (Fire), moss-backed mole (Grass).</p>
+<img src="starters.png">
+<p>Fog-frog breathing:</p>
+<img src="fogfrog.png">
+<img src="fogfrog.gif">
+
+<h2>5. People <span class="new">(new)</span></h2>
+<p>Edith (front and back) and the player's battle back sprite: idle, wind-up, release and follow-through, traced from our own posed 3D figure.</p>
+<img src="people.png">
+<p>Throw loop:</p>
+<img src="throw.gif">
+<p>The name-screen portrait, 64x80, traced from the same 3D figure in a front 3/4 view:</p>
+<img src="portrait.png">
+
+<h2>6. UI and font</h2>
+<p>Dark panels, bone frames, lantern accent, variable-width font.</p>
+<img src="ui.png">
+
+<script>
+  // bust the cache so a refresh always shows the latest renders
+  for (const img of document.images) img.src = img.getAttribute("src") + "?t=" + Date.now();
+</script>

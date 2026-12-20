@@ -1,0 +1,321 @@
+# nokémon
+
+A small monster-collecting RPG for the site's GBA SP: no pokémon, not pokémon. A kid from a misty marsh village gets their first monster from a retired researcher, beats three gyms and collects a dex of 64 original monsters. All the while, figures in purple cloaks stand where they shouldn't, mumbling backwards. After the third badge, the gym leader puts on a cloak, the world empties, and everyone is waiting at the beach.
+
+Unlike the other carts it's a real `.gba` ROM, written in C++ on Butano. It runs in the site's mGBA core, on real hardware and on flashcarts.
+
+## Pillars
+
+- **The genre, done small and well.** One region, four party slots, 64 monsters, 3 to 5 hours, no padding.
+- **Eerie, not horror.** Fog, abandoned places, backwards whispers and wrong-feeling NPCs, ending in relief and silliness, not gore.
+- **The mystery is in the world, not the text.** The cloaks are never explained until the beach. Players who pay attention can decode them.
+- **Real GBA, pushed hard.** 240x160, hardware palettes and layers, but denser art than the gen 3 games: 96x96 battle sprites, painted backdrops, hardware light and fog.
+
+## Story
+
+### Setup
+
+- The player names themselves at the start. They're a boy (the protagonist sprite is fixed, the name isn't).
+- **Hollowmere**, the hometown, is a misty marsh village. The player lives there with his father. A retired researcher lives at the marsh edge.
+- **Edith**, the researcher, gives the player a choice of three starters, then walks them down to **Greywash Shore** for their first battle against her own monster. The beach is learned early so the finale returns somewhere familiar.
+- During that battle Edith mentions the tide has been "strange lately", and a cloaked figure stands far down the beach. It's the first one the player sees.
+
+### The cloaks
+
+- NPCs in purple cloaks with their faces in the shadow of their hoods appear throughout the game.
+- **Escalation:** one or two before the first gym, more after each badge, and more at night. Some stand where no one should: on a roof, behind a fence, facing a wall.
+- **Speech:** real sentences with the letters of each word reversed, e.g. "it wakes beneath the tide" becomes "ti sekaw htaeneb eht edit". Every cloaked line has a real source sentence in the script, so the whole thing is decodable. Abandoned places hold half-decoded notes.
+- **The why (never stated outright):** the sea monster calls to people in their sleep. The cloaks are its doing, which is why no one remembers anything at the end.
+
+### The finale
+
+1. The third gym leader (Brinemouth, Water) loses, puts on a cloak and laughs maniacally: "Meet me at the beach..."
+2. The player passes out. Fade to black, fade back in.
+3. Every NPC in the game is gone. The magic lanterns and the shops are self-service, so the player can still heal and buy before going to the beach. At home, his father's chair is empty, with a cold cup of tea on the table.
+4. At Greywash Shore, everyone is gathered, some cloaked, some not, his father among the uncloaked. Closest to the water stands the gym leader, hood down, still laughing.
+5. After a few seconds the screen shakes and rumbles. The giant red sea monster (#64, Water/Dark) rises from the water and roars.
+6. Every uncloaked NPC jumps with a `!`, then backs away slowly so as not to alarm it, until they're all gone. Only his father stays: he backs off too, but stops at the edge of the beach.
+7. The leader calls the player forward. The player walks to the monster on their own. On the way, his father shouts "No! [name], don't do it!" The leader shouts "LET THE BATTLE COMMENCE!!!"
+8. **The boss battle** (see below).
+9. On defeat it screams and sinks back into the water. The cloaked NPCs get `?` marks and look around. "WHY AM I WEARING THIS???" They take their cloaks off, revealing their normal clothes, and everyone walks home happy.
+10. The ending music starts: the player dances with their party, then the credits roll.
+
+- **Losing the boss battle:** a fade, then the player wakes on the beach with a healed party, and the skippable cutscene leads straight back into the battle.
+- **Post-game:** the monster is calm and can be found and caught at the beach.
+
+## World
+
+### Map
+
+- A loop in the south and north, with the hometown and the beach together in the south.
+
+```
+            [Wirefield]---Route 2---[Gravenhurst]
+                |                        |
+             Route 1                  Route 3
+                |                        |
+           [Hollowmere]              [Brinemouth]
+                |                        |
+        [Greywash Shore]===Route 4 (coast)===
+```
+
+- Route 4, the coastal route from Brinemouth back to the beach, is cut off by a "high tide" that never seems to go out, until the story needs it to. With no field moves, all gating is by story, NPCs and badge checks.
+
+### Places
+
+| Place | What it is | Gym | Abandoned place |
+| --- | --- | --- | --- |
+| Hollowmere | Hometown. Marsh, fog, boardwalks, the researcher's house | | |
+| Greywash Shore | Grey sand, a shipwreck, rock pools | | Abandoned lighthouse |
+| Wirefield | A town round an old radio tower | Electric | Radio station that broadcasts the cloaks' whispers |
+| Gravenhurst | A chapel and graveyard town on a hill | Ghost | Boarded-up school |
+| Brinemouth | Cliffside fishing village | Water (the leader turns) | Drowned chapel, only reachable at low tide |
+
+Rare monsters that never evolve live only in the abandoned places.
+
+### Scale
+
+From measured gen 3 maps (research notes):
+
+- Metatiles are 16x16, and the screen shows 15x10.
+- Towns are about 24x20 to 40x32, routes 20 to 24 wide and 40 to 80 long, interiors about 13x10 to 13x16.
+- The total is about 40 to 50 maps, most of them interiors.
+- Outdoor maps join at their edges and scroll seamlessly. Buildings and caves use warps.
+
+### Day and night
+
+- The in-game clock runs at 1 real minute = 1 game hour, so a day is 24 minutes. It starts at 08:00 and is saved.
+- Dusk and dawn shift the palettes gradually. Night uses darker pre-made palettes, with hardware windows giving light pools around lamps and lanterns.
+- Some monsters appear only at night, and more cloaks are out at night.
+
+## Monsters
+
+### Roster
+
+- 64 original monsters, numbered for the dex.
+- 12 three-stage lines (36), including the three starters, each a slightly eerie marsh creature:
+  - a lantern-tailed newt (Fire)
+  - a fog-frog (Water)
+  - a moss-backed mole (Grass)
+- 11 two-stage lines (22).
+- 6 that never evolve: the sea monster (#64) and the abandoned places' rarities.
+- Evolution is linear and by level only.
+- Names are original pokémon-style portmanteaus.
+- Every monster gets a short, eerie dex entry.
+
+### Types
+
+There are 12: Normal, Fire, Water, Grass, Electric, Ground, Rock, Flying, Bug, Poison, Ghost and Dark. The chart follows the familiar logic, trimmed to these 12, with effectiveness at 2x, 0.5x and 0x.
+
+### Stats and moves
+
+- **Stats:** HP, Attack, Defense, Sp. Attack, Sp. Defense and Speed, from base stats plus level. There are no IVs, EVs, natures, abilities or held items.
+- **Physical or special:** set per move.
+- **Moves:** up to 4 each, learned by level. A move has a type, power, accuracy, PP, priority and effect.
+- **Status:** burn, poison, paralysis, sleep and confusion. There's no freeze, as there's no Ice type.
+- **Catching:** with monster jars, using the gen 3 style formula (catch rate, HP left, status).
+- **Experience:** two growth curves (fast and slow), with gen 3 style experience yield.
+
+## Systems
+
+- **Party of 4,** with a storage box reached from any magic lantern.
+- **Magic lanterns** heal the party (the healing machine). They're fixtures found in every town, Hollowmere included, never items the player obtains. **Monster jars** catch monsters.
+- **Shops** sell potions, jars, status heals and a repel.
+- **Trainers** spot you along their line of sight, walk over and challenge you.
+- **Wild encounters** happen in tall grass (and on the shore), from per-route tables with day and night variants.
+- **The dex** records seen and caught monsters, with their entries.
+- **Difficulty:** slightly harder than gen 3. The game is short, so it needs little grinding, but trainers and leaders switch out and use status moves.
+- **Level curve:** gym 1 about 12, gym 2 about 22, gym 3 about 32, the sea monster about 38 to 40.
+
+## Gyms
+
+| Town | Type | Leader | Gym idea |
+| --- | --- | --- | --- |
+| Wirefield | Electric | **Lizzy** | A dark substation. Switches power up sections of the room, revealing trainers who wait in the dark (hardware windows). |
+| Gravenhurst | Ghost | **Willow** (he/him) | A candlelit chapel. Light candles to see the path. Some trainers only appear in candlelight. |
+| Brinemouth | Water | **Old Gil** | Tide pools that flood and drain with switches, and sliding on wet planks. |
+
+Old Gil is the Brinemouth harbourmaster and everyone's grandad, which is what makes his turn hurt.
+
+## The boss battle
+
+- The giant red sea monster is Water/Dark, #64.
+- **Layout:** the whole party (up to 4) stands in a row of back sprites along the bottom. The monster fills the top of the screen as a background-layer painting, so it can be far bigger than any sprite. It sways and breathes using the scroll registers and per-scanline effects.
+- **Turns:** each party member acts, then the monster makes one big move.
+- **Moves:**
+
+| Move | What it does |
+| --- | --- |
+| Riptide | A wave across the whole party, its main attack. |
+| Deep Roar | Lowers every party member's Attack and Sp. Attack. The screen shakes. |
+| Submerge | It sinks out of sight and can't be hit for a turn, then surfaces with a strong hit on one target. |
+| Red Tide | It glows red for a turn as a warning. The next turn is a huge hit unless it's interrupted by enough damage. |
+| Undertow | Drags one party member under. They miss their next turn and take damage over time until it's broken. |
+| The Call | Its last-phase move: one party member is "called" (confused, and may hit an ally), as a nod to the cloaks. |
+
+- **Phases:** Red Tide is added at 66% HP and The Call at 33%.
+
+## Characters
+
+| Character | Notes |
+| --- | --- |
+| Player | Brown hair with a cowlick, tan skin, green t-shirt with a leather strap across it, blue jeans, red trainers, a red wristband. |
+| Father | Lives with the player in Hollowmere. The only uncloaked NPC who stays at the beach in the finale. |
+| Edith | The retired researcher. An old woman, sharp and kind, living at the marsh edge in Hollowmere. |
+| Gym leaders | See Gyms. |
+| Cloaked figures | Purple cloak, hood up, face in shadow. One generic sprite, plus one for the hood-down third leader. |
+| Townsfolk | About 10 to 15 generic NPC sprites, recoloured. |
+
+## Art
+
+### Direction
+
+Darker and eerier than the gen 3 games, with denser detail on the same 240x160 screen.
+
+- **Palette:** a custom master palette. Ramps are hue-shifted: cold bases, shadows shifted to purple or navy, warm accents only for light sources.
+- **Reserved colours:** cloak purple and sea monster red appear nowhere else, so they always read as the mystery.
+- **Areas:** one cold colour family per area, with a single warm accent.
+- **Outlines:** dark navy-purple, never pure black. Characters are outlined; backgrounds mostly aren't.
+- **Dithering:** only at band edges and for fog or light falloff.
+- **Darkest shades:** at least 2 steps apart (out of 31) to avoid banding.
+
+### Sizes
+
+| Asset | Size | Notes |
+| --- | --- | --- |
+| Overworld people | 16x32 | 4 directions, a 3-frame walk |
+| Battle monsters | 96x96, 16 colours | Front, plus a smaller back sprite. 2 idle frames. |
+| Sea monster | A full-width background layer | Animated with scroll and per-scanline effects |
+| Player battle back | about 64x64 | Throw animation |
+| Player portrait | about 64x80 | Name entry and intro |
+| Ending dance | 16x32 or 32x32 | Looping, with the party |
+| Battle backdrops | 240x~100, unique tiles | Painted per area, day and night |
+| Tiles | 16x16 metatiles from 8x8 tiles | 16-colour banks |
+
+### Pipeline
+
+- **Gen 3 pokémon is the benchmark.** Wherever a matching gen 3 asset exists (trainer back animations, battle sprites, overworld sprites, tilesets, UI), study it first. Match its proportions, poses, composition, timing and pixel craft; never copy its designs. These references, like all study images, stay out of the repo.
+- All art is made with codixel in TypeScript tools (`tools/`). The tools write indexed BMPs plus Butano's JSON files into `gen/`.
+- Monsters start from web references used only for inspiration (real animals, folklore, objects). Each one is drawn, pixelated and approved one by one.
+- Reference images and mockups are scratch work and are not kept in the repo.
+- Hard human poses (the battle back sprite, portraits) are traced from our own posed 3D figure: Blender's CC0 base mesh, rigged, dressed and posed through baku, rendered with a flat region pass, a lit pass and per-pixel depth, then reduced to the sprite grid and finished by hand.
+
+### Monster design rules
+
+These come from studying gen 3 sprites, Digimon and a few darker monster games. The study images are kept outside the repo and are never traced.
+
+- **Size by stage** in the 96x96 frame. Gen 3's 37, 48 and 62 px in 64 become:
+  - **Stage 1:** about 56px. Round and compact, a head about as big as the body, a grounded pose, at most one protrusion.
+  - **Stage 2:** about 72px. It stands up or lengthens, the head shrinks and joints show. The awkward, gangly middle.
+  - **Stage 3:** about 90px and breaking the frame. Angular, with spikes, blades or wings to the edges and a dynamic 3/4 pose.
+  - **Two-stage lines** jump from about 56 to 88px.
+  - **Middle stages** can shrink or lose limbs (a cocoon or shell) to sell the transformation.
+- **Colour:** 15 colours plus transparency per sprite:
+  - a main ramp of 3 to 4 hue-shifted steps
+  - a secondary ramp of 2 to 3 steps
+  - a 2-step accent
+  - the outline
+  - an eye highlight
+  - one hot accent
+
+  Stage 1 uses about 12 colours, the final stage the full 15.
+- **Light and outline:** the light comes from the top left, with very little dither. The outline is selective: the darkest local ramp colour on the lit side, the dark navy-purple outline on the shadow side and where it meets the ground. Interior lines use the darkest ramp colour.
+- **Eyes:** big, low and glinting at stage 1; smaller and narrower with brows at stage 2; small, high and angled at stage 3. One glint pixel changes the mood.
+- **Identity across a line:** at least two of these carry through every stage:
+  - the main hue and the accent's place on the body
+  - one motif that grows (one fin becomes a crest)
+  - the body plan
+- **Type** shows through shape and colour:
+  - **Fire:** flames at the tips, upward triangles.
+  - **Water:** smooth and rounded, fins, pale belly.
+  - **Grass:** leaves attached to the body.
+  - **Rock:** blocky, with seams.
+  - **Ghost and Dark:** low-luminance purples and greys, ragged lower edges.
+  - **Bug:** banded segments, wide and short.
+- **The eerie recipe**, used on most of the roster to some degree:
+  - one **subtraction**: a missing eye, a hollow, a limb that doesn't connect
+  - one **wrong detail**: a too-wide mouth, a stitched seam, a drooping hem
+  - about 15% darker overall
+  - one tiny saturated accent of 2 to 20 pixels
+- **Simplicity:** pokémon-level simplicity, never Digimon's density. At most 1 or 2 "gear" details per monster (a strap, a bolt, a bandage).
+- **Front sprites face the player head-on.** Paired features (eyes, limbs) stay the same size. Faking a turn by scaling one side looks wrong at this size.
+- **Back sprites:** must show the defining feature from behind.
+- **Checks per monster:**
+  - The silhouette reads at 1x as a flat blob, distinct from its neighbours in the dex.
+  - It's checked side by side against the study set, so it doesn't resemble an existing monster.
+- **Line arcs:** some lines turn more sinister as they evolve, from cute to wrong to elegant, like Cassette Beasts' ghost sheep line or Digimon's Keramon line.
+
+### Title screen
+
+Fog rolls over Greywash Shore at night, with a faint red glow under the water that you only notice on second look.
+
+### UI
+
+Dark minimal: near-black panels, thin bone-coloured frames, one accent colour and a custom variable-width pixel font. The text box takes 2 lines.
+
+## Audio
+
+- Two soundtracks are made side by side for comparison:
+  - **GBA:** chiptune on the GBA's own sound chips plus Maxmod sample modules.
+  - **Full quality:** arrangements not limited by the GBA.
+- How the full-quality version would ship (streamed in the ROM, played by the site alongside the game, or listening only) is decided after comparing 2 to 3 tracks.
+- **Tracks:**
+  - title
+  - Hollowmere
+  - route (day and night)
+  - Wirefield, Gravenhurst and Brinemouth
+  - Greywash Shore
+  - abandoned places, with the whispers worked in
+  - wild battle, trainer battle and gym leader
+  - the empty world
+  - the sea monster
+  - the ending dance
+- **Stings:** catch, level up, evolution, the reveal and the roar.
+
+## Tech
+
+- **Engine:** Butano (pinned version, vendored like the mGBA core), C++, on the existing `devkitpro/devkitarm` docker image plus Python 3 for Butano's asset tools.
+- **Map authoring:** the Tiled editor (`.tmx` maps, one tileset per area, object layers for NPCs, warps, triggers and encounter zones). `tools/maps.ts` converts them into the game's map data.
+- **Maps:** 16x16 metatiles with two layers, plus collision and behaviour (grass, water, ledge, door, counter). Large maps stream rows and columns as they scroll. Edge connections and warps.
+- **Events:** NPCs, trainers, signs and triggers driven by a small script bytecode with flags and variables. The empty world is one flag that hides every townsperson.
+- **Text:** a variable-width font, with the cipher applied by the script compiler from each line's source sentence.
+- **Save:** SRAM, two slots with a checksum (Butano's SRAM). It stores the clock as well.
+- **Site:**
+  - The first built-in cart in the GBA SP's shelf (`src/main.ts`).
+  - Build outputs are `public/carts/nokemon.{gba,png}`.
+  - There's no site event.
+
+## Layout
+
+```
+games/nokemon/
+  build.sh
+  Makefile                 butano project
+  source/                  engine, field, battle, script, ui, save
+  maps/                    tiled .tmx maps and .tsx tilesets
+  tools/                   palette, sprites, monsters, tiles, maps, script, music
+    bible/                 the art bible: approved art as codixel scripts, build.sh, the gallery (serve.ts)
+    figure/                the 3d figure (figure.blend, poses, baku render scripts, render.sh) for traced sprites
+  gen/                     generated assets (ignored)
+  build/                   art bible gallery and figure renders (ignored)
+```
+
+The art bible scripts are the source for the approved art until the scaffold ports them into the TypeScript tools that write `gen/`.
+
+## Milestones
+
+1. **Art bible:** master palette, the player sprite, one test tileset (Hollowmere), one monster, the UI frame and the font. This locks the look.
+2. **Scaffold:** Butano in docker, a blank cart on the GBA SP shelf, the player walking on a test map.
+3. **Field:** metatile maps, connections, warps, collision, NPCs, text, scripts, the clock, day and night.
+4. **Battle:** wild battles, moves, types, status, experience, catching, the party and storage.
+5. **Content I:** Hollowmere, Greywash Shore, Route 1, Wirefield, gym 1, the first 20 monsters.
+6. **Content II:** the rest of the map, gyms 2 and 3, the abandoned places, all 64 monsters, the dex.
+7. **The cloaks:** placement and escalation, the cipher, the notes.
+8. **The finale:** the reveal, the empty world, the beach cutscene, the boss battle, the ending dance, the credits and the post-game catch.
+9. **Audio:** both soundtracks, compared, then the chosen one finished.
+10. **Polish:** balance, the title screen, the cart label, save testing on real hardware.
+11. **Art review:** a big pass over every piece of art, side by side with gen 3, to perfect it. Until then a piece is approved once it's good enough, and its known flaws go in its notes. Known so far: the battle back sprite has a long neck and a cross-shaped ear mark, and the release hand is clipped at the frame edge. The portrait's face is a little wide and flat, with a hard light patch on one cheek.
+
+## Open
+
+- Starter designs: concept sketches before committing.
