@@ -4,7 +4,7 @@
  *
  * - mains hum: 60 Hz and its harmonics, the 120 Hz transformer buzz loudest
  * - motor whine: a thin high tone that drifts in pitch (wow and flutter)
- * - tape hiss, bright and steady, over a little low rumble
+ * - a little low rumble
  *
  * Every component repeats exactly every LOOP_SECONDS, so playing the window
  * [LOOP_START, LOOP_START + LOOP_SECONDS] on repeat is seamless. The padding
@@ -41,8 +41,7 @@ const FLUTTER = { depth: 0.003, hz: 6 };
 
 /** Gentle swell of the mains hum, in Hz. */
 const BREATH_HZ = 0.25;
-/** RMS of the hiss and rumble; the mains hum's RMS is about 0.85. */
-const HISS_GAIN = 0.12;
+/** RMS of the rumble; the mains hum's RMS is about 0.85. */
 const RUMBLE_GAIN = 0.15;
 const PEAK = 0.5;
 
@@ -51,12 +50,8 @@ function synth(): Float32Array {
   const loop = SAMPLE_RATE * LOOP_SECONDS;
   const rand = random(7);
 
-  // one loop of noise, filtered as a loop and repeated, so the noise loops too
+  // one loop of noise, filtered as a loop and repeated, so the rumble loops too
   const noise = Float32Array.from({ length: loop }, rand);
-  const smooth = loopedLowpass(noise, 0.6);
-  const body = loopedLowpass(noise, 0.04);
-  // hiss: the bright part of the noise, with the harshest top end rolled off
-  const hiss = unitRms(smooth.map((v, i) => v - body[i]));
   const rumble = unitRms(loopedLowpass(noise, 0.004));
 
   const out = new Float32Array(total);
@@ -76,7 +71,7 @@ function synth(): Float32Array {
     for (const [multiple, amp] of WHINE_PARTIALS) whine += amp * Math.sin(multiple * phase);
 
     const j = i % loop;
-    out[i] = mains * breath + whine + hiss[j] * HISS_GAIN + rumble[j] * RUMBLE_GAIN;
+    out[i] = mains * breath + whine + rumble[j] * RUMBLE_GAIN;
   }
 
   return normalise(out, PEAK);
