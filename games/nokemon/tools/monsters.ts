@@ -12,6 +12,7 @@ const { f0: frog0, f1: frog1 } = require("./bible/frog.cjs");
 const { newt, mole } = require("./bible/starters.cjs");
 const mole2 = require("./bible/moldermole.cjs");
 const mole3 = require("./bible/barrowking.cjs");
+const newt2 = require("./bible/cindernewt.cjs");
 
 const FRONT = 96;
 const BACK = 64;
@@ -231,6 +232,10 @@ export const ART: Record<string, () => Art> = {
     front: [fit(mole2.moldermole, FRONT), fit(breathe(mole2.moldermole), FRONT)],
     back: fit(moldermoleBack(), BACK),
   }),
+  cindernewt: () => ({
+    front: [fit(newt2.cindernewt, FRONT), fit(breathe(newt2.cindernewt), FRONT)],
+    back: fit(newt2.cindernewtBack, BACK),
+  }),
   barrowking: () => ({
     front: [fit(mole3.barrowking, FRONT), fit(breathe(mole3.barrowking), FRONT)],
     back: fit(mole3.barrowkingBack, BACK),
@@ -239,7 +244,6 @@ export const ART: Record<string, () => Art> = {
 
 // until a monster's art is approved, it borrows a starter's (milestone 5 replaces these one by one)
 const STAND_INS: Record<string, string> = {
-  cindernewt: "ashling",
   wispwyrm: "ashling",
   mistoad: "fogling",
   brackmaw: "fogling",
