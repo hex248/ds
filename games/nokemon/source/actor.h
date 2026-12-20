@@ -1,0 +1,93 @@
+#ifndef NK_ACTOR_H
+#define NK_ACTOR_H
+
+#include "bn_camera_ptr.h"
+#include "bn_sprite_item.h"
+#include "bn_sprite_ptr.h"
+
+#include "direction.h"
+
+namespace nk
+{
+
+// someone on the 16px grid: the player or an npc. 16x32, feet on their tile. steps a tile at a time,
+// with the gen 3 walk: the stepping foot for the first half of a step.
+class actor
+{
+
+public:
+    actor(const bn::sprite_item& item, const bn::color* night, int x, int y, direction facing,
+          const bn::camera_ptr& camera);
+
+    [[nodiscard]] int x() const
+    {
+        return _x;
+    }
+
+    [[nodiscard]] int y() const
+    {
+        return _y;
+    }
+
+    [[nodiscard]] direction facing() const
+    {
+        return _facing;
+    }
+
+    [[nodiscard]] bool moving() const
+    {
+        return _moved || _hop;
+    }
+
+    // whether it stands on a cell or is stepping into it
+    [[nodiscard]] bool occupies(int x, int y) const;
+
+    // the top left of its feet's tile, in map pixels, part way through a step
+    [[nodiscard]] int pixel_x() const;
+    [[nodiscard]] int pixel_y() const;
+
+    void face(direction facing);
+
+    // a step: speed in pixels a frame (1 walking, 2 running)
+    void step(direction facing, int speed);
+
+    // a hop down a ledge: two tiles
+    void hop(direction facing);
+
+    // moves it to a cell, standing
+    void place(int x, int y);
+
+    void set_visible(bool visible);
+
+    [[nodiscard]] bool visible() const
+    {
+        return _sprite.visible();
+    }
+
+    void set_darkness(int darkness);
+
+    // advances a step; returns true on the frame a step ends
+    bool update();
+
+private:
+    const bn::sprite_item& _item;
+    const bn::color* _night;
+    bn::sprite_ptr _sprite;
+    int _x;
+    int _y;
+    direction _facing;
+    // pixels into the current step; 0 when standing
+    int _moved = 0;
+    int _speed = 1;
+    // frames into a hop down a ledge; 0 when not hopping
+    int _hop = 0;
+    // alternates the stepping foot
+    bool _left_foot = false;
+    int _darkness = -1;
+
+    void _show();
+};
+
+}
+
+#endif

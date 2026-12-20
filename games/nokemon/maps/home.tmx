@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="11" height="10" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="11">
+ <properties>
+  <property name="border" value="void"/>
+ </properties>
+ <tileset firstgid="1" source="../gen/tilesets/home.tsx"/>
+ <layer id="1" name="ground" width="11" height="10">
+  <data encoding="csv">
+1,20,4,4,4,6,4,4,22,23,1,
+1,21,3,5,3,3,3,5,24,25,1,
+1,2,2,2,2,2,2,2,2,15,1,
+1,2,2,2,2,2,2,2,2,16,1,
+1,2,2,2,17,18,2,2,2,2,1,
+1,2,2,2,19,2,2,2,2,2,1,
+1,2,2,9,10,11,2,2,2,2,1,
+1,2,2,12,13,14,2,2,2,2,1,
+1,26,2,2,2,8,2,2,2,2,1,
+1,7,7,7,7,7,7,7,7,7,1
+</data>
+ </layer>
+ <layer id="2" name="over" width="11" height="10">
+  <data encoding="csv">
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0,
+0,0,0,0,0,0,0,0,0,0,0
+</data>
+ </layer>
+ <objectgroup id="3" name="objects">
+  <object id="1" name="home_exit" type="warp" x="80" y="144" width="16" height="16">
+   <properties>
+    <property name="to" value="hollowmere"/>
+    <property name="dest" value="home_door"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="2" name="start" type="start" x="128" y="48" width="16" height="16"/>
+  <object id="3" name="radio" type="sign" x="64" y="64" width="16" height="16">
+   <properties>
+    <property name="script" value="radio"/>
+   </properties>
+  </object>
+  <object id="4" name="table" type="sign" x="80" y="64" width="16" height="16">
+   <properties>
+    <property name="script" value="radio"/>
+   </properties>
+  </object>
+  <object id="5" name="bed" type="sign" x="144" y="48" width="16" height="16">
+   <properties>
+    <property name="script" value="bed"/>
+   </properties>
+  </object>
+  <object id="6" name="bed_head" type="sign" x="144" y="32" width="16" height="16">
+   <properties>
+    <property name="script" value="bed"/>
+   </properties>
+  </object>
+  <object id="7" name="clock" type="sign" x="80" y="16" width="16" height="16">
+   <properties>
+    <property name="script" value="clock"/>
+   </properties>
+  </object>
+  <object id="8" name="hearth" type="sign" x="128" y="16" width="16" height="16">
+   <properties>
+    <property name="script" value="hearth"/>
+   </properties>
+  </object>
+  <object id="9" name="hearth_2" type="sign" x="144" y="16" width="16" height="16">
+   <properties>
+    <property name="script" value="hearth"/>
+   </properties>
+  </object>
+  <object id="10" name="shelf" type="sign" x="16" y="16" width="16" height="16">
+   <properties>
+    <property name="script" value="shelf"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

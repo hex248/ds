@@ -1,11 +1,14 @@
-// turns the art bible (tools/bible) into butano's inputs in gen/: indexed bmps with their json in
-// gen/graphics, the font's widths in gen/include, and the cartridge label. run from the game's
-// directory: bun tools/assets.ts
+// turns the art bible (tools/bible), the tilesets (tools/tiles.ts), the maps (maps/) and the scripts
+// (scripts/) into butano's inputs in gen/: indexed bmps with their json in gen/graphics, generated
+// headers in gen/include and sources in gen/source, the tilesets for tiled in gen/tilesets, and the
+// cartridge label. run from the game's directory: bun tools/assets.ts
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { encodeBmp, type Rgb } from "./bmp.ts";
+import { colours, night } from "./daylight.ts";
+import { buildWorld } from "./maps.ts";
 
 const require = createRequire(import.meta.url);
 // biome-ignore lint/suspicious/noExplicitAny: the bible's modules are untyped
@@ -16,11 +19,16 @@ const { all: player, toBuf } = require("./bible/player.cjs");
 const ui = require("./bible/ui.cjs");
 const { f0: frog } = require("./bible/frog.cjs");
 
-const gen = join(import.meta.dir, "..", "gen");
+const root = join(import.meta.dir, "..");
+const gen = join(root, "gen");
 const graphics = join(gen, "graphics");
 const include = join(gen, "include");
-mkdirSync(graphics, { recursive: true });
-mkdirSync(include, { recursive: true });
+const source = join(gen, "source");
+// generated from scratch every time, so nothing removed from the tools lingers in the rom
+for (const dir of [graphics, include, source]) {
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+}
 
 const rgb = (c: number): Rgb => P.unpack(c);
 const dist2 = (a: Rgb, b: Rgb) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
@@ -65,7 +73,14 @@ function write(name: string, image: Buf, pal: ReturnType<typeof palette>, bpp: 4
   const indices = Uint8Array.from(image.px as Uint32Array, pal.of);
   writeFileSync(join(graphics, `${name}.bmp`), encodeBmp(image.w, image.h, indices, pal.rgb, bpp));
   writeFileSync(join(graphics, `${name}.json`), `${JSON.stringify(json, null, 2)}\n`);
+  return pal;
 }
+
+/** a palette's night colours, padded to the 16 of a 4bpp bank, as a c++ array */
+const nightOf = (name: string, pal: ReturnType<typeof palette>, lights: Rgb[] = []) => {
+  const full = [...pal.rgb, ...Array.from({ length: 16 - pal.rgb.length }, () => [0, 0, 0] as Rgb)];
+  return `constexpr bn::color ${name}_night[] = { ${colours(full.map((c) => night(c, lights)))} };`;
+};
 
 function blit(dst: Buf, src: Buf, x: number, y: number) {
   for (let j = 0; j < src.h; j++)
@@ -82,27 +97,91 @@ function column(frames: Buf[]) {
   return out;
 }
 
-// --- hollowmere: the test screen, without its actors, at the top left of a 256x256 background -----
+// --- the characters: 9 frames of 16x32, down, up and right (stand, step, step); left is right flipped.
+// those without walking frames stand still; those without a side view show their front --------------
 
+const SPRITES: [string, Buf[]][] = [];
 {
-  const stage = scene.render(false, { actors: false });
-  const bg = new P.Buf(256, 256);
-  blit(bg, stage, 0, 0);
-  write("hollowmere", bg, palette("hollowmere", [stage], 255), 8, { type: "regular_bg", bpp_mode: "bpp_8" });
+  const { edith } = require("./bible/edith.cjs");
+  const still = (b: Buf) => [b, b, b];
+  SPRITES.push(["player", [...player.front, ...player.back, ...player.side].map(toBuf)]);
+  SPRITES.push(["edith", [...still(edith.front), ...still(edith.back), ...still(edith.front)]]);
+  SPRITES.push([
+    "cloak",
+    [...still(scene.cloaked(true)), ...still(scene.cloaked(false)), ...still(scene.cloaked(true))],
+  ]);
+}
+const nights: string[] = [];
+for (const [name, frames] of SPRITES) {
+  const pal = write(`char_${name}`, column(frames), palette(name, frames, 15), 4, {
+    type: "sprite",
+    height: 32,
+    bpp_mode: "bpp_4",
+  });
+  nights.push(nightOf(`char_${name}`, pal));
 }
 
-// --- the player: down, up and right, three frames each (stand, step, step); left is right flipped --
+// --- the fog: a periodic 128px drift, dithered to three densities, blended over the ground -----------
 
 {
-  const frames = [...player.front, ...player.back, ...player.side].map(toBuf);
-  write("player", column(frames), palette("player", frames, 15), 4, { type: "sprite", height: 32, bpp_mode: "bpp_4" });
+  const size = 128;
+  const fog = new P.Buf(256, 256);
+  // value noise on a lattice that wraps every 128px, so the patch tiles; wide, low banks of it
+  const wrapped = (x: number, y: number, cellX: number, cellY: number, seed: number) => {
+    const nx = size / cellX;
+    const ny = size / cellY;
+    const fx = x / cellX;
+    const fy = y / cellY;
+    const ix = Math.floor(fx);
+    const iy = Math.floor(fy);
+    const sx = (fx - ix) ** 2 * (3 - 2 * (fx - ix));
+    const sy = (fy - iy) ** 2 * (3 - 2 * (fy - iy));
+    const h = (i: number, j: number) => P.hash(i % nx, j % ny, seed);
+    const a = h(ix, iy);
+    const b = h(ix + 1, iy);
+    const c = h(ix, iy + 1);
+    const e = h(ix + 1, iy + 1);
+    return a + (b - a) * sx + (c - a) * sy + (a - b - c + e) * sx * sy;
+  };
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const px = x % size;
+      const py = y % size;
+      const d =
+        wrapped(px, py, 64, 32, 21) * 0.55 + wrapped(px, py, 32, 16, 22) * 0.3 + wrapped(px, py, 16, 8, 23) * 0.15;
+      // coverage by density, with a bayer dither so the edges stay soft
+      const cover = d > 0.7 ? 0.75 : d > 0.6 ? 0.5 : d > 0.52 ? 0.25 : d > 0.45 ? 0.125 : 0;
+      if (P.bt(x, y) < cover) fog.pset(x, y, R.fog[d > 0.6 ? 2 : 1]);
+    }
+  const pal = write("fog", fog, palette("fog", [fog], 15), 4, { type: "regular_bg", bpp_mode: "bpp_4_manual" });
+  nights.push(nightOf("fog", pal));
 }
 
-// --- the cloaked figure, from behind, where it stands in the test screen --------------------------
+// --- the ui's background layer: the text box's panel, low on the screen -------------------------------
+
+export const TEXT_BOX = { x: 4, y: 114, w: 232, h: 42 };
+{
+  const ui_bg = new P.Buf(256, 256);
+  ui.panel(ui_bg, TEXT_BOX.x, TEXT_BOX.y, TEXT_BOX.w, TEXT_BOX.h);
+  write("text_box", ui_bg, palette("text_box", [ui_bg], 15), 4, { type: "regular_bg", bpp_mode: "bpp_4_manual" });
+}
+
+// --- small sprites: the "more" arrow and a lantern's glow at night ---------------------------------------
 
 {
-  const cloak = scene.cloaked(false);
-  write("cloak", cloak, palette("cloak", [cloak], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+  const arrow = new P.Buf(8, 8);
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j <= 2 - i; j++) arrow.pset(1 + j + i, 2 + i, ui.ACCENT), arrow.pset(5 - j - i, 2 + i, ui.ACCENT);
+  write("arrow", arrow, palette("arrow", [arrow], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+
+  // a warm pool, dithered thinner towards its edge; blended, so it lights what's under it
+  const glow = new P.Buf(64, 64);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const d = Math.hypot(x - 31.5, (y - 31.5) * 1.15) / 31;
+      if (d < 1 && P.bt(x, y) < (1 - d) * 1.6) glow.pset(x, y, d < 0.45 ? R.lantern[3] : R.lantern[2]);
+    }
+  write("glow", glow, palette("glow", [glow], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
 }
 
 // --- the font: 8x16 cells, ascii 33 to 126 then the extra characters, each with its drop shadow (the
@@ -155,11 +234,10 @@ const EXTRA = ["é"];
 
 // --- the location popup's panel: a sign sized for its name, drawn in the ui's frame ---------------
 
-const POPUP = { name: "Hollowmere", w: 64, h: 20 };
+const POPUP = { w: 64, h: 20 };
 {
   const panel = new P.Buf(64, 32);
   ui.panel(panel, 0, 0, POPUP.w, POPUP.h);
-  if (ui.textWidth(POPUP.name) > POPUP.w - 8) throw new Error(`"${POPUP.name}" doesn't fit the popup`);
   write("popup", panel, palette("popup", [panel], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
 }
 
@@ -187,9 +265,15 @@ const POPUP = { name: "Hollowmere", w: 64, h: 20 };
   P.save(label.scaled(4), join(gen, "label.png"));
 }
 
-// --- where things stand, and the sizes the code needs ------------------------------------------------
+// --- the world: tilesets, maps and scripts -----------------------------------------------------------
 
-const TILE = 16;
+buildWorld(
+  { root, gen, graphics, include, source },
+  SPRITES.map(([name]) => name),
+);
+
+// --- the sizes and palettes the code needs ------------------------------------------------------------
+
 writeFileSync(
   join(include, "nk_assets.h"),
   [
@@ -197,26 +281,39 @@ writeFileSync(
     "#ifndef NK_ASSETS_H",
     "#define NK_ASSETS_H",
     "",
+    '#include "bn_color.h"',
+    '#include "bn_sprite_item.h"',
+    ...SPRITES.map(([name]) => `#include "bn_sprite_items_char_${name}.h"`),
+    "",
     "namespace nk::assets",
     "{",
     "",
-    "// the test screen, in 16px tiles",
-    `constexpr int map_columns = ${scene.day.w / TILE};`,
-    `constexpr int map_rows = ${scene.day.h / TILE};`,
-    "// the tile the player starts on, by the lantern",
-    `constexpr int player_column = ${Math.round(scene.PLAYER.x / TILE)};`,
-    `constexpr int player_row = ${Math.round((scene.PLAYER.y + 32) / TILE) - 1};`,
     "// the backdrop, behind everything: the darkest night, in the gba's 5 bits per channel",
-    `constexpr int backdrop_red = ${rgb(P.col(R.night[0]))[0] >> 3};`,
-    `constexpr int backdrop_green = ${rgb(P.col(R.night[0]))[1] >> 3};`,
-    `constexpr int backdrop_blue = ${rgb(P.col(R.night[0]))[2] >> 3};`,
-    "// the cloaked figure's top left, in screen pixels",
-    `constexpr int cloak_x = ${scene.CLOAK.x};`,
-    `constexpr int cloak_y = ${scene.CLOAK.y};`,
+    `constexpr bn::color backdrop(${rgb(P.col(R.night[0]))
+      .map((v) => v >> 3)
+      .join(", ")});`,
+    "",
     "// the location popup's panel, inside its 64x32 sprite",
     `constexpr int popup_width = ${POPUP.w};`,
     `constexpr int popup_height = ${POPUP.h};`,
-    `constexpr const char* popup_name = "${POPUP.name}";`,
+    "",
+    "// the text box's panel, in screen pixels",
+    `constexpr int text_box_x = ${TEXT_BOX.x};`,
+    `constexpr int text_box_y = ${TEXT_BOX.y};`,
+    `constexpr int text_box_width = ${TEXT_BOX.w};`,
+    `constexpr int text_box_height = ${TEXT_BOX.h};`,
+    "",
+    "// the characters' sprite sheets, by the maps' sprite ids",
+    "constexpr const bn::sprite_item* characters[] = {",
+    ...SPRITES.map(([name]) => `    &bn::sprite_items::char_${name},`),
+    "};",
+    "",
+    "// night colours, for the palettes that change with the time of day",
+    ...nights,
+    "",
+    "constexpr const bn::color* character_nights[] = {",
+    ...SPRITES.map(([name]) => `    char_${name}_night,`),
+    "};",
     "",
     "}",
     "",
@@ -225,4 +322,4 @@ writeFileSync(
   ].join("\n"),
 );
 
-console.log("assets: hollowmere, player, cloak, font, popup, label");
+console.log(`assets: ${SPRITES.map(([n]) => n).join(", ")}, fog, text box, arrow, glow, font, popup, label, world`);

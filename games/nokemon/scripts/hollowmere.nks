@@ -1,0 +1,48 @@
+# hollowmere: the player's village
+
+script town_sign
+  say "Hollowmere\nPlease keep to the boardwalks."
+  end
+
+script flood_sign
+  say "South: Greywash Shore."
+  say "The path is under water again. It never used to flood this far."
+  end
+
+script jetty
+  say "The water is very still out here. You can't see the bottom."
+  end
+
+script lantern
+  say "A magic lantern. Its warm light makes you feel rested."
+  end
+
+script lab_door
+  say "Edith's lab. The door is locked."
+  end
+
+script shut_house
+  say "The windows are boarded up. Nobody has lived here for years."
+  say "Someone has swept the step."
+  end
+
+script fog_thicker
+  set seen_fog
+  say "The fog is thicker than yesterday."
+  end
+
+script edith
+  face
+  unless met_edith first
+  say "The tide's been strange lately. Even this far up the marsh."
+  end
+first:
+  say "Oh! You gave me a start."
+  say "Out walking in this fog? Mind the water's edge. It moves when you aren't looking."
+  set met_edith
+  end
+
+# the cloaked figure faces the wall of the house and doesn't turn round
+script cloak_home
+  whisper "it wakes beneath the tide"
+  end

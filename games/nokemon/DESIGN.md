@@ -275,12 +275,17 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 ## Tech
 
 - **Engine:** Butano (pinned version, vendored like the mGBA core), C++, on the existing `devkitpro/devkitarm` docker image plus Python 3 for Butano's asset tools.
-- **Map authoring:** the Tiled editor (`.tmx` maps, one tileset per area, object layers for NPCs, warps, triggers and encounter zones). `tools/maps.ts` converts them into the game's map data.
-- **Maps:** 16x16 metatiles with two layers, plus collision and behaviour (grass, water, ledge, door, counter). Large maps stream rows and columns as they scroll. Edge connections and warps.
-- **Events:** NPCs, trainers, signs and triggers driven by a small script bytecode with flags and variables. The empty world is one flag that hides every townsperson.
+- **Map authoring:** the Tiled editor. Maps are `maps/*.tmx` with one tileset, csv layers `ground` and `over`, and an object layer `objects`. Run `bun tools/assets.ts` first: it writes the tilesets Tiled needs into `gen/tilesets/` (`.png` and `.tsx`, with a corner terrain brush for grass, path and water, and each tile's behaviour as a property).
+  - **Tilesets** are painted in `tools/tiles.ts`: 16x16 metatiles in the bible's style, with noise that repeats every 16 px, so every tile is seamless. Path and water edges are corner autotiles (a lone corner is a quarter disc, two a band, three all but a quarter disc), so neighbours always agree. Trees are 1x2 columns; a `mid` tile is a tree's top over the trunk of the tree above, which makes forests. Tiles are named, and their order is their Tiled id: only ever append to a tileset.
+  - **Objects:** `warp` (`to` map, `dest` warp there, `exit` direction: the player arrives one step out of the destination's cell), `npc` (`sprite`, `facing`, `move` still/look/wander, `script`, `show_if`/`hide_if` flags), `sign` (`script`, also used for anything you can look at), `trigger` (an area, `script`, `unless` flag), `light` (a glow at night), `start` (where a new game begins).
+  - **Map properties:** `display` (the arrival popup's name; interiors have none), `border` (tiles filling the outside, alternated by column), and `north`/`south`/`west`/`east` as "map offset", where offset is the other map's first column or row in this one. Connections must be mutual; the tools check.
+- **Maps in the game:** `tools/maps.ts` renders each map's layers to big 8bpp backgrounds (Butano streams them), with an 8-tile margin filled from the connected maps or the border, so crossing an edge just swaps maps under an identical picture. A tileset's colours (at most 223) are one palette for all its maps; a 4bpp bank each is left for the fog and the ui. Behaviours: walk, solid, water, grass, ledge_down, counter. Ledges are hopped down two tiles; tall grass draws its front blades on the over layer, over the player's feet.
+- **Layers:** ground bg (priority 3), fog bg and actors (2), over bg (1), ui bg and sprites (0). Actors sort by their feet (`z = -(feet y)`). The fog is a 4bpp 128 px periodic pattern blended at 3/8 and drifting east; lights are blended glow sprites behind the actors.
+- **Events:** NPCs, trainers, signs and triggers run scripts (`scripts/*.nks`, compiled by `tools/script.ts`): `say`, `whisper` (the cipher), `face`, `look`, `walk`, `set`/`clear`/`if`/`unless` flags, `setvar`/`addvar`/`ifvar`, `goto`, `wait`, `warp`, `hide`, `end`. The compiler wraps text into 2-line pages by the font's real widths (212 px a line) and numbers flags and variables. The empty world is one flag that hides every townsperson.
+- **Time:** the clock counts a game minute every 60 frames, from 08:00. Full night is 20:00 to 05:00, with dusk from 18:00 and dawn until 07:00. Every palette that shows the time (tilesets, characters, the fog) has night colours made by the tools (darker towards navy, pale colours greyed, lights unchanged), and the game blends towards them in 16 steps. Interiors stay lit.
 - **Text:** a variable-width font, with the cipher applied by the script compiler from each line's source sentence. It's a Butano sprite font generated from the bible's glyphs (`gen/include/nk_font.h`): the widths start at the space, the sheet at `!`. Extra characters (so far `é`) follow ASCII 126.
 - **Sprite layers:** actors keep sprite priority 3 and sort by their feet (`z = -(feet y)`); the UI is on priority 0. Text sprites' z order is an `int8_t` in Butano, so UI z orders stay small.
-- **Save:** SRAM, two slots with a checksum (Butano's SRAM). It stores the clock as well.
+- **Save:** SRAM, two slots with a checksum (Butano's SRAM). It stores the clock, the flags and the variables (`source/state.h`). Saving arrives with the start menu in milestone 4.
 - **Site:**
   - The first built-in cart in the GBA SP's shelf (`src/main.ts`).
   - Build outputs are `public/carts/nokemon.{gba,png}`.
@@ -292,12 +297,13 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 games/nokemon/
   build.sh
   Makefile                 butano project
-  source/                  engine, field, battle, script, ui, save
-  maps/                    tiled .tmx maps and .tsx tilesets
-  tools/                   palette, sprites, monsters, tiles, maps, script, music
+  source/                  engine: field (the overworld), actor, script (the vm), text_box, popup, clock, state
+  maps/                    tiled .tmx maps (their tilesets are generated into gen/tilesets)
+  scripts/                 event scripts (.nks)
+  tools/                   tiles.ts, maps.ts, tmx.ts, script.ts, daylight.ts and the rest
     bible/                 the art bible: approved art as codixel scripts, build.sh, the gallery (serve.ts)
     figure/                the 3d figure (figure.blend, poses, baku render scripts, render.sh) for traced sprites
-    assets.ts              the bible's art into gen/: indexed bmps and json, generated headers, the cart label
+    assets.ts              everything into gen/: the bible's art, tilesets, maps, scripts, generated c++, the cart label
     play.ts                runs the rom headless in the site's mgba core and saves screenshots (build/play)
   gen/                     generated assets (ignored)
   vendor/butano/           butano at the pinned commit, fetched by build.sh (ignored)
@@ -312,7 +318,7 @@ Build with `games/nokemon/build.sh`: it fetches Butano 21.11.0 (pinned by commit
 
 1. **Art bible:** master palette, the player sprite, one test tileset (Hollowmere), one monster, the UI frame and the font. This locks the look.
 2. **Scaffold (done):** Butano in docker, the cart on the GBA SP shelf with its label, the player walking the Hollowmere test screen on the 16px grid (tap to turn, hold B to run, no collision yet), the cloaked figure standing by the house, and the location popup sliding in on boot.
-3. **Field:** metatile maps, connections, warps, collision, NPCs, text, scripts, the clock, day and night.
+3. **Field (done):** Hollowmere, Route 1 and the player's house as Tiled maps, seamless connections, warps with fades, collision, ledges, tall grass, NPCs (still, looking round, wandering), signs, triggers, the text box, scripts with the cipher, the clock, day and night with lit windows and lanterns, and drifting fog.
 4. **Battle:** wild battles, moves, types, status, experience, catching, the party and storage.
 5. **Content I:** Hollowmere, Greywash Shore, Route 1, Wirefield, gym 1, the first 20 monsters.
 6. **Content II:** the rest of the map, gyms 2 and 3, the abandoned places, all 64 monsters, the dex.
@@ -320,7 +326,7 @@ Build with `games/nokemon/build.sh`: it fetches Butano 21.11.0 (pinned by commit
 8. **The finale:** the reveal, the empty world, the beach cutscene, the boss battle, the ending dance, the credits and the post-game catch.
 9. **Audio:** both soundtracks, compared, then the chosen one finished.
 10. **Polish:** balance, the title screen, the cart label, save testing on real hardware.
-11. **Art review:** a big pass over every piece of art, side by side with gen 3, to perfect it. Until then a piece is approved once it's good enough, and its known flaws go in its notes. Known so far: the battle back sprite has a long neck and a cross-shaped ear mark, and the release hand is clipped at the frame edge. The portrait's face is a little wide and flat, with a hard light patch on one cheek. The player's overworld sprite has no shadow in the game yet (the bible baked it into the screen).
+11. **Art review:** a big pass over every piece of art, side by side with gen 3, to perfect it. Until then a piece is approved once it's good enough, and its known flaws go in its notes. Known so far: the battle back sprite has a long neck and a cross-shaped ear mark, and the release hand is clipped at the frame edge. The portrait's face is a little wide and flat, with a hard light patch on one cheek. The player's overworld sprite has no shadow in the game yet (the bible baked it into the screen). Edith and the cloaked figure have no side or walking frames (they show their front instead), and Edith loses two colours to the 15-colour limit. In the tilesets: paths are wide and boxy at their corners, banks authored as rectangles look straight, ledges read as thin logs, open water shows its 16 px repeat a little, and the lights' glow dither is coarse.
 
 ## Open
 

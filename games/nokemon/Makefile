@@ -6,7 +6,7 @@ TARGET      	:=  nokemon
 BUILD       	:=  build-gba
 LIBBUTANO   	:=  vendor/butano/butano
 PYTHON      	:=  python3
-SOURCES     	:=  source
+SOURCES     	:=  source gen/source
 INCLUDES    	:=  source gen/include
 DATA        	:=
 GRAPHICS    	:=  gen/graphics
@@ -17,7 +17,7 @@ DMGAUDIO    	:=
 DMGAUDIOBACKEND	:=  null
 ROMTITLE    	:=  NOKEMON
 ROMCODE     	:=  NKMN
-USERFLAGS   	:=
+USERFLAGS   	:=  -DBN_CFG_SPRITES_MAX_SORT_LAYERS=32
 USERCXXFLAGS	:=
 USERASFLAGS 	:=
 USERLDFLAGS 	:=

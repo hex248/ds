@@ -1,0 +1,14 @@
+# route 1: north out of hollowmere, towards wirefield
+
+script route1_sign
+  say "Route 1\nNorth: Wirefield. South: Hollowmere."
+  end
+
+script road_closed
+  say "Road closed. Fog too thick to pass."
+  end
+
+script road_closed_turn
+  say "The fog ahead is a wall. You can't see your own feet."
+  walk player down
+  end

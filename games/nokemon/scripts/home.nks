@@ -1,0 +1,21 @@
+# home: the player's house
+
+script radio
+  say "The radio hisses. Under the static, someone is whispering."
+  end
+
+script bed
+  say "Your bed. You slept badly."
+  end
+
+script clock
+  say "The clock stopped at twelve. Nobody remembers when."
+  end
+
+script hearth
+  say "The fire is low, but it's warm."
+  end
+
+script shelf
+  say "Field guides, tide tables and a book about lighthouses."
+  end

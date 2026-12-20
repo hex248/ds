@@ -1,0 +1,260 @@
+// compiles the event scripts (scripts/*.nks) into bytecode for the game's script vm (source/script.cpp).
+//
+//   script edith            a script, named for the maps' objects to run
+//     face                  the npc running it turns to the player
+//     unless met_edith new  jump to a label unless a flag is set (if: when it's set)
+//     say "Back again?"     a text box; wrapped into 2-line pages by the font's widths
+//     end
+//   new:
+//     say "Oh! You gave me a start."
+//     whisper "it wakes beneath the tide"   said with each word's letters reversed (the cloaks)
+//     set met_edith
+//     end
+//
+// other commands: clear flag, goto label, wait frames, look self|player up|down|left|right,
+// walk self|player dir..., warp map warp-name, hide (the npc), setvar/addvar var n,
+// ifvar var ==|<|>= n label. flags and vars are named; their numbers are generated.
+
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const ui = require("./bible/ui.cjs");
+
+/** the opcodes, in the order the game's vm numbers them */
+export const OPS = [
+  "end",
+  "say",
+  "face",
+  "look",
+  "walk",
+  "set",
+  "clear",
+  "if",
+  "unless",
+  "goto",
+  "wait",
+  "warp",
+  "hide",
+  "setvar",
+  "addvar",
+  "ifvar",
+] as const;
+type Op = (typeof OPS)[number];
+const op = (name: Op) => OPS.indexOf(name);
+
+export const DIRECTIONS = ["down", "up", "left", "right"] as const;
+const COMPARISONS = ["==", "<", ">="];
+
+/** the text box's line width in pixels and its lines per page */
+export const TEXT_WIDTH = 212;
+export const TEXT_LINES = 2;
+
+/** what the game's font draws (tools/assets.ts): printable ascii and the extra characters */
+const FONT_CHARACTERS = /^[\x20-\x7e\né]$/;
+
+export const glyphWidth = (ch: string) => ui.glyph(ch)[0].length + 1;
+export const textWidth = (s: string) => [...s].reduce((w, ch) => w + glyphWidth(ch), 0);
+
+/** reverses the letters of each word, leaving punctuation where it was: the cloaks' speech */
+export function cipher(sentence: string) {
+  return sentence.replace(/[A-Za-z']+/g, (word) => {
+    const letters = [...word.replace(/'/g, "")].reverse();
+    // keep the capital where it was
+    const out = [...word].map((ch) => (ch === "'" ? ch : (letters.shift() as string)));
+    if (/[A-Z]/.test(word[0])) out[0] = out[0].toUpperCase();
+    for (let i = 1; i < out.length; i++) if (!/[A-Z]/.test(word[i] ?? "")) out[i] = out[i].toLowerCase();
+    return out.join("");
+  });
+}
+
+/** wraps text into pages of lines: "\n" between lines, "\f" between pages */
+export function wrap(text: string, where: string) {
+  const pages: string[] = [];
+  for (const paragraph of text.split("\\p")) {
+    const lines: string[] = [];
+    for (const forced of paragraph.split("\\n")) {
+      let line = "";
+      for (const word of forced.trim().split(/\s+/)) {
+        const next = line ? `${line} ${word}` : word;
+        if (textWidth(next) <= TEXT_WIDTH) line = next;
+        else {
+          if (!line) throw new Error(`${where}: "${word}" is too wide for the text box`);
+          lines.push(line);
+          line = word;
+        }
+      }
+      lines.push(line);
+    }
+    for (let i = 0; i < lines.length; i += TEXT_LINES) pages.push(lines.slice(i, i + TEXT_LINES).join("\n"));
+  }
+  for (const ch of pages.join("")) if (!FONT_CHARACTERS.test(ch)) throw new Error(`${where}: the font has no "${ch}"`);
+  return pages.join("\f");
+}
+
+export interface MapRef {
+  name: string;
+  warps: string[];
+}
+
+export interface Compiled {
+  code: number[];
+  /** each script's start in the code, by id */
+  starts: number[];
+  ids: Map<string, number>;
+  strings: string[];
+  flags: string[];
+  vars: string[];
+}
+
+/** drops a # comment, unless the # is inside quotes */
+function uncomment(line: string) {
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === "\\") i++;
+    else if (line[i] === '"') quoted = !quoted;
+    else if (line[i] === "#" && !quoted) return line.slice(0, i);
+  }
+  return line;
+}
+
+function tokens(line: string) {
+  const out: string[] = [];
+  for (const m of line.matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)) out.push(m[1] !== undefined ? `"${m[1]}` : m[2]);
+  return out;
+}
+
+export function compile(sources: { file: string; text: string }[], maps: MapRef[]): Compiled {
+  const code: number[] = [];
+  const starts: number[] = [];
+  const ids = new Map<string, number>();
+  const strings: string[] = [];
+  const flags = new Set<string>();
+  const vars = new Set<string>();
+  // first pass: names, so flags and vars get stable numbers (sorted)
+  for (const { text } of sources)
+    for (const raw of text.split("\n")) {
+      const t = tokens(uncomment(raw));
+      if (["set", "clear", "if", "unless"].includes(t[0])) flags.add(t[1]);
+      if (["setvar", "addvar", "ifvar"].includes(t[0])) vars.add(t[1]);
+    }
+  const flagList = [...flags].sort();
+  const varList = [...vars].sort();
+
+  const string = (s: string) => {
+    const i = strings.indexOf(s);
+    return i >= 0 ? i : strings.push(s) - 1;
+  };
+  const u16 = (v: number) => code.push(v & 0xff, (v >> 8) & 0xff);
+
+  for (const { file, text } of sources) {
+    let labels = new Map<string, number>();
+    let fixups: { at: number; label: string; where: string }[] = [];
+    const finish = () => {
+      for (const f of fixups) {
+        const target = labels.get(f.label);
+        if (target === undefined) throw new Error(`${f.where}: no label "${f.label}"`);
+        code[f.at] = target & 0xff;
+        code[f.at + 1] = (target >> 8) & 0xff;
+      }
+      labels = new Map();
+      fixups = [];
+    };
+    const jump = (label: string, where: string) => {
+      fixups.push({ at: code.length, label, where });
+      u16(0);
+    };
+    text.split("\n").forEach((raw, n) => {
+      const where = `${file}:${n + 1}`;
+      const t = tokens(uncomment(raw));
+      if (!t.length) return;
+      const [cmd, ...args] = t;
+      const dir = (s: string) => {
+        const i = DIRECTIONS.indexOf(s as (typeof DIRECTIONS)[number]);
+        if (i < 0) throw new Error(`${where}: "${s}" isn't a direction`);
+        return i;
+      };
+      const who = (s: string) => {
+        if (s !== "self" && s !== "player") throw new Error(`${where}: "${s}" isn't self or player`);
+        return s === "self" ? 1 : 0;
+      };
+      const str = (s: string | undefined) => {
+        if (!s?.startsWith('"')) throw new Error(`${where}: expected "text"`);
+        return s.slice(1).replace(/\\"/g, '"');
+      };
+      if (cmd.endsWith(":")) {
+        labels.set(cmd.slice(0, -1), code.length);
+        return;
+      }
+      switch (cmd) {
+        case "script":
+          finish();
+          if (ids.has(args[0])) throw new Error(`${where}: script "${args[0]}" is defined twice`);
+          ids.set(args[0], starts.length);
+          starts.push(code.length);
+          return;
+        case "say":
+        case "whisper": {
+          const s = str(args[0]);
+          code.push(op("say"));
+          u16(string(wrap(cmd === "whisper" ? cipher(s) : s, where)));
+          return;
+        }
+        case "end":
+        case "face":
+        case "hide":
+          code.push(op(cmd));
+          return;
+        case "look":
+          code.push(op("look"), who(args[0]), dir(args[1]));
+          return;
+        case "walk":
+          code.push(op("walk"), who(args[0]), args.length - 1, ...args.slice(1).map(dir));
+          return;
+        case "set":
+        case "clear":
+          code.push(op(cmd));
+          u16(flagList.indexOf(args[0]));
+          return;
+        case "if":
+        case "unless":
+          code.push(op(cmd));
+          u16(flagList.indexOf(args[0]));
+          jump(args[1], where);
+          return;
+        case "goto":
+          code.push(op("goto"));
+          jump(args[0], where);
+          return;
+        case "wait":
+          code.push(op("wait"));
+          u16(Number(args[0]));
+          return;
+        case "warp": {
+          const map = maps.findIndex((m) => m.name === args[0]);
+          if (map < 0) throw new Error(`${where}: no map "${args[0]}"`);
+          const warp = maps[map].warps.indexOf(args[1]);
+          if (warp < 0) throw new Error(`${where}: no warp "${args[1]}" in ${args[0]}`);
+          code.push(op("warp"), map, warp);
+          return;
+        }
+        case "setvar":
+        case "addvar":
+          code.push(op(cmd), varList.indexOf(args[0]));
+          u16(Number(args[1]) & 0xffff);
+          return;
+        case "ifvar": {
+          const cmp = COMPARISONS.indexOf(args[1]);
+          if (cmp < 0) throw new Error(`${where}: "${args[1]}" isn't ==, < or >=`);
+          code.push(op("ifvar"), varList.indexOf(args[0]), cmp);
+          u16(Number(args[2]) & 0xffff);
+          jump(args[3], where);
+          return;
+        }
+        default:
+          throw new Error(`${where}: unknown command "${cmd}"`);
+      }
+    });
+    finish();
+  }
+  return { code, starts, ids, strings, flags: flagList, vars: varList };
+}
