@@ -27,16 +27,16 @@ export interface InsertCues {
 const TURN = Math.PI * 2;
 
 /** The closed device from behind, its slot towards the camera, low in the frame. */
-const SHELF: Pose = { tilt: -0.72, spin: Math.PI, lid: Math.PI, y: -0.42 };
+const SHELF: Pose = { tilt: -0.72, spin: Math.PI, lid: Math.PI, y: -0.32 };
 /** Closed and facing the camera, between the shelf and play. */
 const FRONT: Pose = { tilt: 0.95, spin: TURN, lid: Math.PI, y: 0 };
 /** Playing: both screens about 15 degrees off facing the camera. */
 export const PLAY: Pose = { tilt: (75 * Math.PI) / 180, spin: TURN, lid: (30 * Math.PI) / 180, y: 0 };
 
 /** Height of the cartridge row, and the scale they float at. */
-const SHELF_Y = 0.5;
-const SHELF_SCALE = 1.7;
-const SHELF_SPACING = 0.82;
+const SHELF_Y = 0.62;
+const SHELF_SCALE = 1.4;
+const SHELF_SPACING = 0.7;
 /** How far the shelf moves up out of view while a game is in. */
 const SHELF_AWAY = 1.7;
 const HOVER_LIFT = 0.06;
@@ -111,6 +111,11 @@ export class Director {
   private from: Pose = { ...SHELF };
   /** 1 with the shelf in view, 0 moved away. */
   private shelfPresence = 1;
+
+  /** 1 with the shelf in view, 0 moved away; things shown with the shelf follow it. */
+  get presence() {
+    return this.shelfPresence;
+  }
   private done: (() => void) | null = null;
   private cues: InsertCues | null = null;
   private cued = new Set<string>();

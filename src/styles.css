@@ -50,12 +50,11 @@ body {
   white-space: nowrap;
 }
 
-/* plain text buttons: lowercase, widely spaced, dim until hover or focus */
+/* plain text buttons: widely spaced, dim until hover or focus */
 .text-button {
   font-family: var(--mono);
   font-size: 0.875rem;
   letter-spacing: 0.3em;
-  text-transform: lowercase;
   color: var(--foreground);
   background: none;
   border: none;
@@ -71,7 +70,8 @@ body {
 
 .text-button:hover,
 .text-button:focus-visible,
-.text-button[data-focus] {
+.text-button[data-focus],
+.text-button[aria-expanded="true"] {
   opacity: 1;
 }
 
@@ -445,4 +445,32 @@ body[data-dragging] .drop {
   .gate {
     transition-duration: 0.3s;
   }
+}
+
+/* the console picker's labels, under each miniature on the shelf */
+.selector {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.selector-label {
+  position: absolute;
+  transform: translate(-50%, 0);
+  font-size: 0.6875rem;
+  letter-spacing: 0.3em;
+  white-space: nowrap;
+  opacity: 0.55;
+  transition: opacity 0.3s ease;
+}
+
+.selector-label[data-selected],
+.selector-label[data-hover] {
+  opacity: 1;
+}
+
+.selector-label[data-selected]::before {
+  content: "› ";
+  color: var(--accent);
 }

@@ -10,7 +10,7 @@
   <body>
     <canvas class="scene" aria-hidden="true"></canvas>
 
-    <h1 class="sr-only">ds, a nintendo ds emulator</h1>
+    <h1 class="sr-only">ds, a Nintendo DS emulator</h1>
     <p class="sr-only">
       Pick a cartridge to play it in the browser with a keyboard, a controller or the mouse on the lower screen: Sweet
       Slasher and Lamplighter come built in, or load your own .nds ROM. Saves and save states are kept in this browser.
@@ -19,6 +19,7 @@
     <input class="rom-input" type="file" accept=".nds,application/octet-stream" hidden />
 
     <nav class="bar" aria-label="emulator">
+      <button class="text-button" type="button" data-command="consoles" aria-expanded="false">consoles</button>
       <button class="text-button" type="button" data-command="eject" hidden>eject</button>
       <button class="text-button" type="button" data-command="states">states</button>
       <button class="text-button" type="button" data-command="controls">controls</button>
@@ -38,7 +39,7 @@
           <p class="tape-meta" data-game-title></p>
           <ul class="menu-list">
             <li><button class="text-button" type="button" data-close>resume</button></li>
-            <li><button class="text-button" type="button" data-command="load">load rom</button></li>
+            <li><button class="text-button" type="button" data-command="load">load ROM</button></li>
             <li><button class="text-button" type="button" data-command="eject" hidden>eject</button></li>
             <li><button class="text-button" type="button" data-command="states">save states</button></li>
             <li><button class="text-button" type="button" data-command="controls">controls</button></li>
@@ -57,7 +58,7 @@
           <p class="tape-meta">the game pauses while a panel is open</p>
           <div class="tape-sections">
             <section class="tape-section">
-              <h3>the ds</h3>
+              <h3>the DS</h3>
               <table class="controls-table" data-controls="ds"></table>
             </section>
             <section class="tape-section">

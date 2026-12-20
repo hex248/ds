@@ -2,7 +2,7 @@ import type { Navigation } from "../input/input";
 import type { SaveState } from "../storage/db";
 import { renderControls } from "./controls-table";
 
-export type Command = "load" | "eject" | "states" | "controls" | "reset" | "sound";
+export type Command = "load" | "eject" | "states" | "controls" | "reset" | "sound" | "consoles";
 export type Panel = "menu" | "states" | "controls";
 
 export interface UiEvents {
@@ -159,9 +159,12 @@ export class Ui {
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-command="reset"]')) {
       button.disabled = title === null;
     }
-    // eject only makes sense with a cartridge in
+    // eject only makes sense with a cartridge in, and choosing a console only without one
     for (const button of document.querySelectorAll<HTMLButtonElement>('[data-command="eject"]')) {
       button.hidden = title === null;
+    }
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-command="consoles"]')) {
+      button.hidden = title !== null;
     }
   }
 
@@ -169,6 +172,13 @@ export class Ui {
     for (const button of document.querySelectorAll<HTMLButtonElement>(`[data-command="${command}"]`)) {
       button.textContent = `${command} ${on ? "on" : "off"}`;
       button.setAttribute("aria-pressed", String(on));
+    }
+  }
+
+  /** Marks the "consoles" button as showing the console picker, or not. */
+  setConsolesOpen(open: boolean) {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-command="consoles"]')) {
+      button.setAttribute("aria-expanded", String(open));
     }
   }
 

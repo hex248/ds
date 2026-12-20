@@ -50,7 +50,7 @@ export function renderControls(root: HTMLElement) {
   }
   if (actions) {
     fill(actions, Object.values(ACTION_BINDINGS), [
-      row("load rom", "drop a .nds file", "–"),
+      row("load ROM", "drop a .nds file", "–"),
       row("in menus", "tab, enter, esc", "d-pad, a / cross, b / circle"),
     ]);
   }

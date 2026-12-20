@@ -21,7 +21,7 @@ const BASE = import.meta.env.BASE_URL;
 const BUILT_IN: CartSpec[] = [
   {
     id: "sweet-slasher",
-    title: "sweet slasher",
+    title: "Sweet Slasher",
     rom: `${BASE}carts/sweet-slasher.wasm`,
     label: `${BASE}carts/sweet-slasher.png`,
     native: true,
@@ -30,7 +30,7 @@ const BUILT_IN: CartSpec[] = [
   },
   {
     id: "lamplighter",
-    title: "lamplighter",
+    title: "Lamplighter",
     rom: `${BASE}carts/lamplighter.wasm`,
     label: `${BASE}carts/lamplighter.png`,
     native: true,
@@ -39,7 +39,7 @@ const BUILT_IN: CartSpec[] = [
   },
 ];
 /** The see-through cartridge that takes the player's own rom. */
-const GHOST: CartSpec = { id: "your-rom", title: "your rom" };
+const GHOST: CartSpec = { id: "your-rom", title: "your ROM" };
 
 const canvas = document.querySelector<HTMLCanvasElement>(".scene") as HTMLCanvasElement;
 
@@ -147,6 +147,12 @@ function updateDuck() {
   ambience.duck(emulator.game !== null && !emulator.paused);
 }
 
+/** Brings the console picker out under the handheld, or puts it away. */
+function showConsoles(open: boolean) {
+  stage.selector.open = open;
+  ui.setConsolesOpen(open);
+}
+
 /** Shows the sound's state on the menu's toggle and the bar's slider. */
 function showSound() {
   ui.setToggle("sound", !emulator.audio.muted);
@@ -213,6 +219,7 @@ async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
   if (busy) return;
   busy = true;
   ui.closePanels();
+  showConsoles(false);
   try {
     if (stage.director.phase === "playing") await ejectCart();
     if (ghostTitle) await cart.setGhostTitle(ghostTitle);
@@ -251,7 +258,7 @@ async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
     ui.setGameTitle(game.title);
     ui.message(game.title);
   } catch (error) {
-    ui.message(error instanceof BootError ? error.message : "something went wrong loading that rom");
+    ui.message(error instanceof BootError ? error.message : "something went wrong loading that ROM");
     if (!(error instanceof BootError)) console.error(error);
     if (stage.director.phase !== "shelf") await ejectCart();
   } finally {
@@ -368,6 +375,9 @@ function runCommand(command: Command) {
       break;
     case "controls":
       ui.show("controls");
+      break;
+    case "consoles":
+      showConsoles(!stage.selector.open);
       break;
     case "reset":
       if (!emulator.game) break;

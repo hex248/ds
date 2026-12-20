@@ -83,8 +83,8 @@ export class Emulator {
           reject(
             new BootError(
               message.code === ERROR_ENCRYPTED_ROM
-                ? "this rom has an encrypted secure area. use a decrypted dump"
-                : "that file isn't a rom the emulator can run",
+                ? "this ROM has an encrypted secure area. use a decrypted dump"
+                : "that file isn't a ROM the emulator can run",
             ),
           );
         }
@@ -107,7 +107,7 @@ export class Emulator {
       return { rom: await response.arrayBuffer(), id: source.id, title: source.title };
     }
     const rom = await source.file.arrayBuffer();
-    if (rom.byteLength < 0x200) throw new BootError("that file is too small to be a ds rom");
+    if (rom.byteLength < 0x200) throw new BootError("that file is too small to be a DS ROM");
     // read before the rom is handed to the worker, which detaches it
     const title = romTitle(rom) ?? source.file.name.replace(/\.nds$/i, "").toLowerCase();
     return { rom, id: await hashRom(rom), title };

@@ -73,9 +73,9 @@ async function drawGhostLabel(canvas: HTMLCanvasElement, title: string | null) {
   };
   if (title) {
     line(title, canvas.height * 0.45, 52, "#ffd9e4");
-    line("your rom", canvas.height * 0.62, 28, "#ffb3c8aa");
+    line("your ROM", canvas.height * 0.62, 28, "#ffb3c8aa");
   } else {
-    line("your rom", canvas.height * 0.45, 64, "#ffd9e4");
+    line("your ROM", canvas.height * 0.45, 64, "#ffd9e4");
     line("pick or drop a .nds", canvas.height * 0.62, 28, "#ffb3c8aa");
   }
 }

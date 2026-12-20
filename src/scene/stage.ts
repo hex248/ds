@@ -22,6 +22,7 @@ import { createIdleCard } from "./idle-card";
 import { MAX_DPR, RENDER_SCALE } from "./look";
 import { screenSharp } from "./materials";
 import { createPost } from "./post";
+import { Selector } from "./selector";
 import { sharedUniforms } from "./shared-uniforms";
 import { TRACKING_WIDTH, trackingPosition } from "./tracking";
 import { Wraith } from "./wraith";
@@ -74,6 +75,7 @@ export class Stage {
   readonly device: Device;
   readonly director: Director;
   readonly wraith: Wraith;
+  readonly selector: Selector;
   /**
    * Objects the pointer can pick out, while something needs them (the broken
    * handheld's pieces); hover is told what's under the pointer.
@@ -119,6 +121,8 @@ export class Stage {
     this.wraith = wraith;
     this.scene.add(wraith.root);
     for (const cart of carts) this.scene.add(cart.root);
+    this.selector = new Selector(device);
+    this.scene.add(this.selector.root);
 
     this.tape.texture.minFilter = NearestFilter;
     this.tape.texture.magFilter = NearestFilter;
@@ -308,7 +312,10 @@ export class Stage {
       if (this.director.phase === "shelf") {
         const cart = this.cartAt(event);
         this.director.hovered = cart;
-        canvas.style.cursor = cart ? "pointer" : "";
+        this.aim(event);
+        const hit = cart ? undefined : this.raycaster.intersectObjects(this.selector.targets, true)[0];
+        this.selector.hovered = hit ? this.selector.entryFor(hit.object) : null;
+        canvas.style.cursor = cart || this.selector.hovered ? "pointer" : "";
         return;
       }
       canvas.style.cursor = this.device.playing && this.screenPoint(event, false) ? "crosshair" : "";
@@ -332,6 +339,7 @@ export class Stage {
     sharedUniforms.uFlash.value = FLASH_PEAK * Math.exp(-(time - this.flashAt) / FLASH_DECAY);
 
     this.events.frame(dt);
+    this.selector.update(dt, this.director.presence, this.camera, this.renderer.domElement);
 
     // the camera creeps in, and shakes when something hits hard
     this.shakeAmount *= Math.exp(-14 * dt);
