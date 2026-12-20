@@ -10,6 +10,7 @@ type Buf = any;
 const { P, RAMPS: R, snap } = require("./bible/palette.cjs");
 const { f0: frog0, f1: frog1 } = require("./bible/frog.cjs");
 const { newt, mole } = require("./bible/starters.cjs");
+const mole2 = require("./bible/moldermole.cjs");
 
 const FRONT = 96;
 const BACK = 64;
@@ -194,15 +195,45 @@ const fit = (b: Buf, size: number) => {
   return out;
 };
 
+function moldermoleBack() {
+  const b = new P.Buf(BACK, BACK);
+  // from behind: all cloak, matted moss from its crown to a ragged hem, the arms and claws out at its
+  // sides, toadstools all over it
+  P.solid(
+    b,
+    [P.ell(32, 46, 22, 18), P.ell(32, 26, 13, 10), P.cap(12, 40, 6, 52, 5, 4), P.cap(52, 40, 58, 52, 5, 4)],
+    mole2.fur,
+    { k: 1.3 },
+  );
+  mole2.cloak(b, { cx: 32, crown: 14, width: 24, hem: 58 });
+  mole2.toadstool(b, 26, 18, true);
+  mole2.toadstool(b, 40, 24);
+  mole2.toadstool(b, 20, 40);
+  mole2.toadstool(b, 44, 46);
+  for (const [x0, dir] of [
+    [6, -1],
+    [58, 1],
+  ])
+    for (let i = 0; i < 4; i++)
+      for (let k = 0; k < 8; k++) {
+        const x = x0 + dir * (i * 2 + Math.floor(k / 3));
+        b.pset(x, 52 + k, k === 7 ? R.bone[1] : R.bone[3 - (k > 4 ? 1 : 0)]);
+      }
+  return P.selout(b, mole2.fur[1], O);
+}
+
 export const ART: Record<string, () => Art> = {
   fogling: () => ({ front: [fit(frog0, FRONT), fit(frog1, FRONT)], back: fit(frogBack(), BACK) }),
   ashling: () => ({ front: [fit(newt, FRONT), fit(breathe(newt), FRONT)], back: fit(newtBack(), BACK) }),
   mossling: () => ({ front: [fit(mole, FRONT), fit(breathe(mole), FRONT)], back: fit(moleBack(), BACK) }),
+  moldermole: () => ({
+    front: [fit(mole2.moldermole, FRONT), fit(breathe(mole2.moldermole), FRONT)],
+    back: fit(moldermoleBack(), BACK),
+  }),
 };
 
 // until a monster's art is approved, it borrows a starter's (milestone 5 replaces these one by one)
 const STAND_INS: Record<string, string> = {
-  moldermole: "mossling",
   barrowking: "mossling",
   cindernewt: "ashling",
   wispwyrm: "ashling",
