@@ -18,8 +18,6 @@ import type { Device, Pose } from "./device";
 export type Phase = "shelf" | "inserting" | "playing" | "ejecting" | "ending";
 
 export interface InsertCues {
-  /** The cartridge clicked home. */
-  seated(): void;
   /** The device has started turning round: start the game now. */
   boot(): void;
   /** The lid starts to open: the screens should come on. */
@@ -251,7 +249,6 @@ export class Director {
         this.cueSound("click", FLY + SLIDE);
         this.cueSound("spin", TURN_START);
         this.cueSound("hinge", TURN_START + TURN_TIME);
-        this.cue("seated", FLY + SLIDE);
         this.cue("boot", TURN_START);
         this.cue("open", TURN_START + TURN_TIME);
         if (t >= TURN_START + TURN_TIME + OPEN_TIME) {

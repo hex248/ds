@@ -212,7 +212,6 @@ async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
     let bootError: unknown = null;
     let opened = false;
     await stage.director.insert(cart, {
-      seated: impact,
       boot() {
         booting = emulator
           .boot(source)
