@@ -3,91 +3,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nokémon art bible</title>
 <style>
-  body { background: #0e0d14; color: #c5bdac; font: 14px/1.5 ui-monospace, monospace; margin: 24px; max-width: 1500px; }
-  h1 { font-size: 20px; }
-  h2 { font-size: 16px; margin: 32px 0 4px; color: #e6ac4a; }
+  body { background: #0e0d14; color: #c5bdac; font: 14px/1.5 ui-monospace, monospace; margin: 0; }
+  header { position: sticky; top: 0; z-index: 1; background: #0e0d14; border-bottom: 1px solid #29204a; padding: 12px 24px; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { color: #ac9c7b; text-decoration: none; padding: 3px 10px; border: 1px solid #29204a; }
+  nav a:hover { color: #e6ac4a; }
+  nav a.on { color: #0e0d14; background: #e6ac4a; border-color: #e6ac4a; }
+  nav a.review { border-color: #5a8b52; }
+  main { margin: 0 24px 48px; max-width: 1500px; }
+  section { display: none; }
+  section.on { display: block; }
+  h2 { font-size: 16px; margin: 24px 0 4px; color: #e6ac4a; }
+  h3 { font-size: 14px; margin: 20px 0 4px; color: #c5bdac; scroll-margin-top: 90px; }
   p { margin: 0 0 10px; color: #ac9c7b; }
-  img { image-rendering: pixelated; max-width: 100%; border: 1px solid #29204a; background: #181829; }
+  img { image-rendering: pixelated; max-width: 100%; border: 1px solid #29204a; background: #181829; display: block; margin-bottom: 8px; }
   .new { color: #5a8b52; }
+  .toc { margin: 0 0 12px; }
+  .toc a { color: #ac9c7b; margin-right: 12px; }
 </style>
+<header>
 <h1>Nokémon art bible</h1>
-<p>Images load fresh on every refresh.</p>
+<nav>
+  <a href="#review" class="review">For review</a>
+  <a href="#palette">Palette</a>
+  <a href="#people">People</a>
+  <a href="#monsters">Monsters</a>
+  <a href="#roster">Roster</a>
+  <a href="#maps">Maps</a>
+  <a href="#interiors">Interiors</a>
+  <a href="#battle">Battle</a>
+  <a href="#ui">UI</a>
+</nav>
+</header>
+<main>
 
-<h2>1. Master palette</h2>
-<p>20 hue-shifted ramps, snapped to GBA 15-bit colour. Cloak purple and abyss red are reserved.</p>
+<section data-page="review">
+<h2>For review</h2>
+<p>What's waiting for your approval. Once approved, a piece moves to its own page.</p>
+<p>Nothing waiting right now.</p>
+</section>
+
+<section data-page="palette">
+<h2>Master palette</h2>
+<p>Hue-shifted ramps, snapped to GBA 15-bit colour. Cloak purple and abyss red are reserved; the surf ramp is only for the sea's foam, which the game cycles.</p>
 <img src="palette.png">
+</section>
 
-<h2>2. Player</h2>
+<section data-page="people">
+<h2>People</h2>
+<p class="toc"><a href="#people/player">Player</a><a href="#people/edith">Edith</a><a href="#people/cloak">Cloaked figure</a></p>
+<h3 id="people/player">Player</h3>
 <p>Front, back and side: idle plus two steps each. Strap across the chest, no bag.</p>
 <img src="player.png">
 <p>Walk loop:</p>
 <img src="player-walk.gif">
-
-<h2>3. Hollowmere test screen</h2>
-<p>240x160 from 16x16 tiles. Day and night, fog layer, lantern and window light pools, fence, a cloaked figure facing the wall.</p>
-<img src="hollowmere.png">
-<p>Cloaked figure close-up, back and front:</p>
+<p>The battle back sprite: idle, wind-up, release and follow-through, traced from our own posed 3D figure. Throw loop:</p>
+<img src="throw.gif">
+<p>The name-screen portrait, 64x80, traced from the same 3D figure in a front 3/4 view:</p>
+<img src="portrait.png">
+<h3 id="people/edith">Edith</h3>
+<p>Front and back, with the player's throw frames beside her:</p>
+<img src="people.png">
+<h3 id="people/cloak">Cloaked figure</h3>
+<p>Back and front:</p>
 <img src="cloak.png">
+</section>
 
-<h2>4. Starters <span class="new">(newt and mole are new)</span></h2>
+<section data-page="monsters">
+<h2>Monsters</h2>
 <p>Stage 1, head-on, 96x96. Fog-frog (Water), lantern-tailed newt (Fire), moss-backed mole (Grass).</p>
 <img src="starters.png">
 <p>Fog-frog breathing:</p>
 <img src="fogfrog.png">
 <img src="fogfrog.gif">
-
-<h2>5. People <span class="new">(new)</span></h2>
-<p>Edith (front and back) and the player's battle back sprite: idle, wind-up, release and follow-through, traced from our own posed 3D figure.</p>
-<img src="people.png">
-<p>Throw loop:</p>
-<img src="throw.gif">
-<p>The name-screen portrait, 64x80, traced from the same 3D figure in a front 3/4 view:</p>
-<img src="portrait.png">
-
-<h2>6. UI and font</h2>
-<p>Dark panels, bone frames, lantern accent, variable-width font.</p>
-<img src="ui.png">
-
-<h2>7. Battle <span class="new">(new, milestone 4)</span></h2>
-<p>In the game: the intro, the throw, the turn menu, the move menu, the bag and a jar's flash. Captured with tools/play.ts.</p>
-<img src="battle.png">
 <p>The starters' back sprites, 64x64, beside their fronts' breathing frame:</p>
 <img src="backs.png">
-<p>The jar: upright, its two wobbles, and open.</p>
-<img src="jar.png">
+</section>
 
-<h2>8. Painted maps <span class="new">(new)</span></h2>
-<p>No tiles: each map is painted whole from Tiled shapes, so every tree, patch of ground, reed and floorboard is its own. Shown at 2x as the GBA draws them (after the palette banks).</p>
-<p>Hollowmere:</p>
-<img src="map-hollowmere.png">
-<p>Route 1:</p>
-<img src="map-route1.png">
-<p>The player's house:</p>
-<img src="map-home.png">
-<p>In the game: by the lab, crossing into Route 1, in the tall grass, and night in the village.</p>
-<img src="map-game.png">
-<p>Edith's house:</p>
-<img src="map-edith_house.png">
-
-<h2>8b. Milestone 5's places <span class="new">(new)</span></h2>
-<p>The coast's shapes: grey sand wet at the tide line with a strandline of weed and shell, the sea with its surf (three foam colours the game cycles so it laps), marram dunes (wild monsters), rock pools (their own monsters), gravel, coastal pines, a cliff of upright slabs, the wreck and the dark lighthouse.</p>
-<p>Greywash Shore:</p>
-<img src="map-greywash_shore.png">
-<p>The town's shapes: the radio tower, poles and wires, and three new building styles: the shop (a hanging sign with a jar on it), the substation (concrete, hazard stripe, insulators) and the radio station (dark, unlit, an aerial).</p>
-<p>Wirefield:</p>
-<img src="map-wirefield.png">
-<p>Lizzy's gym, the substation (dark until its fuse boxes are switched on), and the shop. These interiors are still stand-ins: wooden rooms.</p>
-<img src="map-wirefield_gym.png">
-<img src="map-wirefield_shop.png">
-<p>The two Wirefield houses:</p>
-<img src="map-wirefield_house_a.png">
-<img src="map-wirefield_house_b.png">
-<p>In the game: the surf on the beach, Wirefield's square and tower, and a battle in the gym.</p>
-<img src="map-game-m5.png">
-<p>Battle backdrops, by the map's <code>backdrop</code>: marsh, shore, substation (indoors, never tinted) and town.</p>
-<img src="backdrops.png">
-
-<h2>9. Roster draft <span class="new">(new, for review)</span></h2>
+<section data-page="roster">
+<h2>Roster</h2>
 <p>All 64, in dex order: 12 three-stage lines, 11 two-stage lines, 6 that never evolve. Highlighted rows are milestone 5's 20. 24 of 64 have two types; every type is on at least 5 (Water 16, Ghost 13, Grass 8, Poison 7, the rest 5 or 6). Lizzy has two Electric lines before her gym, Willow four Ghost lines, Gil plenty of Water. Concepts come from British marsh, moor, churchyard and coast. Reply with edits by number.</p>
 <style>
   table { border-collapse: collapse; font-size: 13px; }
@@ -163,8 +158,85 @@
 <tr><td>63</td><td><b>Hagstone</b></td><td>Rock / Ghost</td><td>Never evolves</td><td>The drowned chapel at low tide (M6)</td><td>A flint with a hole through it, and an eye behind the hole.</td><td>Look through it and you see what&#x27;s really there.</td><td>Look through the hole and you&#x27;ll see the folk who aren&#x27;t there. They&#x27;re already looking back.</td></tr>
 <tr><td>64</td><td><b>Deepcaller</b></td><td>Water / Dark</td><td>Never evolves</td><td>Greywash Shore (the finale, then catchable)</td><td>The giant red sea monster.</td><td>It calls to people in their sleep.</td><td>(written with the finale)</td></tr>
 </table>
+</section>
+
+<section data-page="maps">
+<h2>Maps</h2>
+<p>No tiles: each map is painted whole from Tiled shapes, so every tree, patch of ground, reed and floorboard is its own. Shown at 2x as the GBA draws them (after the palette banks).</p>
+<p class="toc"><a href="#maps/hollowmere">Hollowmere</a><a href="#maps/route1">Route 1</a><a href="#maps/greywash">Greywash Shore</a><a href="#maps/wirefield">Wirefield</a><a href="#maps/game">In the game</a><a href="#maps/test">The first test screen</a></p>
+<h3 id="maps/hollowmere">Hollowmere</h3>
+<img src="map-hollowmere.png">
+<h3 id="maps/route1">Route 1</h3>
+<img src="map-route1.png">
+<h3 id="maps/greywash">Greywash Shore</h3>
+<p>The coast's shapes: grey sand wet at the tide line with a strandline of weed and shell, the sea with its surf (three foam colours the game cycles so it laps), marram dunes (wild monsters), rock pools (their own monsters), gravel, coastal pines, a cliff of upright slabs, the wreck and the dark lighthouse.</p>
+<img src="map-greywash_shore.png">
+<h3 id="maps/wirefield">Wirefield</h3>
+<p>The town's shapes: the radio tower, poles and wires, and three new building styles: the shop (a hanging sign with a jar on it), the substation (concrete, hazard stripe, insulators) and the radio station (dark, unlit, an aerial).</p>
+<img src="map-wirefield.png">
+<h3 id="maps/game">In the game</h3>
+<p>By the lab, crossing into Route 1, in the tall grass, and night in the village:</p>
+<img src="map-game.png">
+<p>The surf on the beach, Wirefield's square and tower, and a battle in the gym:</p>
+<img src="map-game-m5.png">
+<h3 id="maps/test">The first test screen</h3>
+<p>Hollowmere as first drawn, from 16x16 tiles, before the painted maps: day and night, fog, lantern and window light, a cloaked figure facing the wall.</p>
+<img src="hollowmere.png">
+</section>
+
+<section data-page="interiors">
+<h2>Interiors</h2>
+<p class="toc"><a href="#interiors/home">Home</a><a href="#interiors/edith">Edith's house</a><a href="#interiors/gym">Wirefield gym</a><a href="#interiors/shop">Wirefield shop</a><a href="#interiors/houses">Wirefield houses</a></p>
+<h3 id="interiors/home">The player's house</h3>
+<img src="map-home.png">
+<h3 id="interiors/edith">Edith's house</h3>
+<img src="map-edith_house.png">
+<h3 id="interiors/gym">Lizzy's gym</h3>
+<p>The substation, dark until its fuse boxes are switched on. Still a stand-in: a wooden room.</p>
+<img src="map-wirefield_gym.png">
+<h3 id="interiors/shop">The shop</h3>
+<img src="map-wirefield_shop.png">
+<h3 id="interiors/houses">The two houses</h3>
+<img src="map-wirefield_house_a.png">
+<img src="map-wirefield_house_b.png">
+</section>
+
+<section data-page="battle">
+<h2>Battle</h2>
+<p>In the game: the intro, the throw, the turn menu, the move menu, the bag and a jar's flash. Captured with tools/play.ts.</p>
+<img src="battle.png">
+<h3>Backdrops</h3>
+<p>By the map's <code>backdrop</code>: marsh, shore, substation (indoors, never tinted) and town.</p>
+<img src="backdrops.png">
+<h3>The jar</h3>
+<p>Upright, its two wobbles, and open.</p>
+<img src="jar.png">
+</section>
+
+<section data-page="ui">
+<h2>UI and font</h2>
+<p>Dark panels, bone frames, lantern accent, variable-width font.</p>
+<img src="ui.png">
+</section>
+
+</main>
 
 <script>
-  // bust the cache so a refresh always shows the latest renders
+  // one page at a time: the hash picks it ("#maps", or "#maps/wirefield" to jump within it)
+  const show = () => {
+    const [page, part] = location.hash.slice(1).split("/");
+    const section =
+      document.querySelector(`section[data-page="${page}"]`) ?? document.querySelector('section[data-page="review"]');
+    for (const s of document.querySelectorAll("section")) s.classList.toggle("on", s === section);
+    for (const a of document.querySelectorAll("nav a")) a.classList.toggle("on", a.getAttribute("href") === `#${section.dataset.page}`);
+    const target = part && document.getElementById(`${page}/${part}`);
+    if (target) target.scrollIntoView();
+    else scrollTo(0, 0);
+  };
+  // bust the cache so a refresh always shows the latest renders, then show the page once they've
+  // loaded (a jump within a page needs the images above it laid out)
   for (const img of document.images) img.src = img.getAttribute("src") + "?t=" + Date.now();
+  addEventListener("hashchange", show);
+  addEventListener("load", show);
+  show();
 </script>
