@@ -221,16 +221,106 @@ const hal = dress({
   },
 });
 
-const PEOPLE = [alma, wren, hal];
+// --- the lineworkers (pell, rhys and nell): a hard hat, a hi-vis vest over navy overalls ---------
+const lineworker = dress({
+  name: "lineworker",
+  colours: {
+    k: R.skin[2],
+    A: R.bone[2], a: R.bone[3], q: R.bone[4],
+    H: R.hair[0], h: R.hair[1],
+    G: R.lantern[0], g: R.lantern[1], l: R.lantern[2],
+    L: R.lantern[1], d: R.lantern[1],
+    B: R.denim[0], b: R.denim[1], c: R.denim[1],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+    T: R.wood[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      ................ ....oaqqqqao.... ...oaaqqqqaao... ...oaaaaaaaao...
+      ..oAAAAAAAAAAo.. ...oHssssssHo... ...oHEksskEHo... ...osSssssSso...
+      ....oSssssSo.... .....oSSSSo..... ...ooggSSggoo...`),
+    back: rows(`
+      ................ ................ ................
+      .....oooooo..... ....oaqqqqao.... ...oaaaqqaaao... ...oaaaaaaaao...
+      ..oAAAAAAAAAAo.. ...oHhhhhhhHo... ...oHhhhhhhHo... ...ohHhhhhHho...
+      ....oHhhhhHo.... .....oSSSSo..... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ ......ooooo..... .....oaqqqqo....
+      ....oaaaqqqao... ....oaaaaaaao... ...oAAAAAAAAAoo. ...oHhhhhsssso..
+      ...oHhhhhsssko.. ...ohHhhSssEso.. ....oHhhssssso.. ....oHHHhSSso...
+      .....ooSSSoo.... .....ooSSSo.....`),
+  },
+  draw(view, put, frame, g) {
+    // navy sleeves under the vest
+    if (view !== "side")
+      for (let y = 14; y <= 22; y++)
+        for (const x of [0, 1, 2, 3, 12, 13, 14, 15]) {
+          if (g[y][x] === "G") g[y][x] = "B";
+          else if (g[y][x] === "g" || g[y][x] === "l") g[y][x] = "b";
+        }
+    // the vest's reflective stripe, and the tool belt
+    const stripe = view === "side" ? [5, 10] : [4, 11];
+    for (let x = stripe[0]; x <= stripe[1]; x++) {
+      if ("Ggl".includes(g[18][x])) put(x, 18, "q");
+      if (view !== "side" && "Ggl".includes(g[15][x]) && view === "back") put(x, 15, "q");
+      if ("BbcLd".includes(g[20][x])) put(x, 20, "T");
+    }
+    if (view === "front") put(7, 20, "q");
+  },
+});
+
+// --- lizzy, wirefield's leader: a pale bob, goggles up, a boiler suit and a coil of cable ---------
+const lizzy = dress({
+  name: "lizzy",
+  colours: {
+    H: R.bone[2], h: R.bone[3], j: R.bone[4],
+    G: R.slate[1], g: R.slate[2], l: R.slate[3],
+    B: R.slate[1], b: R.slate[2], c: R.slate[3],
+    L: R.night[1], d: R.lantern[1],
+    N: R.night[1], n: R.lantern[3],
+    R: R.wood[0], r: R.wood[1], w: R.outline[0],
+  },
+  heads: {
+    front: rows(`
+      ................ ................ ................
+      ....oooooooo.... ...ohhhjjhhho... ..ohhhjjjjhhho.. ..oNNnnNNnnNNo..
+      ..ohHhhhhhhHho.. ..ohHssssssHho.. ..ohHEksskEHho.. ..ohHSssssSHho..
+      ..ohoSssssSoho.. ...oooSSSSooo... ...ooggSSggoo...`),
+    back: rows(`
+      ................ ................ ................
+      ....oooooooo.... ...ohhhjjhhho... ..ohhhjjjjhhho.. ..oNNNNNNNNNNo..
+      ..ohhhhjjhhhho.. ..oHhhHhhHhhHo.. ..oHhHhhhhHhHo.. ..oHHhHhhHhHHo..
+      ..ooHHhHHhHHoo.. ...oooSSSSooo... ...ooggggggoo...`),
+    side: rows(`
+      ................ ................ ......oooooo.... .....ohhhjjhho..
+      ....ohhhjjjjhho. ...ohhhhjjjhhho. ...oNNNNNNNnnNo. ..oHHhhhhhsssko.
+      ..oHhHhhhSsssko. ..oHhHhHSssEso.. ..oHHhHhssssso.. ..oHHhHoSSSo....
+      ...ooooSSSoo.... .....ooSSSo.....`),
+  },
+  draw(view, put) {
+    // the coil of cable at her hip, on the strap
+    if (view === "front")
+      for (const [x, y, ch] of [[9, 19, "N"], [10, 19, "d"], [11, 19, "N"], [9, 20, "d"], [11, 20, "d"], [10, 21, "N"]])
+        put(x, y, ch);
+  },
+});
+
+const PEOPLE = [alma, wren, hal, lineworker, lizzy];
 module.exports = { PEOPLE, dress };
 
 if (require.main === module) {
+  const groups = { route1: PEOPLE.slice(0, 3), gym: PEOPLE.slice(3) };
+  for (const [group, people] of Object.entries(groups)) sheet(group, people);
+}
+
+function sheet(group, people) {
   const { all: player, toBuf } = require("./player.cjs");
   const frames = (p) => [...p.front, ...p.back, ...p.side];
   const items = [];
-  // the player first, for scale and style
   const you = { name: "player", front: player.front.map(toBuf), back: player.back.map(toBuf), side: player.side.map(toBuf) };
-  for (const p of [you, ...PEOPLE]) {
+  const shown = [you, ...people];
+  for (const p of shown) {
     const row = new P.Buf(9 * 18, 34);
     frames(p).forEach((b, i) => {
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b.get(x, y) >>> 24) row.pset(i * 18 + x + 1, y + 1, b.get(x, y));
@@ -239,27 +329,27 @@ if (require.main === module) {
     if (p !== you) console.log(p.name, "colours:", P.colorCount(p.front[0]).length, P.colorCount(p.side[0]).length);
   }
   // at 1x, standing in the grass, as in the game: front, side, back
-  const field = new P.Buf(4 * 22 + 6, 40);
+  const field = new P.Buf(shown.length * 22 + 6, 40);
   field.rect(0, 0, field.w, field.h, R.marsh[2]);
-  [you, ...PEOPLE].forEach((p, i) => {
+  shown.forEach((p, i) => {
     const b = [p.front[0], p.side[0], p.back[0]][i % 3];
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b.get(x, y) >>> 24) field.pset(4 + i * 22 + x, 4 + y, b.get(x, y));
   });
   items.push({ buf: field, label: "1X", scale: 1 });
   items.push({ buf: field, label: "2X", scale: 2 });
-  P.save(P.sheet(items, { cols: 1, gap: 10 }), out("people-route1.png"));
+  P.save(P.sheet(items, { cols: 1, gap: 10 }), out(`people-${group}.png`));
 
   // walking, all four ways: idle, a, idle, b
   const walk = [];
   for (const view of ["front", "side", "back"])
     for (const f of [0, 1, 0, 2]) {
-      const g = new P.Buf(4 * 20, 36);
+      const g = new P.Buf(shown.length * 20, 36);
       g.rect(0, 0, g.w, g.h, R.marsh[2]);
-      [you, ...PEOPLE].forEach((p, i) => {
+      shown.forEach((p, i) => {
         const b = p[view][f];
         for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (b.get(x, y) >>> 24) g.pset(2 + i * 20 + x, 2 + y, b.get(x, y));
       });
       walk.push(g);
     }
-  require("node:fs").writeFileSync(out("people-route1-walk.gif"), P.gif(walk, { delay: 140, scale: 5 }));
+  require("node:fs").writeFileSync(out(`people-${group}-walk.gif`), P.gif(walk, { delay: 140, scale: 5 }));
 }
