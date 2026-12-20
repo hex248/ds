@@ -135,6 +135,10 @@ typedef enum {
   UP_ORBIT,
   UP_POPROCKS,
   UP_SUGAR,
+  /** a swirl hit may crunch for triple damage */
+  UP_CRUNCH,
+  /** pops in a row, without being hurt, build up pip's damage */
+  UP_STREAK,
   // the nightmare's weapons, offered only once it's begun
   /** a huge bone blade swung all the way round pip every few seconds */
   UP_SCYTHE,
@@ -307,6 +311,8 @@ typedef struct {
   /** the lollipops' turn about pip, in fixed.h angle units */
   uint16_t orbitAngle;
   uint16_t cocoaTimer;
+  /** pops since pip was last hurt, for the sweet streak */
+  uint8_t streak;
 
   /** frames until the next swirl, and frames left on the current one (0 = none) */
   uint16_t swirlCooldown;
@@ -381,6 +387,10 @@ int transitionLight(void);
 int transitionZoom(void);
 
 void gameReset(GameState state);
+/** a run that starts at the nightmare, from pip waking in the dark (once it's been reached) */
+void gameStartNightmare(void);
+/** the sweet streak's bonus to pip's damage, in percent */
+int streakBonus(void);
 /** the random number generator's state, kept with save states */
 uint32_t gameRngState(void);
 void gameSetRngState(uint32_t state);

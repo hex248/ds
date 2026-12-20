@@ -162,6 +162,8 @@ static const UpgradeInfo upgradeInfo[UP_COUNT] = {
   [UP_ORBIT] = { &img_icon_orbit, { "LOLLY", "ORBIT" }, { "A LOLLIPOP", "CIRCLES YOU" }, COL_PINK_LIGHT },
   [UP_POPROCKS] = { &img_icon_poprocks, { "POP", "ROCKS" }, { "POPS MAY", "BURST" }, COL_GRAPE_LIGHT },
   [UP_SUGAR] = { &img_icon_sugar, { "SUGAR", "HIGH" }, { "+25% XP", "FROM GEMS" }, COL_LEMON_LIGHT },
+  [UP_CRUNCH] = { &img_icon_crunch, { "CANDY", "CRUNCH" }, { "SOME HITS", "DEAL 3X" }, COL_MINT },
+  [UP_STREAK] = { &img_icon_streak, { "SWEET", "STREAK" }, { "POPS BUILD", "DAMAGE" }, COL_ORANGE },
   [UP_SCYTHE] = { &img_icon_scythe, { "BONE", "SCYTHE" }, { "SWEEPS ALL", "AROUND YOU" }, COL_BONE },
   [UP_TEETH] = { &img_icon_teeth, { "HAUNTED", "TEETH" }, { "TEETH HUNT", "THEM DOWN" }, COL_GLOW_EDGE },
   [UP_POOL] = { &img_icon_pool, { "BLOOD", "POOL" }, { "YOUR TRAIL", "BURNS THEM" }, COL_PINK },
@@ -320,6 +322,14 @@ static void drawPlay(void) {
   textCentred(237, 113, "POPPED", 1, COL_UI_SOFT, 0);
   formatInt(buf, game.kills);
   textCentred(237, 132, buf, 3, COL_CYAN, COL_OUTLINE);
+  // the sweet streak's bonus, as it builds and breaks
+  if (game.upgrades[UP_STREAK]) {
+    char *q = buf;
+    strcpy(q, "STREAK +");
+    q = formatInt(q + strlen(q), (uint32_t)streakBonus());
+    strcpy(q, "%");
+    textCentred(237, 157, buf, 1, streakBonus() ? COL_ORANGE : COL_UI_SOFT, 0);
+  }
 
   // upgrades taken, each with its level in the corner, in one row; past twelve they overlap
   panel(10, 180, 300, 48, COL_WHITE);
@@ -372,18 +382,40 @@ static void drawLevelUp(void) {
 #define TITLE_DEX_W 86
 #define TITLE_DEX_H 98
 
+/** the way straight into the nightmare, beside "tap to play", once it's been reached */
+#define TITLE_NIGHT_X TITLE_DEX_X
+#define TITLE_NIGHT_Y 40
+#define TITLE_NIGHT_W TITLE_DEX_W
+#define TITLE_NIGHT_H 76
+
+int hudTitleNightmareAt(int x, int y) {
+  return nightmareKnown() && x >= TITLE_NIGHT_X && x < TITLE_NIGHT_X + TITLE_NIGHT_W && y >= TITLE_NIGHT_Y &&
+         y < TITLE_NIGHT_Y + TITLE_NIGHT_H;
+}
+
 int hudTitleDexAt(int x, int y) {
   return x >= TITLE_DEX_X && x < TITLE_DEX_X + TITLE_DEX_W && y >= TITLE_DEX_Y && y < TITLE_DEX_Y + TITLE_DEX_H;
 }
 
 static void drawTitle(bool blink) {
   header();
-  panel(20, 40, 280, 76, COL_WHITE);
-  textCentred(W / 2, 56, "TAP TO PLAY", 2, blink ? COL_PINK : COL_CYAN, COL_OUTLINE);
+  // once the nightmare's been reached, play shares its row with the way straight there
+  bool night = nightmareKnown();
+  int playW = night ? 186 : 280;
+  int cx = 20 + playW / 2;
+  panel(20, 40, playW, 76, COL_WHITE);
+  textCentred(cx, 56, "TAP TO PLAY", 2, blink ? COL_PINK : COL_CYAN, COL_OUTLINE);
   char buf[8];
   formatTime(buf, game.best);
-  text(W / 2 - textWidth("BEST 00:00", 1) / 2, 92, "BEST", 1, COL_UI_SOFT, 0);
-  text(W / 2 + textWidth("BEST 00:00", 1) / 2 - textWidth(buf, 1), 92, buf, 1, COL_UI_DARK, 0);
+  text(cx - textWidth("BEST 00:00", 1) / 2, 92, "BEST", 1, COL_UI_SOFT, 0);
+  text(cx + textWidth("BEST 00:00", 1) / 2 - textWidth(buf, 1), 92, buf, 1, COL_UI_DARK, 0);
+  if (night) {
+    int nx = TITLE_NIGHT_X + TITLE_NIGHT_W / 2;
+    panel(TITLE_NIGHT_X, TITLE_NIGHT_Y, TITLE_NIGHT_W, TITLE_NIGHT_H, COL_BLOOD_DARK);
+    image(&img_hero_cry_0, nx - 16, TITLE_NIGHT_Y + 3, 2);
+    textCentred(nx, TITLE_NIGHT_Y + 46, "NIGHTMARE", 1, COL_BONE, 0);
+    textCentred(nx, TITLE_NIGHT_Y + 60, "X BUTTON", 1, COL_ASH_LIGHT, 0);
+  }
 
   panel(20, 128, 186, 98, COL_PINK_PALE);
   image(&img_hero_0, 26, 146, 2);
@@ -394,7 +426,7 @@ static void drawTitle(bool blink) {
   text(82, 204, "LEVEL UP.", 1, COL_UI_SOFT, 0);
 
   panel(TITLE_DEX_X, TITLE_DEX_Y, TITLE_DEX_W, TITLE_DEX_H, COL_LEMON_LIGHT);
-  int cx = TITLE_DEX_X + TITLE_DEX_W / 2;
+  cx = TITLE_DEX_X + TITLE_DEX_W / 2;
   image(&img_gummy_cherry_0, cx - 24, TITLE_DEX_Y + 2, 2);
   textCentred(cx, TITLE_DEX_Y + 52, "CANDYDEX", 1, COL_UI_DARK, 0);
   char count[8];

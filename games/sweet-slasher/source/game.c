@@ -240,6 +240,10 @@ static bool onRails(const Enemy *e) {
 #define NIGHTMARE_LENGTH 240
 /** nightmare enemies are this many percent quicker on top of the usual rise */
 #define NIGHTMARE_HASTE 25
+/** seconds the nightmare's monsters take to quicken to that haste from their usual speed */
+#define NIGHTMARE_SETTLE 60
+/** seconds at the nightmare's start when monsters come one at a time, and slowly */
+#define NIGHTMARE_CALM 20
 /**
  * the nightmare builds as it goes (see nightmareRamp), on top of the growth
  * all monsters share, and at its worst its monsters have this much more
@@ -276,6 +280,7 @@ static bool onRails(const Enemy *e) {
 static const uint8_t maxLevels[UP_COUNT] = {
   [UP_DAMAGE] = 8, [UP_SPEED] = 6, [UP_SIZE] = 4,     [UP_TWIN] = 2,     [UP_FEET] = 5, [UP_HEART] = 255,
   [UP_MAGNET] = 4, [UP_ARMOR] = 3, [UP_COCOA] = 3,    [UP_ORBIT] = 3,    [UP_POPROCKS] = 3, [UP_SUGAR] = 3,
+  [UP_CRUNCH] = 3, [UP_STREAK] = 3,
   [UP_SCYTHE] = 3, [UP_TEETH] = 3, [UP_POOL] = 3,     [UP_SHADOW] = 2,
 };
 
@@ -292,11 +297,25 @@ int32_t swirlScale(void) {
   return 333 + game.upgrades[UP_SIZE] * 51;
 }
 
+/** the sweet streak: each pop since pip was last hurt adds this much (percent), up to the cap a level */
+#define STREAK_PER_POP 2
+#define STREAK_CAP 20
+/** candy crunch: the chance a level that a swirl hit crunches (percent), and what it does then */
+#define CRUNCH_CHANCE 15
+#define CRUNCH_TIMES 3
+
+int streakBonus(void) {
+  int cap = STREAK_CAP * game.upgrades[UP_STREAK];
+  int bonus = game.streak * STREAK_PER_POP;
+  return bonus < cap ? bonus : cap;
+}
+
 int16_t swirlDamage(void) {
   // +40% per level, compounding; doubled by a fireball
   int32_t damage = TO_FIX(10);
   for (int i = 0; i < game.upgrades[UP_DAMAGE]; i++) damage = damage * 358 >> 8;
   if (game.boosts[BOOST_FIREBALL]) damage *= 2;
+  damage = damage * (100 + streakBonus()) / 100;
   // in the nightmare, its weapons make all of pip's blows heavier
   if (game.phase == 2) {
     int levels = 0;
@@ -405,6 +424,15 @@ static float stageMinutes(void) {
 /** seconds into the nightmare */
 static int nightmareSeconds(void) {
   return (int)((game.frames - game.nightmareFrom) / 60);
+}
+
+/**
+ * 0 to 256 over the nightmare's first moments: its monsters come on at their usual
+ * speed and quicken to its haste, so pip, starting over with nothing, isn't swamped
+ */
+static int nightmareArrival(void) {
+  int into = (int)(game.frames - game.nightmareFrom);
+  return into >= NIGHTMARE_SETTLE * 60 ? 256 : into * 256 / (NIGHTMARE_SETTLE * 60);
 }
 
 /** how far the nightmare has worsened, 0 (as it arrives) to 256 (as the sweet tooth comes); 0 outside it */
@@ -672,6 +700,11 @@ static void spawnTick(void) {
       interval = 36 - n / 7;
       floor = 6 - 2 * nightmareRamp() / 256;
       count = 2 + n / 40 + 2 * nightmareRamp() / 256;
+      // a breath first, while pip finds its feet
+      if (n < NIGHTMARE_CALM) {
+        interval = 48;
+        count = 1;
+      }
     }
     game.spawnTimer = interval < floor ? floor : interval;
     for (int i = 0; i < count && aliveEnemies(ENEMY_KINDS) < MAX_ENEMIES; i++) {
@@ -947,6 +980,8 @@ static bool hurtHero(int damage) {
   if (damage < 1) damage = 1;
   game.hero.hp -= damage;
   game.hero.invincible = HURT_GRACE;
+  // a hit breaks the sweet streak
+  game.streak = 0;
   game.hudDirty = true;
   sfxPlay(SFX_HURT);
   if (game.hero.hp > 0) return true;
@@ -994,6 +1029,7 @@ static void popEnemy(Enemy *e, int depth) {
     }
   }
   game.kills++;
+  if (game.streak < 255) game.streak++;
   game.hudDirty = true;
   addPop(e->x, e->y);
   sfxPlay(SFX_POP);
@@ -1150,7 +1186,13 @@ static void updateSwirl(void) {
       if (!hit) continue;
       e->hitBy = game.swirlSerial;
       knockBack(e, dx, dy, d);
-      hitEnemy(e, damage, 0);
+      // candy crunch: now and then a hit lands hard
+      bool crunch = game.upgrades[UP_CRUNCH] && rngRange(100) < CRUNCH_CHANCE * game.upgrades[UP_CRUNCH];
+      hitEnemy(e, crunch ? damage * CRUNCH_TIMES : damage, 0);
+      if (crunch) {
+        sfxPlay(SFX_BURST);
+        if (e->alive) e->flash = 14;
+      }
     }
     // the swirl swats pellets out of the air, all the way round
     for (int i = 0; i < MAX_SHOTS; i++) {
@@ -1988,7 +2030,7 @@ static void updateEnemies(void) {
     if (d == 0) d = 1;
     int32_t speed = stats[e->kind].speed + (e->kind == ENEMY_GUMMY ? e->flavour * 6 : 0);
     speed += speed * m * SPEEDUP / 100;
-    if (game.phase == 2) speed += speed * (NIGHTMARE_HASTE * 256 + RAMP_HASTE * nightmareRamp()) / 25600;
+    if (game.phase == 2) speed += speed * (NIGHTMARE_HASTE * nightmareArrival() + RAMP_HASTE * nightmareRamp()) / 25600;
     if (e->flash) speed /= 3;
     steer(e, dx, dy, d, speed);
     if (!e->alive || airborne(e)) continue;
@@ -2276,6 +2318,14 @@ static void updateTransition(void) {
     game.handsTimer = HANDS_EVERY / 2;
     game.hudDirty = true;
   }
+}
+
+void gameStartNightmare(void) {
+  gameReset(STATE_PLAY);
+  musicStop();
+  // straight to the dark, where the change wipes pip clean and the nightmare's clock starts
+  game.transition = T_DARK - 1;
+  game.hudDirty = true;
 }
 
 static void updateCocoa(void) {

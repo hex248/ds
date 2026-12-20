@@ -308,7 +308,8 @@ export function createScreenMaterial(frame: Texture, idle: Texture, half: 0 | 1)
       uIdleMix: { value: 1 },
       uPower: { value: 0 },
       uSharp: screenSharp,
-      uCursor: { value: new Vector4() },
+      // hidden (w = 0) until the stylus is shown; a bare Vector4 would start visible at w = 1
+      uCursor: { value: new Vector4(0, 0, 0, 0) },
     },
   });
 }

@@ -9,6 +9,8 @@ void hudInvalidate(void);
 int hudCardAt(int x, int y);
 /** true if a touch on the title page is on its candydex button */
 int hudTitleDexAt(int x, int y);
+/** the title's way straight into the nightmare, at a bottom screen point (only once it's been reached) */
+int hudTitleNightmareAt(int x, int y);
 /** the candydex entry at a touch point, HUD_DEX_BACK for the back button, or -1 */
 #define HUD_DEX_BACK -2
 /** the tab to the nightmare's page, once it's been reached */

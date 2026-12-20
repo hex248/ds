@@ -46,6 +46,12 @@ static void startRun(void) {
   sfxPlay(SFX_START);
 }
 
+/** a run straight into the nightmare, from pip waking in the dark */
+static void startNightmare(void) {
+  gameStartNightmare();
+  sfxPlay(SFX_START);
+}
+
 static void pickUpgrade(int card) {
   gameApplyUpgrade(game.choices[card]);
   sfxPlay(SFX_SELECT);
@@ -111,6 +117,8 @@ static void handleInput(uint32_t down, bool tapped, int tx, int ty) {
   switch (game.state) {
     case STATE_TITLE:
       if ((tapped && hudTitleDexAt(tx, ty)) || (down & CART_KEY_Y)) openDex();
+      else if ((tapped && hudTitleNightmareAt(tx, ty)) || ((down & CART_KEY_X) && (registry.flags & REGISTRY_NIGHTMARE)))
+        startNightmare();
       else if (tapped || (down & (CART_KEY_START | CART_KEY_A))) startRun();
       break;
     case STATE_DEX:

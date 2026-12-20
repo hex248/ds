@@ -213,6 +213,39 @@ function sugarIcon() {
   return finish("icon_sugar", b, R.cream);
 }
 
+/** candy crunch: a chunk of rock candy, split by a crack, with the bite's sparkle */
+function crunchIcon() {
+  const b = blank(24);
+  // two halves of one crystal, the crack between them leaning right
+  const halves: number[][][] = [
+    [[4, 12], [8, 5], [12.5, 4], [11, 9.5], [13, 13], [10.5, 20], [6, 18]],
+    [[13.5, 4.5], [17.5, 6], [20, 12.5], [17, 19], [11.8, 20], [14.2, 13], [12.2, 9.5]],
+  ];
+  for (const [i, half] of halves.entries())
+    poly(b, half, (x, y) => shadeAt(R.mint, 0.92 - (x - 4) * 0.018 - (y - 4) * 0.022 - i * 0.12 + (P.hash(x, y, 9) < 0.12 ? 0.18 : 0), x, y));
+  // facets
+  b.line(8, 6, 7, 12, C(R.mint, 5)), b.line(16, 7, 18, 12, C(R.mint, 4));
+  box(b, 6, 8, 1, 2, WHITE);
+  sparkle(b, 19, 3, WHITE, true);
+  b.pset(3, 4, C(R.lemon, 5)), b.pset(21, 21, C(R.lemon, 5));
+  return finish("icon_crunch", b, R.mint);
+}
+
+/** sweet streak: a cherry drop streaking up, its trail burning lemon to orange */
+function streakIcon() {
+  const b = blank(24);
+  poly(b, [[2, 21.5], [11.5, 9], [16, 13.5]], (x, y) => {
+    const along = (x + (21.5 - y)) / 30;
+    return along < 0.45 ? C(R.orange, 2 + along * 6) : C(R.lemon, 2 + along * 3);
+  });
+  b.line(4, 20, 12, 12, C(R.lemon, 5));
+  blobs(b, [P.ell(15.5, 8.5, 5.4, 5.4)], R.cherry, { gloss: 0.7, shine: 16, ambient: 0.32 });
+  box(b, 13, 5, 2, 1, WHITE), b.pset(13, 6, WHITE);
+  sparkle(b, 21, 17, C(R.lemon, 5));
+  b.pset(5, 13, C(R.orange, 4)), b.pset(9, 18, C(R.orange, 5));
+  return finish("icon_streak", b, R.cherry);
+}
+
 // the nightmare's, outlined in its red
 
 /** bone scythe: a bone handle, a curved blade */
@@ -278,6 +311,7 @@ export function icons(): Sprite[] {
   const all: Record<string, () => Buf> = {
     damage: damageIcon, speed: speedIcon, size: sizeIcon, twin: twinIcon, feet: feetIcon, heart: heartIcon,
     magnet: magnetIcon, armor: armorIcon, cocoa: cocoaIcon, orbit: orbitIcon, poprocks: poprocksIcon, sugar: sugarIcon,
+    crunch: crunchIcon, streak: streakIcon,
     scythe: scytheIcon, teeth: teethIcon, pool: poolIcon, shadow: shadowIcon,
   };
   return [...Object.entries(all).map(([name, draw]) => ({ name: `icon_${name}`, frames: [draw()] })), { name: "icon_heart_dark", frames: [heartIcon(true)] }];
