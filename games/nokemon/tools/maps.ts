@@ -25,7 +25,7 @@ import { type MapObject, readTmx, TILE, type TiledMap } from "./tmx.ts";
 export const MARGIN = 8;
 const MOVEMENTS = ["still", "look", "wander"];
 const SIDES = ["north", "south", "west", "east"] as const;
-const LOGIC = ["warp", "spot", "npc", "sign", "trigger", "light", "start"];
+const LOGIC = ["warp", "spot", "npc", "sign", "trigger", "light", "dark", "start"];
 
 interface Paths {
   root: string;
@@ -374,6 +374,9 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `{ ${o.x}, ${o.y}, ${o.w}, ${o.h}, ${script(required(o, "script", where), where)}, ${flag(o.props.unless, where)} }`,
     );
     const lights = of("light").map((o) => `{ ${o.x * TILE + 8}, ${o.y * TILE + 8} }`);
+    const darks = of("dark").map(
+      (o) => `{ ${o.x}, ${o.y}, ${o.w}, ${o.h}, ${flag(required(o, "unless", where), where)} }`,
+    );
     for (const o of of("start")) start = `${world.indexOf(w)}, ${o.x}, ${o.y}`;
     const array = (type: string, name: string, items: string[]) => {
       if (!items.length) return `bn::span<const ${type}>()`;
@@ -402,6 +405,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("sign_data", "signs", signs)},`,
         `      ${array("trigger_data", "triggers", triggers)},`,
         `      ${array("light_data", "lights", lights)},`,
+        `      ${array("dark_data", "darks", darks)},`,
         `      ${SIDES.map(connection).join(", ")},`,
         `      ${w.indoor}, ${encounters} }`,
       ].join("\n"),

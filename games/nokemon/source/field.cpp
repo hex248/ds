@@ -4,11 +4,15 @@
 #include "bn_bpp_mode.h"
 #include "bn_bg_palette_ptr.h"
 #include "bn_bg_palettes.h"
+#include "bn_blending.h"
+#include "bn_display.h"
 #include "bn_keypad.h"
+#include "bn_rect_window.h"
 #include "bn_regular_bg_items_fog.h"
 #include "bn_sprite_items_emote.h"
 #include "bn_sprite_items_glow.h"
 #include "bn_sprite_palettes.h"
+#include "bn_window.h"
 
 #include "clock.h"
 #include "daylight.h"
@@ -57,6 +61,10 @@ namespace
     // gen 3's odds per step in grass: rate * 16 in 2880
     constexpr int encounter_scale = 16;
     constexpr int encounter_range = 2880;
+
+    // a dark area's cells, and how near black they fade
+    constexpr int tile_size = 16;
+    constexpr bn::fixed dark_fade = 0.875;
 
     // a trainer's "!" shows this long before they walk up
     constexpr int emote_frames = 40;
@@ -195,6 +203,96 @@ field::field(bool returning, bool resuming) :
 
     suspended = suspended_script();
     _follow();
+}
+
+field::~field()
+{
+    // the dark's window and fade go with it
+    if(_dark_shown)
+    {
+        bn::window::outside().set_show_blending(true);
+        bn::rect_window::internal().set_boundaries(0, 0, 0, 0);
+        bn::blending::set_fade_alpha(0);
+        bn::blending::set_transparency_alpha(_saved_alpha);
+    }
+}
+
+bool field::_in_dark(int x, int y) const
+{
+    return x >= _dark[0] && y >= _dark[1] && x < _dark[2] && y < _dark[3];
+}
+
+void field::_update_dark()
+{
+    const game_state& s = state();
+    int area[4] = { 0, 0, 0, 0 };
+    bool any = false;
+
+    for(const dark_data& dark : _data().darks)
+    {
+        if(s.flags[dark.unless])
+        {
+            continue;
+        }
+
+        if(! any)
+        {
+            area[0] = dark.x;
+            area[1] = dark.y;
+            area[2] = dark.x + dark.width;
+            area[3] = dark.y + dark.height;
+            any = true;
+        }
+        else
+        {
+            area[0] = bn::min(area[0], int(dark.x));
+            area[1] = bn::min(area[1], int(dark.y));
+            area[2] = bn::max(area[2], dark.x + dark.width);
+            area[3] = bn::max(area[3], dark.y + dark.height);
+        }
+    }
+
+    for(int index = 0; index < 4; ++index)
+    {
+        _dark[index] = area[index];
+    }
+
+    // people in the dark can't be seen (and nobody is while a screen hides the world)
+    for(npc_state& npc : _npcs)
+    {
+        if(! npc.gone && _player.visible())
+        {
+            npc.body.set_visible(! _in_dark(npc.body.x(), npc.body.y()));
+        }
+    }
+
+    if(! any && ! _dark_shown)
+    {
+        return;
+    }
+
+    // inside the window, the painted layers fade nearly to black; the player's sprite doesn't
+    bn::rect_window window = bn::rect_window::internal();
+    _ground->set_blending_enabled(any);
+    _over->set_blending_enabled(any);
+    bn::window::outside().set_show_blending(! any);
+
+    if(any && ! _dark_shown)
+    {
+        _saved_alpha = bn::blending::transparency_alpha();
+        bn::blending::set_transparency_alpha(1);
+        bn::blending::set_fade_alpha(dark_fade);
+    }
+    else if(! any)
+    {
+        bn::blending::set_fade_alpha(0);
+        bn::blending::set_transparency_alpha(_saved_alpha);
+    }
+
+    window.set_camera(_camera);
+    window.set_boundaries(area[1] * tile_size - bn::display::height() / 2, area[0] * tile_size - bn::display::width() / 2,
+                          area[3] * tile_size - bn::display::height() / 2, area[2] * tile_size - bn::display::width() / 2);
+    _dark_shown = any;
 }
 
 void field::start_battle(int trainer)
@@ -557,6 +655,7 @@ void field::update()
     }
 
     _update_daylight();
+    _update_dark();
     _follow();
     _remember();
 }
@@ -606,6 +705,12 @@ void field::_try_step(direction facing)
     offset step = step_of(facing);
     int x = _player.x() + step.x;
     int y = _player.y() + step.y;
+
+    if(_in_dark(x, y))
+    {
+        say("It's too dark to see where you're going.");
+        return;
+    }
 
     if(const warp_data* warp = _warp_at(x, y))
     {
@@ -768,7 +873,8 @@ bool field::_spot()
         const npc_state& npc = _npcs[index];
         const npc_data& data = *npc.data;
 
-        if(npc.gone || data.trainer < 0 || s.beaten[data.trainer] || first_able() < 0)
+        if(npc.gone || data.trainer < 0 || s.beaten[data.trainer] || first_able() < 0 ||
+           _in_dark(npc.body.x(), npc.body.y()))
         {
             continue;
         }

@@ -16,7 +16,8 @@
 //   house         rectangle on the grid; properties style (home, lab, shut), door and windows (columns)
 //   tree, dead_tree, lantern, signpost, rock, stump   points: what stands in that cell
 //   room          rectangle: an interior, its back wall two tiles high; property doors (columns)
-//   furniture     rectangle; property item (bed, table, chair, shelf, hearth, rug, plant, mat, window, clock)
+//   furniture     rectangle; property item (bed, table, chair, shelf, hearth, rug, plant, mat, window, clock,
+//                 switch)
 //   solid, walk   rectangle: overrides how the cells behave
 
 import {

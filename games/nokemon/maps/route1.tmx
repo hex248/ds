@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="24" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="27">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="24" height="40" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="26">
  <properties>
   <property name="display" value="Route 1"/>
   <property name="encounters" value="route1"/>
   <property name="border" value="forest"/>
   <property name="south" value="hollowmere -3"/>
+  <property name="north" value="wirefield -4"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/route1.png" width="384" height="640"/>
@@ -12,48 +13,46 @@
  <objectgroup id="2" name="shapes">
   <object id="1" name="forest_1" type="forest" x="0" y="0" width="48" height="640"/>
   <object id="2" name="forest_2" type="forest" x="336" y="0" width="48" height="640"/>
-  <object id="3" name="forest_3" type="forest" x="48" y="0" width="288" height="32"/>
-  <object id="4" name="forest_4" type="forest" x="48" y="544" width="96" height="96"/>
-  <object id="5" name="forest_5" type="forest" x="240" y="560" width="96" height="80"/>
-  <object id="6" name="forest_6" type="forest" x="272" y="48" width="64" height="128"/>
-  <object id="7" name="path_1" type="path" x="192" y="664">
+  <object id="3" name="forest_3" type="forest" x="48" y="0" width="112" height="32"/>
+  <object id="4" name="forest_4" type="forest" x="208" y="0" width="128" height="32"/>
+  <object id="5" name="forest_5" type="forest" x="48" y="544" width="96" height="96"/>
+  <object id="6" name="forest_6" type="forest" x="240" y="560" width="96" height="80"/>
+  <object id="7" name="forest_7" type="forest" x="272" y="48" width="64" height="128"/>
+  <object id="8" name="path_1" type="path" x="192" y="664">
    <properties>
     <property name="width" value="30"/>
    </properties>
-   <polyline points="0,0 0,-120 -6,-149 -40,-152 -64,-168 -62,-296 -58,-322 -16,-328 42,-325 48,-360 48,-504 42,-530 0,-536 -16,-560 -16,-600"/>
+   <polyline points="0,0 0,-120 -6,-149 -40,-152 -64,-168 -62,-296 -58,-322 -16,-328 42,-325 48,-360 48,-504 42,-530 0,-536 -16,-560 -16,-688"/>
   </object>
-  <object id="8" name="tall_grass_1" type="tall_grass" x="160" y="384" width="112" height="96"/>
-  <object id="9" name="tall_grass_2" type="tall_grass" x="48" y="176" width="112" height="112"/>
-  <object id="10" name="tall_grass_3" type="tall_grass" x="272" y="192" width="64" height="64"/>
-  <object id="11" name="ledge_1" type="ledge" x="128" y="296">
+  <object id="9" name="tall_grass_1" type="tall_grass" x="160" y="384" width="112" height="96"/>
+  <object id="10" name="tall_grass_2" type="tall_grass" x="48" y="176" width="112" height="112"/>
+  <object id="11" name="tall_grass_3" type="tall_grass" x="272" y="192" width="64" height="64"/>
+  <object id="12" name="ledge_1" type="ledge" x="128" y="296">
    <polyline points="0,0 80,0"/>
   </object>
-  <object id="12" name="ledge_2" type="ledge" x="256" y="488">
+  <object id="13" name="ledge_2" type="ledge" x="256" y="488">
    <polyline points="0,0 80,0"/>
   </object>
-  <object id="13" name="signpost_1" type="signpost" x="232" y="600">
+  <object id="14" name="signpost_1" type="signpost" x="232" y="600">
    <point/>
   </object>
-  <object id="14" name="signpost_2" type="signpost" x="216" y="56">
+  <object id="15" name="signpost_2" type="signpost" x="216" y="56">
    <point/>
   </object>
-  <object id="15" name="rock_1" type="rock" x="88" y="408">
+  <object id="16" name="rock_1" type="rock" x="88" y="408">
    <point/>
   </object>
-  <object id="16" name="rock_2" type="rock" x="296" y="360">
+  <object id="17" name="rock_2" type="rock" x="296" y="360">
    <point/>
   </object>
-  <object id="17" name="stump_1" type="stump" x="72" y="328">
+  <object id="18" name="stump_1" type="stump" x="72" y="328">
    <point/>
   </object>
-  <object id="18" name="dead_tree_1" type="dead_tree" x="88" y="120">
+  <object id="19" name="dead_tree_1" type="dead_tree" x="88" y="120">
    <point/>
   </object>
-  <object id="19" name="dead_tree_2" type="dead_tree" x="264" y="552">
+  <object id="20" name="dead_tree_2" type="dead_tree" x="264" y="552">
    <point/>
-  </object>
-  <object id="20" name="fence_1" type="fence" x="136" y="40">
-   <polyline points="0,0 80,0"/>
   </object>
  </objectgroup>
  <objectgroup id="3" name="objects">
@@ -62,17 +61,12 @@
     <property name="script" value="route1_sign"/>
    </properties>
   </object>
-  <object id="22" name="closed_sign" type="sign" x="208" y="48" width="16" height="16">
+  <object id="22" name="north_sign" type="sign" x="208" y="48" width="16" height="16">
    <properties>
-    <property name="script" value="road_closed"/>
+    <property name="script" value="route1_north_sign"/>
    </properties>
   </object>
-  <object id="23" name="closed_road" type="trigger" x="160" y="48" width="32" height="16">
-   <properties>
-    <property name="script" value="road_closed_turn"/>
-   </properties>
-  </object>
-  <object id="24" name="wren" type="npc" x="64" y="448" width="16" height="16">
+  <object id="23" name="wren" type="npc" x="64" y="448" width="16" height="16">
    <properties>
     <property name="sprite" value="moth_catcher"/>
     <property name="facing" value="right"/>
@@ -80,7 +74,7 @@
     <property name="trainer" value="wren"/>
    </properties>
   </object>
-  <object id="25" name="hal" type="npc" x="192" y="192" width="16" height="16">
+  <object id="24" name="hal" type="npc" x="192" y="192" width="16" height="16">
    <properties>
     <property name="sprite" value="rambler"/>
     <property name="facing" value="right"/>
@@ -88,7 +82,7 @@
     <property name="trainer" value="hal"/>
    </properties>
   </object>
-  <object id="26" name="alma" type="npc" x="304" y="272" width="16" height="16">
+  <object id="25" name="alma" type="npc" x="304" y="272" width="16" height="16">
    <properties>
     <property name="sprite" value="birdwatcher"/>
     <property name="facing" value="left"/>

@@ -29,6 +29,11 @@ public:
     // loads what's come on screen; camera_x and camera_y are the screen's top left in map pixels
     void update(int camera_x, int camera_y);
 
+    void set_blending_enabled(bool enabled)
+    {
+        _bg.set_blending_enabled(enabled);
+    }
+
     void set_visible(bool visible)
     {
         _bg.set_visible(visible);

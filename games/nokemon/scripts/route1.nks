@@ -4,13 +4,8 @@ script route1_sign
   say "Route 1\nNorth: Wirefield. South: Hollowmere."
   end
 
-script road_closed
-  say "Road closed. Fog too thick to pass."
-  end
-
-script road_closed_turn
-  say "The fog ahead is a wall. You can't see your own feet."
-  walk player down
+script route1_north_sign
+  say "Route 1\nNorth: Wirefield."
   end
 
 # the trainers
@@ -28,11 +23,11 @@ wren_done:
 script hal
   face
   beaten hal hal_done
-  say "Wirefield's that way, if they ever open the road. I walk to the fence every morning anyway."
+  say "Wirefield's just up the road. I walk to the town sign every morning and back."
   say "Keeps the legs going. So do battles."
   battle hal
 hal_done:
-  say "The fog's thicker past the fence. Thicker every week, I'd say."
+  say "The fog's thicker up by the wires. Thicker every week, I'd say."
   end
 
 script alma

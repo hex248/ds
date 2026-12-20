@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="11" height="9" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="11">
+ <properties>
+  <property name="indoor" value="true"/>
+  <property name="border" value="void"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/wirefield_shop.png" width="176" height="144"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room" type="room" x="16" y="0" width="144" height="144">
+   <properties>
+    <property name="doors" value="4"/>
+   </properties>
+  </object>
+  <object id="2" name="furniture_1" type="furniture" x="16" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="shelf"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_2" type="furniture" x="64" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="shelf"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_3" type="furniture" x="128" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="shelf"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_4" type="furniture" x="16" y="64" width="48" height="16">
+   <properties>
+    <property name="item" value="table"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_5" type="furniture" x="144" y="80" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="80" y="112" width="16" height="16">
+   <properties>
+    <property name="item" value="mat"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="8" name="shop_exit" type="warp" x="80" y="128" width="16" height="16">
+   <properties>
+    <property name="to" value="wirefield"/>
+    <property name="dest" value="shop_door"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="9" name="clerk" type="npc" x="32" y="48" width="16" height="16">
+   <properties>
+    <property name="sprite" value="clerk"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="clerk"/>
+   </properties>
+  </object>
+  <object id="10" name="shopper" type="npc" x="112" y="48" width="16" height="16">
+   <properties>
+    <property name="sprite" value="townsfolk_c"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="shopper"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

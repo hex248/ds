@@ -32,6 +32,10 @@ public:
     // returning: back from a battle, fading in, without the place's name popping up again. resuming:
     // the script that started a trainer battle carries on
     explicit field(bool returning = false, bool resuming = false);
+    ~field();
+
+    field(const field&) = delete;
+    field& operator=(const field&) = delete;
 
     void update();
 
@@ -163,6 +167,11 @@ private:
     bn::optional<bn::sprite_ptr> _emote;
     script _script;
     int _darkness = -1;
+    // the dark areas still unlit, in cells (x0, y0, x1, y1), or empty for none
+    int _dark[4] = {};
+    bool _dark_shown = false;
+    // the fog's transparency, put aside while the dark fades (the two blendings can't mix)
+    bn::fixed _saved_alpha;
     // frames a held direction waits after a turn, so a tap only turns
     int _turn_delay = 0;
     // a warp: frames into its fade (out then in), and where it goes
@@ -216,6 +225,8 @@ private:
     void _show_world();
     void _remember();
     void _update_daylight();
+    void _update_dark();
+    [[nodiscard]] bool _in_dark(int x, int y) const;
     void _follow();
 };
 

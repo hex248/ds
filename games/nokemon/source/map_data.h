@@ -82,6 +82,17 @@ struct light_data
     int16_t y;
 };
 
+// an area in the dark until its flag is set (a switch lit it). the dark areas still dark are drawn
+// as one rectangle, their bounding box, so they're laid out to light from the way in
+struct dark_data
+{
+    int8_t x;
+    int8_t y;
+    int8_t width;
+    int8_t height;
+    int16_t unless;
+};
+
 struct connection_data
 {
     // -1 for none
@@ -125,6 +136,7 @@ struct map_data
     bn::span<const sign_data> signs;
     bn::span<const trigger_data> triggers;
     bn::span<const light_data> lights;
+    bn::span<const dark_data> darks;
     connection_data north;
     connection_data south;
     connection_data west;

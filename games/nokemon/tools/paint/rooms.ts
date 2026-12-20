@@ -88,6 +88,7 @@ export const FURNITURE = [
   "mat",
   "window",
   "clock",
+  "switch",
 ] as const;
 export type Furniture = (typeof FURNITURE)[number];
 
@@ -201,6 +202,18 @@ export function furniture(item: Furniture, X: number, Y: number, W: number, H: n
               // the hands: both at the twelve, stopped
               pen.pset(x, y, d > 3.6 ? R.wood[0] : x === X + 7 && y >= Y + 3 && y <= Y + 6 ? R.outline[0] : R.bone[4]);
             }
+          break;
+        case "switch":
+          // a fuse box: a grey steel case lit from the left, its lever down, a warning stripe across the top
+          for (let y = Y + 1; y <= Y + 13; y++)
+            for (let x = X + 3; x <= X + 12; x++) {
+              const edge = x === X + 3 || x === X + 12 || y === Y + 1 || y === Y + 13;
+              const stripe = y === Y + 3 && (x + y) % 3 !== 0;
+              pen.pset(x, y, edge ? R.outline[0] : stripe ? R.lantern[2] : R.stone[x < X + 6 ? 4 : x < X + 10 ? 3 : 2]);
+            }
+          for (let y = Y + 6; y <= Y + 11; y++) pen.pset(X + 8, y, y < Y + 8 ? R.stone[1] : R.bone[3]);
+          pen.pset(X + 7, Y + 11, R.bone[4]);
+          pen.pset(X + 9, Y + 11, R.bone[2]);
           break;
       }
     },

@@ -1,0 +1,172 @@
+# wirefield: the town under the radio tower, its shop, its houses, and lizzy's gym
+
+script wirefield_sign
+  say "Wirefield\nThe town that keeps the lights on."
+  end
+
+script gym_sign
+  say "Wirefield Gym\nLeader: Lizzy, the Live Wire."
+  end
+
+script radio_sign
+  say "Wirefield Radio. Station closed until further notice."
+  end
+
+# the road north: the bridge is out until the radio's fixed (milestone 5 ends here)
+script guard
+  face
+  if badge_filament guard_badge
+  say "Road's shut, I'm afraid. The bridge north went in the floods."
+  say "They'll not send anyone to fix it till the radio's working again. Ask Lizzy at the substation."
+  end
+guard_badge:
+  say "That's Lizzy's badge! Well done. I still can't let you by, mind. Not till the radio's fixed."
+  end
+
+script bridge_out
+  look guard right
+  look player left
+  say "Hold on! The bridge north is out. Nobody's crossing until the radio's fixed."
+  walk player down
+  end
+
+script wirefield_lineman
+  face
+  say "Every pole in town hums a different note. At night they all hum the same one."
+  end
+
+script wirefield_listener
+  face
+  say "I leave my radio on all night. Some nights there's a voice under the static, counting backwards."
+  end
+
+script wirefield_child
+  face
+  say "Lizzy let me pull a switch once! The whole street went dark."
+  end
+
+script wirefield_gardener
+  face
+  say "Nothing grows near the tower. I've tried for years. The roots turn away from it."
+  end
+
+script wirefield_walker
+  face
+  say "Up from Hollowmere, are you? The road's been quiet since the fog came in."
+  end
+
+script wirefield_house_a
+  face
+  say "The kettle won't boil while the radio's on. Don't ask me why."
+  end
+
+script wirefield_house_b
+  face
+  say "My brother's over the bridge. We used to talk on the radio every night. Now it's just hiss."
+  end
+
+script wirefield_radio
+  say "A radio, turned down low. Under the hiss, something like a tune."
+  end
+
+# the shop
+
+script clerk
+  face
+  shop wirefield
+  say "Mind the wires on your way home."
+  end
+
+script shopper
+  face
+  say "Jars are cheap here. Mind, I've never caught anything. They don't seem to like me."
+  end
+
+# the gym: three switches light it from the door inward
+
+script gym_guide
+  face
+  if badge_filament gym_guide_done
+  say "It's dark in there, and Lizzy's lineworkers like it that way."
+  say "There's a fuse box by the door. Pull it and the first row lights up. Find the next one from there."
+  end
+gym_guide_done:
+  say "The whole place lit up when she lost. Or that might've been the fuses."
+  end
+
+script gym_switch_1
+  if gym_lit_1 switch_on
+  ask "A fuse box, its lever down. Pull it?" switch_off
+  set gym_lit_1
+  say "Clunk. The lights buzz on, one row after another."
+switch_off:
+  end
+switch_on:
+  say "The lever's up. The lights hum."
+  end
+
+script gym_switch_2
+  if gym_lit_2 switch_on
+  ask "A fuse box, its lever down. Pull it?" switch_off
+  set gym_lit_2
+  say "Clunk. The lights buzz on, one row after another."
+switch_off:
+  end
+switch_on:
+  say "The lever's up. The lights hum."
+  end
+
+script gym_switch_3
+  if gym_lit_3 switch_on
+  ask "A fuse box, its lever down. Pull it?" switch_off
+  set gym_lit_3
+  say "Clunk. The lights buzz on, all the way to the breaker."
+switch_off:
+  end
+switch_on:
+  say "The lever's up. The lights hum."
+  end
+
+script pell
+  face
+  beaten pell pell_done
+  say "Didn't see me there, did you? Nobody does. That's the job."
+  battle pell
+pell_done:
+  say "The next fuse box is on the far wall. Feel along it."
+  end
+
+script rhys
+  face
+  beaten rhys rhys_done
+  say "You walk loud for someone in the dark."
+  battle rhys
+rhys_done:
+  say "Lizzy's up by the breaker. She can tell who's coming by the hum."
+  end
+
+script nell
+  face
+  beaten nell nell_done
+  say "Last one before the boss. Let's see if you're worth the electricity."
+  battle nell
+nell_done:
+  say "She's never lost a battle in the dark. Not once. Mind you, she's never had to."
+  end
+
+script lizzy
+  face
+  beaten lizzy lizzy_done
+  say "You found your way through the dark! Most turn back at the first switch."
+  say "I'm Lizzy. I keep the lights on in Wirefield, and the radio, when it'll let me."
+  say "Something's been eating the signal. A little more static every night. Let's see if you can make some noise."
+  battle lizzy
+  say "Well! Here, you've earned this. The Filament Badge."
+  set badge_filament
+  say "You got the Filament Badge!"
+  say "It means you can find your way when the lights go. Round here, that counts for a lot."
+  say "If you're heading north, the bridge is out. Nobody'll fix it till the radio's working, and I can't get near it."
+  end
+lizzy_done:
+  say "The static's worse tonight. Can you hear it? Like breathing."
+  end
