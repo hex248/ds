@@ -6,7 +6,7 @@ script town_sign
 
 script flood_sign
   say "South: Greywash Shore."
-  say "The path is under water again. It never used to flood this far."
+  say "The boardwalk floods at high tide. It never used to flood this far."
   end
 
 script jetty
@@ -22,10 +22,6 @@ script lantern
 lantern_done:
   end
 
-script lab_door
-  say "Edith's lab. The door is locked."
-  end
-
 script shut_house
   say "The windows are boarded up. Nobody has lived here for years."
   say "Someone has swept the step."
@@ -36,22 +32,103 @@ script fog_thicker
   say "The fog is thicker than yesterday."
   end
 
+# --- the opening: edith, the three jars, and the walk down to the shore (greywash.nks) -------------
+
+# coming up the path to her house, the first time
+script edith_call
+  set edith_explained
+  look edith left
+  say "{name}! Over here, love. Did your dad tell you I was looking for you?"
+  say "These three turned up in the fog this week. One a night, right on my step, as if they'd been sent."
+  say "I'm too old to look after three of them. Have a look in the jars, and take the one you like."
+  end
+
 script edith
   face
-  unless met_edith first
-  say "The tide's been strange lately. Even this far up the marsh."
+  say "Take your time. Whichever one you pick, it's yours to keep."
   end
-first:
-  say "Oh! You gave me a start."
-  say "Out walking in this fog? Mind the water's edge. It moves when you aren't looking."
-  # for now: edith hands over a fogling. content milestone 1 replaces this with the choice of three
-  say "Here, take this one with you. It's been restless in the lab all week."
+
+script jar_mossling
+  showmon mossling
+  ask "The Grass type, Mossling. Will you take this one?" jar_no
+  hidemon
+  givemon mossling 5
+  say "You took the Mossling!"
+  run starter_chosen
+jar_no:
+  hidemon
+  end
+
+script jar_ashling
+  showmon ashling
+  ask "The Fire type, Ashling. Will you take this one?" jar_no
+  hidemon
+  givemon ashling 5
+  say "You took the Ashling!"
+  run starter_chosen
+jar_no:
+  hidemon
+  end
+
+script jar_fogling
+  showmon fogling
+  ask "The Water type, Fogling. Will you take this one?" jar_no
+  hidemon
   givemon fogling 5
-  giveitem jar 5
-  giveitem salve 2
-  say "You got a Fogling, five jars and two salves!"
-  say "If it gets hurt, the lantern by the pond will see to it."
-  set met_edith
+  say "You took the Fogling!"
+  run starter_chosen
+jar_no:
+  hidemon
+  end
+
+# edith takes the other two in, then leads the player down to greywash shore. her steps run on past
+# hollowmere's edge into greywash, where she stands a step ahead as the player arrives
+script starter_chosen
+  set chose_starter
+  hide jar_mossling
+  hide jar_ashling
+  hide jar_fogling
+  look edith left
+  say "Good choice. I had a feeling about that one."
+  say "Now, let's see what it can do. Come on, down to the shore. The flood's low enough this morning."
+  walkto player 21 9
+  walk edith left left left left down down
+  look player left
+  move edith left left left left left down down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+  walk player left left left left left left down down down down down down down down down down down down down down down down down down down down down down down down down down down down down
+  run shore_battle
+
+script gate_north
+  face
+  if chose_starter gate_north_back
+  say "Morning, {name}. Edith was looking for you. She's at her house, out by the marsh."
+  end
+gate_north_back:
+  say "Edith wanted you back at her house, didn't she? Best not keep her waiting."
+  end
+
+script north_gate
+  look gate_north right
+  look player left
+  if chose_starter north_gate_back
+  say "Hold on, {name}! Edith was looking for you. She's at her house, out by the marsh."
+  walk player down
+  end
+north_gate_back:
+  say "Hold on, {name}! Edith wanted you back at her house, didn't she?"
+  walk player down
+  end
+
+script gate_south
+  face
+  say "The boardwalk goes down to Greywash Shore. Not on your own, though. Not with the tide like it is."
+  end
+
+script south_gate
+  look gate_south right
+  look player left
+  say "Not on your own, {name}! The tide's been coming in strange lately."
+  walk player up
   end
 
 # the cloaked figure faces the wall of the house and doesn't turn round

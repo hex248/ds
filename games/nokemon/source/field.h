@@ -96,6 +96,14 @@ public:
 
     void hide_npc(int index);
 
+    // the index of the npc a script calls this (map_data.h's npc_data::name), or -1 if it isn't here
+    [[nodiscard]] int find_npc(int name) const;
+
+    // a monster's card over the field, until it's hidden
+    void show_monster(int species);
+
+    void hide_monster();
+
     void warp(int map, int warp);
 
     [[nodiscard]] bool warping() const
@@ -179,6 +187,7 @@ private:
     bn::optional<bag_screen> _bag;
     bn::optional<box_screen> _box;
     bn::optional<shop_screen> _shop;
+    bn::optional<monster_card> _card;
     int _pending_item = -1;
     bool _answer = false;
 

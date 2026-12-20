@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="11" height="10" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="17">
+ <properties>
+  <property name="indoor" value="true"/>
+  <property name="border" value="void"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/edith_house.png" width="176" height="160"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room" type="room" x="16" y="0" width="144" height="160">
+   <properties>
+    <property name="doors" value="4"/>
+   </properties>
+  </object>
+  <object id="2" name="furniture_1" type="furniture" x="16" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="shelf"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_2" type="furniture" x="112" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="shelf"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_3" type="furniture" x="64" y="16" width="16" height="16">
+   <properties>
+    <property name="item" value="window"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_4" type="furniture" x="144" y="32" width="16" height="32">
+   <properties>
+    <property name="item" value="bed"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_5" type="furniture" x="48" y="48" width="48" height="32">
+   <properties>
+    <property name="item" value="table"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="96" y="64" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_7" type="furniture" x="48" y="96" width="64" height="32">
+   <properties>
+    <property name="item" value="rug"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_8" type="furniture" x="16" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_9" type="furniture" x="144" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_10" type="furniture" x="80" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="mat"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="12" name="edith_exit" type="warp" x="80" y="144" width="16" height="16">
+   <properties>
+    <property name="to" value="hollowmere"/>
+    <property name="dest" value="edith_door"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="13" name="edith_back" type="spot" x="80" y="96" width="16" height="16">
+   <properties>
+    <property name="facing" value="up"/>
+   </properties>
+  </object>
+  <object id="14" name="edith_home" type="npc" x="80" y="80" width="16" height="16">
+   <properties>
+    <property name="sprite" value="edith"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="edith_home"/>
+    <property name="show_if" value="shore_done"/>
+   </properties>
+  </object>
+  <object id="15" name="edith_notes" type="sign" x="48" y="48" width="16" height="16">
+   <properties>
+    <property name="script" value="edith_notes"/>
+   </properties>
+  </object>
+  <object id="16" name="edith_shelf" type="sign" x="16" y="16" width="16" height="16">
+   <properties>
+    <property name="script" value="edith_shelf"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

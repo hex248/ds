@@ -1,0 +1,55 @@
+# greywash shore, and edith's house
+
+# edith's old palowl against the player's new monster. win or lose, she heals them and takes the
+# player back to her house. the cloak down the beach is gone by the time the battle's over
+script shore_battle
+  look edith up
+  look player down
+  say "Here we are. Greywash. I used to come down here every morning, before my knees went."
+  say "My Palowl's getting on a bit, but she'll give yours a proper go. Ready?"
+  battle edith_shore
+  hide cloak_beach
+  heal
+  say "There. All patched up. It's got a good heart, that one. You'll do well together."
+  look edith right
+  wait 40
+  say "Hm. I thought I saw someone down by the water. Just the fog, I expect."
+  look edith up
+  say "Come on, back to the house. I've a few things you'll need."
+  set shore_done
+  warp edith_house edith_back
+  look edith_home down
+  run edith_gives
+
+script edith_gives
+  say "Jars, for catching more of them. And salves for when they get hurt. Don't be shy with either."
+  giveitem jar 5
+  giveitem salve 2
+  say "You got five jars and two salves!"
+  say "Go on, then. Up the north road, past the fields, there's Wirefield. Mind the wires."
+  set got_jars
+  end
+
+script edith_home
+  face
+  unless got_jars edith_gives_now
+  say "The tide's higher every night. I've been marking it on the wall. Don't tell your dad."
+  end
+edith_gives_now:
+  run edith_gives
+
+script edith_notes
+  say "Notes in a careful hand. Tide heights, every night for a month. The numbers keep going up."
+  end
+
+script edith_shelf
+  say "Jars, books on marsh birds, and a radio with its back off."
+  end
+
+script beach_sign
+  say "Greywash Shore. Bathing not advised."
+  end
+
+script cloak_beach
+  whisper "the water remembers"
+  end

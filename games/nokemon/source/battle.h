@@ -138,6 +138,9 @@ private:
     // a leader's one salve, and whether its monster out now has been switched in to dodge a weakness
     bool _foe_salve_used = false;
     bool _foe_switched = false;
+    // the trainer's mid-battle line: said, and their portrait standing in front of their monster
+    bool _mid_said = false;
+    bool _aside = false;
     int _active;
     fighter _fighters[2];
     // party members who've been out against it, for the experience

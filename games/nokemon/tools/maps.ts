@@ -25,7 +25,7 @@ import { type MapObject, readTmx, TILE, type TiledMap } from "./tmx.ts";
 export const MARGIN = 8;
 const MOVEMENTS = ["still", "look", "wander"];
 const SIDES = ["north", "south", "west", "east"] as const;
-const LOGIC = ["warp", "npc", "sign", "trigger", "light", "start"];
+const LOGIC = ["warp", "spot", "npc", "sign", "trigger", "light", "start"];
 
 interface Paths {
   root: string;
@@ -248,14 +248,22 @@ export function buildWorld(paths: Paths, sprites: string[]) {
   }
   place(world);
 
-  const warpsOf = (w: World) => w.map.objects.filter((o) => o.type === "warp");
+  // a spot is somewhere only scripts warp to: it goes nowhere itself, so it follows the real warps
+  const warpsOf = (w: World) => [
+    ...w.map.objects.filter((o) => o.type === "warp"),
+    ...w.map.objects.filter((o) => o.type === "spot"),
+  ];
   const scriptDir = join(paths.root, "scripts");
   const scripts = compile(
     readdirSync(scriptDir)
       .filter((f) => f.endsWith(".nks"))
       .sort()
       .map((f) => ({ file: `scripts/${f}`, text: readFileSync(join(scriptDir, f), "utf8") })),
-    world.map((w) => ({ name: w.name, warps: warpsOf(w).map((o) => o.name) })),
+    world.map((w) => ({
+      name: w.name,
+      warps: warpsOf(w).map((o) => o.name),
+      actors: w.map.objects.filter((o) => o.type === "npc").map((o) => o.name),
+    })),
   );
   const script = (name: string | undefined, where: string) => {
     if (!name) return -1;
@@ -336,6 +344,12 @@ export function buildWorld(paths: Paths, sprites: string[]) {
     const { map } = w;
     const of = (type: string) => map.objects.filter((o) => o.type === type);
     const warps = warpsOf(w).map((o) => {
+      if (o.type === "spot") {
+        // arriving steps once the way it faces, so it's stored a step back
+        const facing = o.props.facing || "down";
+        const [dx, dy] = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] }[facing] ?? [0, 0];
+        return `{ ${o.x - dx}, ${o.y - dy}, -1, 0, direction(${direction(facing, where)}) }`;
+      }
       const to = required(o, "to", where);
       const target = world.findIndex((m) => m.name === to);
       if (target < 0) throw new Error(`${where}: warp "${o.name}" goes to a map "${to}" that doesn't exist`);
@@ -352,7 +366,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       if (trainer < 0 && o.props.trainer)
         throw new Error(`${where}: npc "${o.name}" is an unknown trainer "${o.props.trainer}"`);
       const sight = Number(o.props.sight ?? 4);
-      return `{ ${o.x}, ${o.y}, ${sprite}, direction(${direction(o.props.facing, where)}), movement(${move}), ${script(o.props.script, where)}, ${flag(o.props.show_if, where)}, ${flag(o.props.hide_if, where)}, ${trainer}, ${sight} }`;
+      return `{ ${o.x}, ${o.y}, ${sprite}, direction(${direction(o.props.facing, where)}), movement(${move}), ${scripts.actors.indexOf(o.name) + 2}, ${script(o.props.script, where)}, ${flag(o.props.show_if, where)}, ${flag(o.props.hide_if, where)}, ${trainer}, ${sight} }`;
     });
     const signs = of("sign").map((o) => `{ ${o.x}, ${o.y}, ${script(required(o, "script", where), where)} }`);
     const triggers = of("trigger").map(

@@ -1,5 +1,7 @@
 #include "script.h"
 
+#include "bn_math.h"
+
 #include "actor.h"
 #include "field.h"
 #include "monster.h"
@@ -26,7 +28,8 @@ void script::start(int id, int self)
     _wait = 0;
     _saying = false;
     _asking = false;
-    _walker = -1;
+    _walks.clear();
+    _walking = false;
 }
 
 void script::resume(int position, int self)
@@ -64,37 +67,62 @@ bool script::_ready(field& host)
         _asking = false;
     }
 
-    if(_walker >= 0)
+    if(_walking)
     {
-        actor* walker = _walker ? host.npc(_self) : &host.player();
-
-        if(! walker)
-        {
-            _walker = -1;
-            return true;
-        }
-
-        if(walker->moving())
+        if(! _walks.empty())
         {
             return false;
         }
 
-        if(_step < _steps.size())
-        {
-            walker->step(_steps[_step], 1);
-            ++_step;
-            return false;
-        }
-
-        _walker = -1;
+        _walking = false;
     }
 
     return true;
 }
 
+int script::_npc_index(field& host, int who) const
+{
+    return who == 1 ? _self : host.find_npc(who);
+}
+
+actor* script::_actor(field& host, int who) const
+{
+    return who == 0 ? &host.player() : host.npc(_npc_index(host, who));
+}
+
+void script::_update_walks(field& host)
+{
+    if(host.warping() || host.battling())
+    {
+        return;
+    }
+
+    for(int index = 0; index < _walks.size();)
+    {
+        walk& w = _walks[index];
+        actor* walker = _actor(host, w.who);
+
+        if(walker && walker->moving())
+        {
+            ++index;
+        }
+        else if(walker && w.step < w.steps.size())
+        {
+            walker->step(w.steps[w.step], 1);
+            ++w.step;
+            ++index;
+        }
+        else
+        {
+            _walks.erase(_walks.begin() + index);
+        }
+    }
+}
+
 void script::update(field& host)
 {
     game_state& s = state();
+    _update_walks(host);
 
     while(_pc >= 0 && _ready(host))
     {
@@ -105,6 +133,13 @@ void script::update(field& host)
         {
 
         case op::end_:
+            // moves still going finish first
+            if(! _walks.empty())
+            {
+                _walking = true;
+                break;
+            }
+
             _pc = -1;
             break;
 
@@ -125,9 +160,7 @@ void script::update(field& host)
 
         case op::look_:
         {
-            actor* who = code[_pc + 1] ? host.npc(_self) : &host.player();
-
-            if(who)
+            if(actor* who = _actor(host, code[_pc + 1]))
             {
                 who->face(direction(code[_pc + 2]));
             }
@@ -137,18 +170,26 @@ void script::update(field& host)
         }
 
         case op::walk_:
+        case op::move_:
         {
             int count = code[_pc + 2];
-            _walker = code[_pc + 1];
-            _steps.clear();
+            walk w{ code[_pc + 1], {}, 0 };
 
             for(int index = 0; index < count; ++index)
             {
-                _steps.push_back(direction(code[_pc + 3 + index]));
+                w.steps.push_back(direction(code[_pc + 3 + index]));
             }
 
-            _step = 0;
+            _walks.push_back(bn::move(w));
+            _walking = instruction == op::walk_;
             _pc += 3 + count;
+
+            // the first steps start now, together
+            if(_walking)
+            {
+                _update_walks(host);
+            }
+
             break;
         }
 
@@ -185,8 +226,8 @@ void script::update(field& host)
             break;
 
         case op::hide_:
-            host.hide_npc(_self);
-            _pc += 1;
+            host.hide_npc(_npc_index(host, code[_pc + 1]));
+            _pc += 2;
             break;
 
         case op::setvar_:
@@ -246,6 +287,43 @@ void script::update(field& host)
             host.open_shop(code[_pc + 1]);
             _saying = true;
             _pc += 2;
+            break;
+
+        case op::walkto_:
+        {
+            walk w{ code[_pc + 1], {}, 0 };
+
+            if(actor* walker = _actor(host, w.who))
+            {
+                int dx = code[_pc + 2] - walker->x();
+                int dy = code[_pc + 3] - walker->y();
+
+                for(int step = 0; step < bn::abs(dy) && ! w.steps.full(); ++step)
+                {
+                    w.steps.push_back(dy > 0 ? direction::down : direction::up);
+                }
+
+                for(int step = 0; step < bn::abs(dx) && ! w.steps.full(); ++step)
+                {
+                    w.steps.push_back(dx > 0 ? direction::right : direction::left);
+                }
+            }
+
+            _walks.push_back(bn::move(w));
+            _walking = true;
+            _pc += 4;
+            _update_walks(host);
+            break;
+        }
+
+        case op::showmon_:
+            host.show_monster(code[_pc + 1]);
+            _pc += 2;
+            break;
+
+        case op::hidemon_:
+            host.hide_monster();
+            _pc += 1;
             break;
 
         case op::beaten_:

@@ -64,14 +64,20 @@ namespace
     constexpr bn::string_view start_names[] = { "Party", "Bag", "Save", "Close" };
 
     // a script stopped by a trainer battle, kept while the field is freed for it: where it carries on,
-    // whose it is, and where that trainer stood after walking up
+    // whose it is, and where everyone on the map stood (a trainer after walking up, a story's people)
     struct suspended_script
     {
+        struct place
+        {
+            int8_t x;
+            int8_t y;
+            direction facing;
+            bool gone;
+        };
+
         int position = -1;
         int self = -1;
-        int x = 0;
-        int y = 0;
-        direction facing = direction::down;
+        bn::vector<place, 16> npcs;
     };
 
     suspended_script suspended;
@@ -172,10 +178,16 @@ field::field(bool returning, bool resuming) :
 
     if(resuming && suspended.position >= 0)
     {
-        if(actor* self = npc(suspended.self))
+        for(int index = 0; index < suspended.npcs.size() && index < _npcs.size(); ++index)
         {
-            self->place(suspended.x, suspended.y);
-            self->face(suspended.facing);
+            const suspended_script::place& was = suspended.npcs[index];
+            _npcs[index].body.place(was.x, was.y);
+            _npcs[index].body.face(was.facing);
+
+            if(was.gone)
+            {
+                hide_npc(index);
+            }
         }
 
         _script.resume(suspended.position, suspended.self);
@@ -192,12 +204,12 @@ void field::start_battle(int trainer)
     _transition = 1;
     suspended.position = _script.position();
     suspended.self = _script.self();
+    suspended.npcs.clear();
 
-    if(actor* self = npc(_script.self()))
+    for(const npc_state& npc : _npcs)
     {
-        suspended.x = self->x();
-        suspended.y = self->y();
-        suspended.facing = self->facing();
+        suspended.npcs.push_back(
+            { int8_t(npc.body.x()), int8_t(npc.body.y()), npc.body.facing(), npc.gone });
     }
 }
 
@@ -267,6 +279,30 @@ void field::hide_npc(int index)
         body->set_visible(false);
         _npcs[index].gone = true;
     }
+}
+
+int field::find_npc(int name) const
+{
+    for(int index = 0; index < _npcs.size(); ++index)
+    {
+        if(_npcs[index].data->name == name && ! _npcs[index].gone)
+        {
+            return index;
+        }
+    }
+
+    return -1;
+}
+
+void field::show_monster(int species)
+{
+    _card.reset();
+    _card.emplace(_ui, species);
+}
+
+void field::hide_monster()
+{
+    _card.reset();
 }
 
 void field::warp(int map, int warp)
@@ -433,7 +469,7 @@ const warp_data* field::_warp_at(int x, int y) const
 {
     for(const warp_data& warp : _data().warps)
     {
-        if(warp.x == x && warp.y == y)
+        if(warp.x == x && warp.y == y && warp.map >= 0)
         {
             return &warp;
         }
@@ -470,6 +506,11 @@ void field::update()
         else if(_script.running())
         {
             _script.update(*this);
+
+            if(_card)
+            {
+                _card->update();
+            }
         }
         else if(! _text.active())
         {

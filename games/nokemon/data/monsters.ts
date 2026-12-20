@@ -264,7 +264,7 @@ export const MONSTERS: Record<string, Monster> = {
     learns: [
       [1, "nudge"],
       [1, "glare"],
-      [5, "wingbeat"],
+      [6, "wingbeat"],
       [9, "blank_stare"],
       [13, "chill"],
       [17, "swoop"],

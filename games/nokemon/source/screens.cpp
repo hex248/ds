@@ -114,6 +114,47 @@ screen_origin::~screen_origin()
     _layer.set_origin(_x, _y);
 }
 
+// --- a monster's card -----------------------------------------------------------------------------------
+
+namespace
+{
+    // in the layer's tiles: above the text box, and left of a yes or no
+    constexpr int card_x = 1;
+    constexpr int card_y = 1;
+    constexpr int card_width = 20;
+    constexpr int card_height = 13;
+}
+
+monster_card::monster_card(ui_layer& layer, int species) :
+    _layer(layer),
+    _front(data::monsters[species].front, layer.origin_x() + card_x * ui_layer::tile + 4,
+           layer.origin_y() + card_y * ui_layer::tile + 4 + (96 - data::monsters[species].front_bottom) / 2)
+{
+    const data::monster_data& data = data::monsters[species];
+    _front.set_bg_priority(ui_priority);
+    _layer.panel(card_x, card_y, card_width, card_height);
+    int x = layer.origin_x() + card_x * ui_layer::tile + 102;
+    int y = layer.origin_y() + card_y * ui_layer::tile + 36;
+    ui_text::print(_labels, x, y, data.name);
+    ui_text::print(_labels, x, y + 14, type_names[int(data.types[0])], tone::dim);
+
+    if(data.types_count > 1)
+    {
+        ui_text::print(_labels, x, y + 26, type_names[int(data.types[1])], tone::dim);
+    }
+}
+
+monster_card::~monster_card()
+{
+    _layer.clear(card_x, card_y, card_width, card_height);
+}
+
+void monster_card::update()
+{
+    ++_frame;
+    _front.set_frame((_frame / 32) % 4 == 3 ? 1 : 0);
+}
+
 // --- the summary ----------------------------------------------------------------------------------------
 
 summary_screen::summary_screen(ui_layer& layer, bn::span<const monster> monsters, int index) :

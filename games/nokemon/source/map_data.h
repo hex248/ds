@@ -33,7 +33,8 @@ struct warp_data
 {
     int8_t x;
     int8_t y;
-    uint8_t map;
+    // -1 for a spot, which only scripts warp to; it's stored a step back from where it puts you
+    int8_t map;
     uint8_t warp;
     direction exit;
 };
@@ -45,6 +46,8 @@ struct npc_data
     uint8_t sprite;
     direction facing;
     movement move;
+    // what scripts call it: 2 on (0 is the player and 1 the npc running the script)
+    int16_t name;
     int16_t script;
     // flags that decide whether it's there; -1 for none
     int16_t show_if;

@@ -31,7 +31,7 @@ script father_morning
 
 script father
   face
-  if met_edith father_later
+  if chose_starter father_later
   say "Edith's house is out past the pond, at the edge of the marsh. You can't miss it."
   say "Well. You can, in this fog."
   end

@@ -8,6 +8,7 @@
 namespace nk
 {
 
+class actor;
 class field;
 
 // runs the event scripts compiled by tools/script.ts. a script runs until it has to wait (for the text
@@ -47,13 +48,23 @@ private:
     // a yes or no question: where a no goes
     bool _asking = false;
     int _no = 0;
-    // a walk in progress: who (0 the player, 1 self) and the steps left
-    int _walker = -1;
-    bn::vector<direction, 16> _steps;
-    int _step = 0;
+    // walks in progress: who (0 the player, 1 self, 2 on an npc by name) and their steps
+    struct walk
+    {
+        int who;
+        bn::vector<direction, 48> steps;
+        int step;
+    };
+
+    bn::vector<walk, 4> _walks;
+    // a walk waits for every walk to finish; a move doesn't
+    bool _walking = false;
 
     // false while it waits
     [[nodiscard]] bool _ready(field& host);
+    void _update_walks(field& host);
+    [[nodiscard]] actor* _actor(field& host, int who) const;
+    [[nodiscard]] int _npc_index(field& host, int who) const;
 };
 
 }

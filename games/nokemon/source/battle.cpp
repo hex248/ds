@@ -1263,6 +1263,21 @@ void battle::_next_phase()
         return;
     }
 
+    if(_against_trainer() && _trainer_data().mid && ! _mid_said && _enemy().hp * 2 <= _enemy().max_hp())
+    {
+        // the trainer steps in front of their monster to say it
+        _mid_said = true;
+        _aside = true;
+        _events.clear();
+        _next_event = 0;
+        _event_frame = 0;
+        _push(event_kind::portrait_in);
+        _say(_trainer_data().mid, true);
+        _push(event_kind::portrait_out);
+        _phase = phase::events;
+        return;
+    }
+
     _open_action();
 }
 
@@ -1804,10 +1819,27 @@ bool battle::_play_event(event& current)
 
     case event_kind::portrait_out:
         _portrait->set_top_left_position(portrait_x + f * 6, portrait_y);
-        return portrait_x + f * 6 >= bn::display::width();
+
+        if(portrait_x + f * 6 < bn::display::width())
+        {
+            return false;
+        }
+
+        if(_aside)
+        {
+            _aside = false;
+            _foe.set_visible(true);
+        }
+
+        return true;
 
     case event_kind::portrait_in:
     {
+        if(_aside)
+        {
+            _foe.set_visible(false);
+        }
+
         int x = bn::max(bn::display::width() - f * 6, portrait_x);
         _portrait->set_top_left_position(x, portrait_y);
         _portrait->set_visible(true);

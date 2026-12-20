@@ -111,6 +111,11 @@ const SPRITES: [string, Buf[]][] = [];
   const still = (b: Buf) => [b, b, b];
   SPRITES.push(["player", [...player.front, ...player.back, ...player.side].map(toBuf)]);
   SPRITES.push(["edith", [...still(edith.front), ...still(edith.back), ...still(edith.front)]]);
+  // a monster jar standing on the ground, for edith's three: the battle's jar at the cell's foot
+  const [shut] = jar();
+  const standing = new P.Buf(16, 32);
+  blit(standing, shut, 0, 15);
+  SPRITES.push(["jar", still(standing).concat(still(standing), still(standing))]);
   SPRITES.push([
     "cloak",
     [...still(scene.cloaked(true)), ...still(scene.cloaked(false)), ...still(scene.cloaked(true))],

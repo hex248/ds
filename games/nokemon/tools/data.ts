@@ -138,7 +138,7 @@ export function buildData(include: string, source: string) {
     parties.push(
       `constexpr trainer_member ${id}_party[] = { ${t.party.map(([m, level]) => `{ ${MONSTER_IDS.indexOf(m)}, ${level} }`).join(", ")} };`,
     );
-    return `{ ${TRAINER_CLASS_IDS.indexOf(t.class)}, ${str(t.name)}, bn::span<const trainer_member>(${id}_party), ${str(t.lose)}, ${!!t.story} }`;
+    return `{ ${TRAINER_CLASS_IDS.indexOf(t.class)}, ${str(t.name)}, bn::span<const trainer_member>(${id}_party), ${str(t.lose)}, ${t.mid ? str(t.mid) : "nullptr"}, ${!!t.story} }`;
   });
 
   const enumOf = (name: string, values: readonly string[]) => [
@@ -287,6 +287,8 @@ export function buildData(include: string, source: string) {
       "    bn::span<const trainer_member> party;",
       "    // said in battle when its last monster faints",
       "    const char* lose;",
+      "    // said once, when one of its monsters is first down to half its hp; or nullptr",
+      "    const char* mid;",
       "    // losing doesn't send the player home, and the story carries on",
       "    bool story;",
       "};",

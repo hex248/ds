@@ -17,6 +17,8 @@ export interface Trainer {
   party: [monster: string, level: number][];
   /** said in battle when the last of its monsters faints */
   lose: string;
+  /** said once in battle, when one of its monsters is first down to half its hp */
+  mid?: string;
   /** a story battle: losing doesn't send the player home, and the story carries on */
   story?: boolean;
 }
@@ -36,6 +38,7 @@ export const TRAINERS: Record<string, Trainer> = {
     name: "Edith",
     party: [["palowl", 5]],
     lose: "Ha! Well done. The old girl hasn't had a run like that in years.",
+    mid: "The tide's been strange lately. Higher every night, and quieter. Keep your eyes on the water.",
     story: true,
   },
   // route 1

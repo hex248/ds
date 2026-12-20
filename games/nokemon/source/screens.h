@@ -42,6 +42,27 @@ private:
     int _y;
 };
 
+// a monster's front, name and types in a panel over the field, beside the text box: what's in a jar
+// before choosing it
+class monster_card
+{
+
+public:
+    monster_card(ui_layer& layer, int species);
+    ~monster_card();
+
+    monster_card(const monster_card&) = delete;
+    monster_card& operator=(const monster_card&) = delete;
+
+    void update();
+
+private:
+    ui_layer& _layer;
+    front_sprite _front;
+    bn::vector<bn::sprite_ptr, 12> _labels;
+    int _frame = 0;
+};
+
 // one monster's front, types, stats and moves. up and down go through the others in the list
 class summary_screen
 {

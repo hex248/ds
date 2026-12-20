@@ -12,9 +12,16 @@
 //     set met_edith
 //     end
 //
-// other commands: clear flag, goto label, wait frames, look self|player up|down|left|right,
-// walk self|player dir..., warp map warp-name, hide (the npc), setvar/addvar var n,
-// ifvar var ==|<|>= n label. flags and vars are named; their numbers are generated.
+// other commands: clear flag, goto label, wait frames, look who up|down|left|right, walk who dir...
+// (and waits for every walk to finish), move who dir... (walks without waiting, alongside the next
+// walk), warp map warp-or-spot, hide [who], setvar/addvar var n, ifvar var ==|<|>= n label. flags and
+// vars are named; their numbers are generated. who is self (the npc running it), player, or an npc's
+// name on the current map.
+//
+// run script carries on in another script (and doesn't come back). walkto who x y walks to a cell,
+// up or down first, then across, and waits.
+//
+// showmon monster shows a monster's picture, name and types over the field until hidemon.
 //
 // the party and the bag: heal (the whole party), box (opens the storage box), givemon monster level,
 // giveitem item count, and ask "question?" label, which jumps to the label if the answer is no.
@@ -58,6 +65,10 @@ export const OPS = [
   "battle",
   "beaten",
   "shop",
+  "move",
+  "showmon",
+  "hidemon",
+  "walkto",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -116,7 +127,10 @@ export function wrap(text: string, where: string) {
 
 export interface MapRef {
   name: string;
+  /** its warps and spots, in the order the game numbers them */
   warps: string[];
+  /** its npcs' names */
+  actors: string[];
 }
 
 export interface Compiled {
@@ -127,6 +141,8 @@ export interface Compiled {
   strings: string[];
   flags: string[];
   vars: string[];
+  /** the npc names scripts can refer to, numbered from 2 (0 is the player, 1 self) */
+  actors: string[];
 }
 
 /** drops a # comment, unless the # is inside quotes */
@@ -161,6 +177,7 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
       if (["setvar", "addvar", "ifvar"].includes(t[0])) vars.add(t[1]);
     }
   const flagList = [...flags].sort();
+  const actorList = [...new Set(maps.flatMap((m) => m.actors))].sort();
   const varList = [...vars].sort();
 
   const string = (s: string) => {
@@ -168,6 +185,8 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
     return i >= 0 ? i : strings.push(s) - 1;
   };
   const u16 = (v: number) => code.push(v & 0xff, (v >> 8) & 0xff);
+  // runs of other scripts, filled in once every script has started
+  const runs: { at: number; name: string; where: string }[] = [];
 
   for (const { file, text } of sources) {
     let labels = new Map<string, number>();
@@ -197,8 +216,11 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
         return i;
       };
       const who = (s: string) => {
-        if (s !== "self" && s !== "player") throw new Error(`${where}: "${s}" isn't self or player`);
-        return s === "self" ? 1 : 0;
+        if (s === "player") return 0;
+        if (s === "self") return 1;
+        const named = actorList.indexOf(s);
+        if (named < 0) throw new Error(`${where}: "${s}" isn't self, player or any map's npc`);
+        return 2 + named;
       };
       const str = (s: string | undefined) => {
         if (!s?.startsWith('"')) throw new Error(`${where}: expected "text"`);
@@ -224,16 +246,27 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
         }
         case "end":
         case "face":
-        case "hide":
         case "heal":
         case "box":
+        case "hidemon":
           code.push(op(cmd));
           return;
+        case "hide":
+          code.push(op("hide"), who(args[0] ?? "self"));
+          return;
+        case "showmon": {
+          const monster = Object.keys(MONSTERS).indexOf(args[0]);
+          if (monster < 0) throw new Error(`${where}: no monster "${args[0]}"`);
+          code.push(op("showmon"), monster);
+          return;
+        }
         case "look":
           code.push(op("look"), who(args[0]), dir(args[1]));
           return;
         case "walk":
-          code.push(op("walk"), who(args[0]), args.length - 1, ...args.slice(1).map(dir));
+        case "move":
+          if (args.length < 2 || args.length > 49) throw new Error(`${where}: ${cmd} takes 1 to 48 steps`);
+          code.push(op(cmd), who(args[0]), args.length - 1, ...args.slice(1).map(dir));
           return;
         case "set":
         case "clear":
@@ -250,6 +283,17 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           code.push(op("goto"));
           jump(args[0], where);
           return;
+        case "run":
+          code.push(op("goto"));
+          runs.push({ at: code.length, name: args[0], where });
+          u16(0);
+          return;
+        case "walkto": {
+          const [x, y] = [Number(args[1]), Number(args[2])];
+          if (!Number.isInteger(x) || !Number.isInteger(y)) throw new Error(`${where}: walkto who x y`);
+          code.push(op("walkto"), who(args[0]), x, y);
+          return;
+        }
         case "wait":
           code.push(op("wait"));
           u16(Number(args[0]));
@@ -314,5 +358,11 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
     });
     finish();
   }
-  return { code, starts, ids, strings, flags: flagList, vars: varList };
+  for (const r of runs) {
+    const id = ids.get(r.name);
+    if (id === undefined) throw new Error(`${r.where}: no script "${r.name}"`);
+    code[r.at] = starts[id] & 0xff;
+    code[r.at + 1] = (starts[id] >> 8) & 0xff;
+  }
+  return { code, starts, ids, strings, flags: flagList, vars: varList, actors: actorList };
 }
