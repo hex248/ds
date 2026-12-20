@@ -6,6 +6,7 @@
 
 #include "battle.h"
 #include "clock.h"
+#include "evolution.h"
 #include "field.h"
 #include "menu.h"
 #include "nk_assets.h"
@@ -75,9 +76,26 @@ int main()
 
             if(result != nk::battle::outcome::none)
             {
+                int evolving = battle->evolving();
                 battle.reset();
                 // butano frees video memory at the next frame, and the field needs the battle's
                 next_frame();
+
+                for(int index = 0; index < nk::party_size; ++index)
+                {
+                    if(evolving & (1 << index))
+                    {
+                        nk::evolution scene(index);
+
+                        while(! scene.done())
+                        {
+                            scene.update();
+                            next_frame();
+                        }
+                    }
+
+                    next_frame();
+                }
 
                 // a story battle goes on win or lose; otherwise losing sends the player home
                 bool story = trainer >= 0 && nk::data::trainers[trainer].story;

@@ -48,6 +48,9 @@ public:
 
     void set_bg_priority(int priority);
 
+    // its colours faded towards one: a silhouette at 1
+    void set_fade(bn::color color, bn::fixed amount);
+
     // all white, for a flash: only this monster, even if the other side shares its palette
     void set_flash(bool white);
 

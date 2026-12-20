@@ -50,6 +50,21 @@ function check() {
         throw new Error(`data/encounters.ts: ${id} has an unknown monster "${slot.monster}"`);
 }
 
+// biome-ignore lint/suspicious/noExplicitAny: the bible's modules are untyped
+function glintOf(b: any): [number, number] {
+  let best: [number, number] = [0, 0];
+  let bright = -1;
+  for (let y = 0; y < b.h; y++)
+    for (let x = 0; x < b.w; x++) {
+      const p = b.get(x, y);
+      if (!(p >>> 24)) continue;
+      const [r, g, bl] = P.unpack(p);
+      const l = r * 0.3 + g * 0.59 + bl * 0.11;
+      if (l > bright) [bright, best] = [l, [x, y]];
+    }
+  return best;
+}
+
 /** the character sprites the trainer classes need drawn */
 export const TRAINER_SPRITES = [...new Set(Object.values(TRAINER_CLASSES).map((c) => c.sprite))];
 
@@ -82,7 +97,9 @@ export function buildData(include: string, source: string) {
     const art = artOf(id);
     const bounds = P.bounds(ART[art]().front[0]);
     const bottom = bounds.y + bounds.h;
-    return `{ ${str(m.name)}, ${types}, ${m.types.length}, { ${m.base.join(", ")} }, ${m.growth === "slow"}, ${m.catchRate}, ${m.yield}, bn::span<const learn>(${id}_learns), ${evolve}, ${str(m.dex)}, ${bottom}, bn::sprite_items::mon_${art}_front, bn::sprite_items::mon_${art}_back }`;
+    // its eye's glint: the brightest pixel, the highest of any tie, which the evolution puts out
+    const [glintX, glintY] = glintOf(ART[art]().front[0]);
+    return `{ ${str(m.name)}, ${types}, ${m.types.length}, { ${m.base.join(", ")} }, ${m.growth === "slow"}, ${m.catchRate}, ${m.yield}, bn::span<const learn>(${id}_learns), ${evolve}, ${str(m.dex)}, ${bottom}, ${glintX}, ${glintY}, bn::sprite_items::mon_${art}_front, bn::sprite_items::mon_${art}_back }`;
   });
   const items = Object.values(ITEMS).map((it) => {
     const amount =
@@ -206,6 +223,9 @@ export function buildData(include: string, source: string) {
       "    const char* dex;",
       "    // the row below the front's feet, in its 96x96 frame",
       "    uint8_t front_bottom;",
+      "    // its eye's glint in the front's frame",
+      "    uint8_t glint_x;",
+      "    uint8_t glint_y;",
       "    // 96x96 in 32x32 cells, 9 a frame, 2 frames; and 64x64",
       "    const bn::sprite_item& front;",
       "    const bn::sprite_item& back;",

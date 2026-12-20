@@ -212,6 +212,30 @@ void battle::_send_out_foe(int index)
     _push(event_kind::foe_send_out, 1, index, _enemy().hp);
 }
 
+int battle::evolving() const
+{
+    if(_result == outcome::lost)
+    {
+        return 0;
+    }
+
+    const game_state& s = state();
+    int result = 0;
+
+    for(int index = 0; index < s.party_count; ++index)
+    {
+        const monster& m = s.party[index];
+        const data::monster_data& data = m.data();
+
+        if((_levelled & (1 << index)) && ! m.fainted() && data.evolves_into >= 0 && m.level >= data.evolve_level)
+        {
+            result |= 1 << index;
+        }
+    }
+
+    return result;
+}
+
 monster& battle::_side(int side)
 {
     return side ? _enemy() : state().party[_active];
@@ -1001,6 +1025,7 @@ void battle::_grow(int index, int gained)
 
         int old_max = m.max_hp();
         ++m.level;
+        _levelled |= uint8_t(1 << index);
         m.hp = uint16_t(m.hp + m.max_hp() - old_max);
 
         if(shown)

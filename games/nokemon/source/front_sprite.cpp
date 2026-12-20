@@ -3,6 +3,7 @@
 #include "bn_math.h"
 #include "bn_sprite_affine_mat_ptr.h"
 #include "bn_sprite_palette_items_flash.h"
+#include "bn_sprite_palette_ptr.h"
 
 namespace nk
 {
@@ -96,6 +97,12 @@ void front_sprite::set_scale(bn::fixed scale)
         bn::fixed cy = _y + size / 2 + ((index / 3) * cell + cell / 2 - size / 2) * scale - cell / 2;
         sprite.set_top_left_position(cx, cy);
     }
+}
+
+void front_sprite::set_fade(bn::color color, bn::fixed amount)
+{
+    bn::sprite_palette_ptr palette = _cells[0].palette();
+    palette.set_fade(color, amount);
 }
 
 void front_sprite::set_visible(bool visible)

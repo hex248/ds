@@ -49,6 +49,9 @@ public:
         return _result;
     }
 
+    // the party members who levelled up and can evolve now, as bits by party index (none if it was lost)
+    [[nodiscard]] int evolving() const;
+
 private:
     enum class phase : uint8_t
     {
@@ -139,6 +142,8 @@ private:
     fighter _fighters[2];
     // party members who've been out against it, for the experience
     uint8_t _participants = 0;
+    // party members who levelled up, who may evolve afterwards
+    uint8_t _levelled = 0;
     int _run_attempts = 0;
     outcome _ending = outcome::none;
     outcome _result = outcome::none;

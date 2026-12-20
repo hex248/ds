@@ -228,6 +228,29 @@ for (const [name, frames] of SPRITES) {
   nights.push(nightOf("fog", pal));
 }
 
+// --- the evolution's fog: a thick band across the middle of the screen, wisps that wrap every 256px
+// sideways, thinning above and below, so a monster in it is a dark shape on pale fog ------------------
+
+{
+  const fog = new P.Buf(256, 256);
+  // butano centres the 256px background on the screen: this row is the monster's middle, screen row 74
+  const centre = 122;
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      // noise that wraps across the width: sampled round a circle
+      const a = (x / 256) * Math.PI * 2;
+      const n = P.fbm(Math.cos(a) * 2.5 + 10, Math.sin(a) * 2.5 + y * 0.035, 3, 31);
+      const band = Math.max(0, 1 - Math.abs(y - centre) / 56);
+      const d = band * 0.85 + (n - 0.5) * 0.6;
+      const cover = d > 0.62 ? 1 : d > 0.5 ? 0.75 : d > 0.4 ? 0.5 : d > 0.3 ? 0.25 : d > 0.22 ? 0.125 : 0;
+      if (P.bt(x, y) < cover) fog.pset(x, y, R.fog[d > 0.62 ? 2 : d > 0.45 ? 1 : 0]);
+    }
+  write("evolution_fog", fog, palette("evolution_fog", [fog], 15), 4, {
+    type: "regular_bg",
+    bpp_mode: "bpp_4_manual",
+  });
+}
+
 // --- the ui layer's tiles: panels and bars, laid out at run time (source/ui_layer.cpp) ----------------
 
 // the field's text box, on the 8px grid of the field's ui layer (which sits 4px right and 2px down)
@@ -329,6 +352,20 @@ for (const id of new Set(MONSTER_IDS.map(artOf))) {
     }
     return b;
   });
+  // an eye's glint, for the evolution: a bright point with a soft cross
+  const glint = new P.Buf(8, 8);
+  for (const [x, y, c] of [
+    [3, 3, R.bone[4]],
+    [4, 3, R.bone[4]],
+    [3, 4, R.bone[4]],
+    [4, 4, R.bone[4]],
+    [3, 2, R.bone[2]],
+    [4, 5, R.bone[2]],
+    [2, 4, R.bone[2]],
+    [5, 3, R.bone[2]],
+  ])
+    glint.pset(x, y, c);
+  write("glint", glint, palette("glint", [glint], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
   write("emote", column(marks), palette("emote", marks, 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
 }
 
@@ -444,6 +481,11 @@ writeFileSync(
     "",
     "// the backdrop, behind everything: the darkest night, in the gba's 5 bits per channel",
     `constexpr bn::color backdrop(${rgb(P.col(R.night[0]))
+      .map((v) => v >> 3)
+      .join(", ")});`,
+    "",
+    "// a monster's silhouette, in the evolution's fog: the outline colour",
+    `constexpr bn::color silhouette(${rgb(P.col(R.outline[0]))
       .map((v) => v >> 3)
       .join(", ")});`,
     "",
