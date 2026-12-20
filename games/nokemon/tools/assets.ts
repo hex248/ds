@@ -1,7 +1,8 @@
-// turns the art bible (tools/bible), the tilesets (tools/tiles.ts), the maps (maps/) and the scripts
-// (scripts/) into butano's inputs in gen/: indexed bmps with their json in gen/graphics, generated
-// headers in gen/include and sources in gen/source, the tilesets for tiled in gen/tilesets, and the
-// cartridge label. run from the game's directory: bun tools/assets.ts
+// turns the art bible (tools/bible), the maps (maps/, painted by tools/paint) and the scripts
+// (scripts/) into butano's inputs in gen/: indexed bmps with their json in gen/graphics, the painted
+// maps as binary in gen/data, generated headers in gen/include and sources in gen/source, the maps'
+// previews for tiled in gen/previews, and the cartridge label. run from the game's directory:
+// bun tools/assets.ts
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -316,12 +317,12 @@ const POPUP = { w: 64, h: 20 };
   P.save(label.scaled(4), join(gen, "label.png"));
 }
 
-// --- the world: tilesets, maps and scripts; the game's data -------------------------------------------
+// --- the world: maps and scripts; the game's data -----------------------------------------------------
 
 buildData(include, source);
 
 buildWorld(
-  { root, gen, graphics, include, source },
+  { root, gen, include, source },
   SPRITES.map(([name]) => name),
 );
 

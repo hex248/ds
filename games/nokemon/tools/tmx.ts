@@ -1,35 +1,45 @@
-// reads and writes the tiled maps in maps/: orthogonal, 16x16, one tileset, csv layers ("ground" and
-// "over") and one object layer ("objects"). only what the game uses is kept.
+// reads and writes the tiled maps in maps/: orthogonal on a 16x16 grid, with no tile layers. the
+// "shapes" object layer says what the tools paint (forests, water, paths, houses and the rest, see
+// tools/paint/scene.ts) and the "objects" layer holds what the game runs (warps, npcs, signs, triggers,
+// lights, the start). an image layer shows the painted map underneath, for editing in tiled.
 
 export type Props = Record<string, string>;
+
+export type Point = [number, number];
 
 export interface MapObject {
   id: number;
   name: string;
   type: string;
-  /** in tiles; points are in pixels in tiled but always snap to the grid here */
+  /** in tiles, snapped to the grid */
   x: number;
   y: number;
   w: number;
   h: number;
+  /** in pixels, as tiled has them */
+  px: number;
+  py: number;
+  pw: number;
+  ph: number;
+  /** polygons and polylines: their points in pixels, relative to the map */
+  points?: Point[];
+  shape: "rect" | "polygon" | "polyline" | "point";
   props: Props;
 }
 
 export interface TiledMap {
   width: number;
   height: number;
-  /** the tileset's .tsx, relative to the map */
-  tileset: string;
   props: Props;
-  /** tile ids (0 for none, else the tile's index + 1), row by row */
-  layers: Record<string, number[]>;
+  /** the painting's shapes */
+  shapes: MapObject[];
+  /** what the game runs */
   objects: MapObject[];
+  /** the painted map for tiled to show, relative to the map file, and where it sits */
+  preview?: { source: string; x: number; y: number; w: number; h: number };
 }
 
-const TILE = 16;
-const FIRST_GID = 1;
-// tiled keeps flips in the top bits of a gid; the game doesn't flip map tiles
-const GID_MASK = 0x0fffffff;
+export const TILE = 16;
 
 const attr = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 const unescape = (s: string) =>
@@ -52,29 +62,7 @@ function properties(xml: string): Props {
   return props;
 }
 
-export function readTmx(xml: string): TiledMap {
-  const mapTag = xml.match(/<map\s[^>]*>/)?.[0] ?? "";
-  const width = Number(attr(mapTag, "width"));
-  const height = Number(attr(mapTag, "height"));
-  const tilesetTag = xml.match(/<tileset\s[^>]*>/)?.[0] ?? "";
-  if (Number(attr(tilesetTag, "firstgid")) !== FIRST_GID) throw new Error("maps use one tileset, with firstgid 1");
-  // the map's own properties come before its first tileset
-  const head = xml.slice(0, xml.indexOf("<tileset"));
-  const layers: Record<string, number[]> = {};
-  for (const m of xml.matchAll(/<layer\s[^>]*>[\s\S]*?<\/layer>/g)) {
-    const name = attr(m[0], "name") as string;
-    const csv = m[0].match(/<data encoding="csv">([\s\S]*?)<\/data>/)?.[1];
-    if (csv === undefined) throw new Error(`layer "${name}" isn't csv: save the map with csv layer format`);
-    layers[name] = csv
-      .split(",")
-      .map((v) => v.trim())
-      .filter((v) => v !== "")
-      .map((v) => {
-        const gid = Number(v) & GID_MASK;
-        return gid ? gid - FIRST_GID + 1 : 0;
-      });
-    if (layers[name].length !== width * height) throw new Error(`layer "${name}" has the wrong size`);
-  }
+function readObjects(xml: string) {
   const objects: MapObject[] = [];
   for (const m of xml.matchAll(/<object\s[^>]*?(?:\/>|>[\s\S]*?<\/object>)/g)) {
     const tag = m[0].match(/<object\s[^>]*?\/?>/)?.[0] ?? "";
@@ -82,6 +70,15 @@ export function readTmx(xml: string): TiledMap {
     const py = Number(attr(tag, "y"));
     const pw = Number(attr(tag, "width") ?? 0);
     const ph = Number(attr(tag, "height") ?? 0);
+    const poly = m[0].match(/<(polygon|polyline)\s[^>]*points="([^"]*)"/);
+    const points = poly?.[2]
+      .trim()
+      .split(/\s+/)
+      .map((p) => {
+        const [x, y] = p.split(",").map(Number);
+        return [px + x, py + y] as Point;
+      });
+    const shape = poly ? (poly[1] as "polygon" | "polyline") : /<point\s*\/>/.test(m[0]) ? "point" : "rect";
     objects.push({
       id: Number(attr(tag, "id")),
       name: unescape(attr(tag, "name") ?? ""),
@@ -90,10 +87,32 @@ export function readTmx(xml: string): TiledMap {
       y: Math.floor(py / TILE),
       w: Math.max(1, Math.round(pw / TILE)),
       h: Math.max(1, Math.round(ph / TILE)),
+      px,
+      py,
+      pw,
+      ph,
+      points,
+      shape,
       props: properties(m[0]),
     });
   }
-  return { width, height, tileset: attr(tilesetTag, "source") as string, props: properties(head), layers, objects };
+  return objects;
+}
+
+export function readTmx(xml: string): TiledMap {
+  const mapTag = xml.match(/<map\s[^>]*>/)?.[0] ?? "";
+  if (/<layer\s|<tileset\s/.test(xml)) throw new Error("maps are painted from shapes now: no tilesets or tile layers");
+  const head = xml.slice(0, xml.search(/<(objectgroup|imagelayer)\s/));
+  const group = (name: string) =>
+    [...xml.matchAll(/<objectgroup\s[^>]*>[\s\S]*?<\/objectgroup>/g)].find((g) => attr(g[0], "name") === name)?.[0] ??
+    "";
+  return {
+    width: Number(attr(mapTag, "width")),
+    height: Number(attr(mapTag, "height")),
+    props: properties(head),
+    shapes: readObjects(group("shapes")),
+    objects: readObjects(group("objects")),
+  };
 }
 
 function propertiesXml(props: Props, indent: string) {
@@ -106,33 +125,42 @@ function propertiesXml(props: Props, indent: string) {
   ].join("\n");
 }
 
+function objectXml(o: MapObject, id: number) {
+  const props = propertiesXml(o.props, "   ");
+  const head = `  <object id="${id}" name="${escape(o.name)}" type="${escape(o.type)}" x="${o.px}" y="${o.py}"`;
+  const inner: string[] = [];
+  let size = "";
+  if (o.shape === "rect") size = ` width="${o.pw}" height="${o.ph}"`;
+  if (o.shape === "point") inner.push("   <point/>");
+  if (o.points)
+    inner.push(`   <${o.shape} points="${o.points.map(([x, y]) => `${x - o.px},${y - o.py}`).join(" ")}"/>`);
+  if (props) inner.unshift(props);
+  return inner.length ? `${head}${size}>\n${inner.join("\n")}\n  </object>` : `${head}${size}/>`;
+}
+
 export function writeTmx(map: TiledMap) {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="${map.width}" height="${map.height}" tilewidth="${TILE}" tileheight="${TILE}" infinite="0" nextlayerid="${Object.keys(map.layers).length + 2}" nextobjectid="${map.objects.length + 1}">`,
+    `<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="${map.width}" height="${map.height}" tilewidth="${TILE}" tileheight="${TILE}" infinite="0" nextlayerid="4" nextobjectid="${map.shapes.length + map.objects.length + 1}">`,
     propertiesXml(map.props, " "),
-    ` <tileset firstgid="${FIRST_GID}" source="${escape(map.tileset)}"/>`,
   ];
-  Object.entries(map.layers).forEach(([name, data], i) => {
-    lines.push(` <layer id="${i + 1}" name="${name}" width="${map.width}" height="${map.height}">`);
-    lines.push('  <data encoding="csv">');
-    const rows: string[] = [];
-    for (let y = 0; y < map.height; y++) rows.push(data.slice(y * map.width, (y + 1) * map.width).join(","));
-    lines.push(rows.join(",\n"));
-    lines.push("</data>");
-    lines.push(" </layer>");
-  });
-  lines.push(` <objectgroup id="${Object.keys(map.layers).length + 1}" name="objects">`);
-  map.objects.forEach((o, i) => {
-    const size =
-      o.w > 1 || o.h > 1 || o.type === "trigger"
-        ? ` width="${o.w * TILE}" height="${o.h * TILE}"`
-        : ` width="${TILE}" height="${TILE}"`;
-    const props = propertiesXml(o.props, "   ");
-    const open = `  <object id="${i + 1}" name="${escape(o.name)}" type="${escape(o.type)}" x="${o.x * TILE}" y="${o.y * TILE}"${size}`;
-    lines.push(props ? `${open}>\n${props}\n  </object>` : `${open}/>`);
-  });
-  lines.push(" </objectgroup>");
+  if (map.preview) {
+    const p = map.preview;
+    lines.push(
+      ` <imagelayer id="1" name="painted" locked="1" offsetx="${p.x}" offsety="${p.y}">`,
+      `  <image source="${escape(p.source)}" width="${p.w}" height="${p.h}"/>`,
+      " </imagelayer>",
+    );
+  }
+  let id = 1;
+  for (const [layer, name, objects] of [
+    [2, "shapes", map.shapes],
+    [3, "objects", map.objects],
+  ] as const) {
+    lines.push(` <objectgroup id="${layer}" name="${name}">`);
+    for (const o of objects) lines.push(objectXml(o, id++));
+    lines.push(" </objectgroup>");
+  }
   lines.push("</map>");
   return `${lines.filter((l) => l !== "").join("\n")}\n`;
 }

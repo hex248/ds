@@ -9,6 +9,7 @@
 #include "bn_vector.h"
 
 #include "actor.h"
+#include "canvas_bg.h"
 #include "map_data.h"
 #include "menu.h"
 #include "popup.h"
@@ -115,8 +116,11 @@ private:
     };
 
     bn::camera_ptr _camera;
-    bn::optional<bn::regular_bg_ptr> _ground;
-    bn::optional<bn::regular_bg_ptr> _over;
+    // the painted layers, on their family's palette
+    bn::optional<bn::bg_palette_ptr> _palette;
+    int _palette_index = -1;
+    bn::optional<canvas_bg> _ground;
+    bn::optional<canvas_bg> _over;
     bn::regular_bg_ptr _fog;
     bn::fixed _fog_drift;
     ui_layer _ui;

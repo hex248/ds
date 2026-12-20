@@ -75,6 +75,8 @@ int main()
             if(result != nk::battle::outcome::none)
             {
                 battle.reset();
+                // butano frees video memory at the next frame, and the field needs the battle's
+                next_frame();
 
                 if(result == nk::battle::outcome::lost)
                 {
@@ -101,6 +103,7 @@ int main()
                 int species = field->wild_species();
                 int level = field->wild_level();
                 field.reset();
+                next_frame();
                 battle.reset(new nk::battle(species, level));
             }
         }

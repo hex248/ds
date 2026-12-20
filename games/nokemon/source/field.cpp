@@ -1,5 +1,7 @@
 #include "field.h"
 
+#include "bn_bg_palette_item.h"
+#include "bn_bpp_mode.h"
 #include "bn_bg_palette_ptr.h"
 #include "bn_bg_palettes.h"
 #include "bn_keypad.h"
@@ -208,21 +210,25 @@ void field::_load(int map)
     _map = map;
     const map_data& data = _data();
 
-    // the old layers go first: their tiles and the 8bpp palette are needed for the new ones
-    _over.reset();
-    _ground.reset();
-    _ground = data.ground.create_bg(0, 0);
-    _ground->set_camera(_camera);
-    _ground->set_priority(ground_priority);
-    _ground->set_top_left_position(-maps::margin * tile, -maps::margin * tile);
+    // the layers and their palette live as long as the field (butano frees video memory a frame late,
+    // so they couldn't be swapped for new ones in one go); another family just changes the colours
+    const palette_data& palette = maps::palettes[data.palette];
 
-    if(data.over)
+    if(! _palette)
     {
-        _over = data.over->create_bg(0, 0);
-        _over->set_camera(_camera);
-        _over->set_priority(over_priority);
-        _over->set_top_left_position(-maps::margin * tile, -maps::margin * tile);
+        _palette = bn::bg_palette_ptr::create(bn::bg_palette_item(palette.day, bn::bpp_mode::BPP_4));
+        _ground.emplace(*_palette, ground_priority, _camera);
+        _over.emplace(*_palette, over_priority, _camera);
     }
+    else if(data.palette != _palette_index)
+    {
+        _palette->set_colors(palette.day);
+    }
+
+    _palette_index = data.palette;
+
+    _ground->load(data.ground, data);
+    _over->load(data.over, data);
 
     _npcs.clear();
 
@@ -879,11 +885,7 @@ void field::_close_overlay()
 void field::_hide_world()
 {
     _ground->set_visible(false);
-
-    if(_over)
-    {
-        _over->set_visible(false);
-    }
+    _over->set_visible(false);
 
     _fog.set_visible(false);
     _player.set_visible(false);
@@ -903,11 +905,7 @@ void field::_hide_world()
 void field::_show_world()
 {
     _ground->set_visible(true);
-
-    if(_over)
-    {
-        _over->set_visible(true);
-    }
+    _over->set_visible(true);
 
     _fog.set_visible(! _data().indoor);
     _player.set_visible(true);
@@ -1057,8 +1055,8 @@ void field::_update_daylight()
     }
 
     _darkness = darkness;
-    bn::bg_palette_ptr ground = _ground->palette();
-    daylight::tint(ground, data.ground.palette_item().colors_ref(), data.night, darkness);
+    const palette_data& palette = maps::palettes[data.palette];
+    daylight::tint(*_palette, palette.day, palette.night, darkness);
     bn::bg_palette_ptr fog = _fog.palette();
     daylight::tint(fog, bn::regular_bg_items::fog.palette_item().colors_ref(), assets::fog_night, darkness);
 
@@ -1070,7 +1068,11 @@ void field::_update_daylight()
 
 void field::_follow()
 {
-    _camera.set_position(_player.pixel_x() - screen_x, _player.pixel_y() - screen_y);
+    int camera_x = _player.pixel_x() - screen_x;
+    int camera_y = _player.pixel_y() - screen_y;
+    _camera.set_position(camera_x, camera_y);
+    _ground->update(camera_x, camera_y);
+    _over->update(camera_x, camera_y);
     _fog.set_top_left_position(_fog_drift, 0);
 }
 

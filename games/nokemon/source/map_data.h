@@ -2,7 +2,6 @@
 #define NK_MAP_DATA_H
 
 #include "bn_color.h"
-#include "bn_regular_bg_item.h"
 #include "bn_span.h"
 
 #include "direction.h"
@@ -11,7 +10,7 @@
 namespace nk
 {
 
-// how a tile behaves underfoot, in the order of tools/tiles.ts's BEHAVIOURS
+// how a cell behaves underfoot, in the order of tools/paint/scene.ts's BEHAVIOURS
 enum class behaviour : uint8_t
 {
     walk,
@@ -85,14 +84,35 @@ struct connection_data
     int8_t offset;
 };
 
+// a painted layer (tools/canvas.ts): its 8x8 4bpp tiles, and its cells row by row, each a tile index
+// (0 is blank) | palette bank << 16. it covers the map and its margin; nullptr cells for an empty layer
+struct canvas_layer
+{
+    const uint32_t* tiles;
+    const uint32_t* cells;
+};
+
+// a family's palette: 14 banks of 16 colours, and their night colours (nullptr indoors)
+struct palette_data
+{
+    bn::span<const bn::color> day;
+    const bn::color* night;
+};
+
 struct map_data
 {
     // shown when the player arrives; nullptr for none
     const char* name;
     int8_t width;
     int8_t height;
-    const bn::regular_bg_item& ground;
-    const bn::regular_bg_item* over;
+    canvas_layer ground;
+    // what's drawn over the actors
+    canvas_layer over;
+    // the map's top left in the world, in 8 px tiles: connected maps share one world
+    int16_t world_x;
+    int16_t world_y;
+    // its family's palette, in maps::palettes
+    uint8_t palette;
     const behaviour* behaviours;
     bn::span<const warp_data> warps;
     bn::span<const npc_data> npcs;
@@ -103,8 +123,7 @@ struct map_data
     connection_data south;
     connection_data west;
     connection_data east;
-    // the tileset's night colours; nullptr indoors, where the time of day doesn't show
-    const bn::color* night;
+    // inside, where the time of day doesn't show
     bool indoor;
     // its wild monsters: an index into data::encounters, or -1 for none
     int8_t encounters;
