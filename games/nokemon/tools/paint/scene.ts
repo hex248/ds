@@ -9,17 +9,27 @@
 //   land          rectangle or polygon: cut out of the water (an island)
 //   path          polyline (property width, px, default 28) or polygon: worn earth
 //   tall_grass    rectangle or polygon: wild monsters
+//   sand          rectangle or polygon: grey sand, wet where it meets the sea
+//   sea           rectangle or polygon: open water with surf along its edge (water underfoot)
+//   dune_grass    rectangle or polygon: marram grass on the sand: wild monsters, like tall grass
+//   rock_pool     rectangle or polygon: a rocky shelf full of pools: the map's pool monsters
+//   gravel        rectangle or polygon: loose grey stones
+//   pines         rectangle or polygon: a forest of coastal pines
+//   cliff         rectangle: a rock face (solid); property lip (grass or sand)
+//   wreck         rectangle: the beached boat (solid)
+//   lighthouse    rectangle: its footprint (solid); properties door (column) and height (px)
 //   reeds         rectangle or polygon: reed stems, on land or in water
 //   boardwalk     rectangle: planks over water, walkable
 //   ledge         polyline or rectangle along a row: hop down it
 //   fence         polyline through cell centres
 //   house         rectangle on the grid; properties style (home, lab, shut), door and windows (columns)
-//   tree, dead_tree, lantern, signpost, rock, stump   points: what stands in that cell
+//   tree, dead_tree, pine, lantern, signpost, rock, stump   points: what stands in that cell
 //   room          rectangle: an interior, its back wall two tiles high; property doors (columns)
 //   furniture     rectangle; property item (bed, table, chair, shelf, hearth, rug, plant, mat, window, clock,
 //                 switch)
 //   solid, walk   rectangle: overrides how the cells behave
 
+import { cliff, lighthouse, marram, pine, wreck } from "./coast.ts";
 import {
   Canvas,
   type Colour,
@@ -56,7 +66,7 @@ import {
 } from "./things.ts";
 
 /** how a cell behaves underfoot; the order is the game's (nk::behaviour) */
-export const BEHAVIOURS = ["walk", "solid", "water", "grass", "ledge_down", "counter"] as const;
+export const BEHAVIOURS = ["walk", "solid", "water", "grass", "ledge_down", "counter", "pool"] as const;
 export type Behaviour = (typeof BEHAVIOURS)[number];
 
 export const SHAPES = [
@@ -65,6 +75,16 @@ export const SHAPES = [
   "land",
   "path",
   "tall_grass",
+  "sand",
+  "sea",
+  "dune_grass",
+  "rock_pool",
+  "gravel",
+  "pines",
+  "cliff",
+  "wreck",
+  "lighthouse",
+  "pine",
   "reeds",
   "boardwalk",
   "ledge",
@@ -112,6 +132,8 @@ export interface SceneInput {
 }
 
 const PAD = 32;
+/** grey sand, damp to dry */
+const SAND = [R.stone[2], R.stone[3], R.stone[4]];
 const TREE_GRID = 12;
 /** a shape's own seed, from where it is, so every map that paints it paints it alike */
 const seedOf = (s: Shape) => Math.floor(hash(s.x * 7 + s.w, s.y * 13 + s.h, 99) * 1e9);
@@ -134,6 +156,12 @@ export class Scene {
   readonly path: Mask;
   readonly tall: Mask;
   readonly forest: Mask;
+  readonly sand: Mask;
+  readonly sea: Mask;
+  readonly dune: Mask;
+  readonly pool: Mask;
+  readonly gravel: Mask;
+  readonly pines: Mask;
   private readonly things: Thing[] = [];
   private readonly field: Rect;
 
@@ -148,6 +176,12 @@ export class Scene {
     this.path = mask();
     this.tall = mask();
     this.forest = mask();
+    this.sand = mask();
+    this.sea = mask();
+    this.dune = mask();
+    this.pool = mask();
+    this.gravel = mask();
+    this.pines = mask();
     for (const s of input.shapes)
       if (!(SHAPES as readonly string[]).includes(s.kind))
         throw new Error(`"${s.name}" has an unknown kind "${s.kind}"`);
@@ -173,6 +207,9 @@ export class Scene {
       }
     };
     area("water", this.water, 4, 29);
+    // the sea's edge wanders more, and long, like a tide line
+    area("sea", this.sea, 5, 37, 0.05);
+    area("sea", this.water, 5, 37, 0.05);
     for (const s of input.shapes.filter((s) => s.kind === "land"))
       this.water.fill(
         s.x - 4,
@@ -188,6 +225,12 @@ export class Scene {
     area("path", this.path, 4, 23, 0.05);
     area("tall_grass", this.tall, 9, 41, 0.06);
     area("forest", this.forest, 0, 0);
+    area("pines", this.pines, 0, 0);
+    area("pines", this.forest, 0, 0);
+    area("sand", this.sand, 6, 53, 0.05);
+    area("dune_grass", this.dune, 8, 59, 0.06);
+    area("rock_pool", this.pool, 5, 61, 0.08);
+    area("gravel", this.gravel, 3, 67, 0.08);
     this._gatherThings();
   }
 
@@ -202,6 +245,20 @@ export class Scene {
           break;
         case "dead_tree":
           things.push(deadTree(cx * TILE + 7, cy * TILE + 13, seed));
+          break;
+        case "pine":
+          things.push(pine(cx * TILE + 7, cy * TILE + 13, seed));
+          break;
+        case "cliff":
+          things.push(
+            cliff(s.x, s.y, s.w, s.h, seed, s.props.lip === "sand" ? R.stone.slice(2, 6) : R.marsh.slice(1, 5)),
+          );
+          break;
+        case "wreck":
+          things.push(wreck(s.x, s.y, s.w, s.h, seed));
+          break;
+        case "lighthouse":
+          things.push(lighthouse(s.x, s.y, s.w, s.h, Number(s.props.height ?? 112), Number(s.props.door ?? 1)));
           break;
         case "lantern":
           things.push(lantern(cx, cy));
@@ -279,8 +336,10 @@ export class Scene {
         const x = gx * TREE_GRID + 2 + Math.floor(hash(gx, gy, 5) * 8);
         const y = gy * TREE_GRID + 2 + Math.floor(hash(gx, gy, 6) * 8);
         const inside = this.forest.at(x, y) || (this.forest.at(x, y - 5) && y % TILE < 5);
-        if (inside && !this.water.at(x, y) && !this.path.at(x, y))
-          things.push(tree(x, y, Math.floor(hash(gx, gy, 7) * 1e9)));
+        if (inside && !this.water.at(x, y) && !this.path.at(x, y)) {
+          const seed = Math.floor(hash(gx, gy, 7) * 1e9);
+          things.push(this.pines.at(x, y) || this.pines.at(x, y - 5) ? pine(x, y, seed) : tree(x, y, seed));
+        }
       }
     // undergrowth where the forest meets the open: low shrubs, in front of the edge trees
     const edge = invert(this.forest).distance(4);
@@ -313,6 +372,23 @@ export class Scene {
           const height = inside ? 6 + Math.floor(hash(col, id, 44) * 4) : 3 + Math.floor(hash(col, id, 44) * 2);
           things.push(sedge(x, base, height, Math.floor(hash(col, id, 45) * 1e9), inside && front));
         }
+    // marram on the dunes: sparser than tall grass, three rows a cell, sand showing between
+    const dFringe = invert(this.dune).distance(5);
+    for (let row = t0y; row * TILE < f.y + f.h; row++)
+      for (const [k, dy] of [4, 9, 15].entries())
+        for (let col = Math.floor(f.x / 6); col * 6 < f.x + f.w; col++) {
+          const id = row * 3 + k;
+          const front = k === 2;
+          const x = col * 6 + (k % 2 ? 3 : 0) + Math.round((hash(col, id, 83) - 0.5) * 4);
+          const base = row * TILE + dy;
+          const inside = this.dune.at(x, base);
+          if (!inside && (front || dFringe.at(x, base) > 4 || hash(col, id, 88) < 0.6)) continue;
+          // in clumps, the sand showing between them
+          if (inside && (hash(col, id, 87) < 0.25 || noise(x * 0.12, base * 0.12, 89) < 0.32)) continue;
+          if (this.path.at(x, base) || this.water.at(x, base)) continue;
+          const height = inside ? 6 + Math.floor(hash(col, id, 84) * 5) : 3 + Math.floor(hash(col, id, 84) * 2);
+          things.push(marram(x, base, height, Math.floor(hash(col, id, 85) * 1e9), inside && front));
+        }
   }
 
   paint(): Canvas {
@@ -325,8 +401,9 @@ export class Scene {
   }
 
   private _terrain(canvas: Canvas) {
-    const { region: g, water, path, tall, forest } = this;
+    const { region: g, water, path, tall, forest, sand, sea, dune, pool, gravel } = this;
     const deep = water.distance(24);
+    const nearSea = invert(sea).distance(16);
     const up = water.runUp(4);
     const land = invert(water).distance(8);
     const inPath = path.distance(10);
@@ -343,7 +420,8 @@ export class Scene {
     for (let y = g.y; y < g.y + g.h; y++)
       for (let x = g.x; x < g.x + g.w; x++) {
         let c: Colour;
-        if (water.at(x, y)) {
+        if (sea.at(x, y)) c = this._sea(x, y, deep.at(x, y));
+        else if (water.at(x, y)) {
           const run = up(x, y);
           const d = deep.at(x, y);
           if (run === 1 && !water.at(x, y - 1)) c = R.earth[1];
@@ -355,6 +433,10 @@ export class Scene {
             const ripple = noise(x * 0.25, y * 1.6, 11) > 0.8 && noise(x * 0.05, y * 0.4, 13) > 0.45;
             c = ripple ? R.water[Math.min(4, level + 2)] : R.water[1 + level];
           }
+        } else if (nearSea.at(x, y) <= 4 && (sand.at(x, y) || nearSea.at(x, y) <= 1.5)) {
+          // wet sand along the tide line, darkest at the water
+          const d = nearSea.at(x, y);
+          c = d <= 1.5 ? R.stone[1] : d <= 3 || (x + y) % 2 === 0 ? R.stone[1] : R.stone[2];
         } else if (land.at(x, y) <= 1.5) c = R.earth[1];
         else if (land.at(x, y) <= 2.5) c = hash(x, y, 3) < 0.5 ? R.earth[1] : R.marsh[1];
         else if (path.at(x, y)) {
@@ -366,6 +448,25 @@ export class Scene {
           else if (hash(x + 1, y + 1, 5) < 0.012) c = R.earth[4];
           else if (di < 1.6) c = (x + y) % 2 ? R.earth[2] : R.earth[1];
           else c = pick(R.earth.slice(2, 5), v, x, y);
+        } else if (pool.at(x, y)) c = this._shelf(x, y);
+        else if (gravel.at(x, y)) {
+          // loose stones: two-pixel pebbles, lit on top
+          const v = 0.5 + (hash(Math.floor(x / 2), Math.floor(y / 2), 71) - 0.5) * 0.9 + (y % 2 ? -0.12 : 0.08);
+          c = hash(x, y, 72) < 0.02 ? R.earth[2] : pick(R.stone.slice(1, 5), v, x, y, 0.1);
+        } else if (sand.at(x, y)) {
+          // grey sand going beige where it's dry, faintly rippled by the wind, darker under the marram
+          const v = 0.52 + (fbm(x * 0.025, y * 0.025, 3, 51) - 0.5) * 0.55 - (dune.at(x, y) ? 0.3 : 0);
+          const ripple =
+            Math.sin(x * 0.2 + y * 0.55 + fbm(x * 0.05, y * 0.05, 2, 52) * 8) > 0.93 && hash(x, y, 54) < 0.75;
+          const r = hash(x, y, 53);
+          // the strandline: dried weed and shell left by the last high tide
+          const tide = nearSea.at(x, y) - 10 - (noise(x * 0.06, 0, 55) - 0.5) * 5;
+          if (Math.abs(tide) < 0.8 && hash(x, y, 56) < 0.7) c = hash(x, y, 57) < 0.8 ? R.marsh[0] : R.bone[3];
+          else if (Math.abs(tide) < 1.8 && hash(x, y, 58) < 0.25) c = R.earth[1];
+          else if (r < 0.004) c = R.bone[4];
+          else if (r < 0.009) c = R.earth[5];
+          else if (r < 0.012) c = R.stone[2];
+          else c = pick(SAND, ripple ? v - 0.28 : v, x, y, 0.15);
         } else if (tall.at(x, y))
           c = pick(R.marsh.slice(0, 3), 0.35 + (fbm(x * 0.12, y * 0.12, 2, 41) - 0.5) * 0.6, x, y);
         else {
@@ -383,6 +484,9 @@ export class Scene {
     // small things on open grass: tufts, pale flowers, stones, and toadstools near the trees
     const open = (x: number, y: number) =>
       !water.at(x, y) &&
+      !sand.at(x, y) &&
+      !pool.at(x, y) &&
+      !gravel.at(x, y) &&
       !path.at(x, y) &&
       !tall.at(x, y) &&
       !forest.at(x, y) &&
@@ -424,7 +528,7 @@ export class Scene {
         const cx = gx * 9 + 2 + Math.floor(hash(gx, gy, 62) * 5);
         const cy = gy * 9 + 2 + Math.floor(hash(gx, gy, 63) * 5);
         const d = deep.at(cx, cy);
-        if (d < 4 || d > 12 || up(cx, cy) < 4) continue;
+        if (d < 4 || d > 12 || up(cx, cy) < 4 || sea.at(cx, cy)) continue;
         for (let y = -2; y <= 2; y++)
           for (let x = -3; x <= 3; x++) {
             const e = (x / 3.4) ** 2 + (y / 2.2) ** 2;
@@ -432,6 +536,37 @@ export class Scene {
             canvas.set(cx + x, cy + y, e > 0.6 ? R.marsh[0] : y < 0 ? R.marsh[2] : R.marsh[1]);
           }
       }
+  }
+
+  /** the sea at a distance d from the shore: the foam line, lace behind it, then long grey swells */
+  private _sea(x: number, y: number, d: number): Colour {
+    const lace = noise(x * 0.18, y * 0.9, 81) + (fbm(x * 0.04, y * 0.2, 2, 82) - 0.5) * 0.6;
+    // the foam is the surf ramp's alone, which the game cycles outward from the shore
+    if (d < 1.5) return R.surf[2];
+    if (d < 3) return R.surf[1];
+    if (d < 9 && lace > 0.5 + d * 0.035) return d < 5 ? R.surf[1] : R.surf[0];
+    const swell = fbm(x * 0.012, y * 0.08, 2, 83) + Math.sin(y * 0.45 + fbm(x * 0.02, y * 0.02, 2, 84) * 5) * 0.12;
+    const cap = noise(x * 0.12, y * 1.1, 85) > 0.92 && fbm(x * 0.03, y * 0.1, 2, 86) > 0.62;
+    if (cap) return R.fog[0];
+    const v = 0.38 + (swell - 0.5) * 1.1 - Math.min(d, 24) * 0.008;
+    return pick(R.water.slice(0, 4), v, x, y, 0.12);
+  }
+
+  /** a rocky shelf: worn slabs with cracks between, and pools in their hollows */
+  private _shelf(x: number, y: number): Colour {
+    const hollow = fbm(x * 0.07, y * 0.09, 2, 65);
+    if (hollow > 0.62) {
+      if (hollow < 0.645) return R.stone[0];
+      const glint = noise(x * 0.4, y * 1.5, 66) > 0.82;
+      return glint ? R.water[4] : hollow > 0.7 ? R.water[1] : R.water[2];
+    }
+    if (hollow > 0.6 && hash(x, y, 67) < 0.5) return R.marsh[1];
+    const crack = Math.abs(noise(x * 0.09, y * 0.09, 64) - 0.5) < 0.025;
+    if (crack) return R.stone[0];
+    const v = 0.5 + (noise(x * 0.11, y * 0.11, 63) - 0.5) * 0.9 - (hollow > 0.55 ? 0.2 : 0);
+    const r = hash(x, y, 68);
+    if (r < 0.008) return R.bone[3];
+    return pick(R.stone.slice(1, 5), v, x, y);
   }
 
   /** how each cell of a map (world pixels, on the grid) behaves underfoot, row by row */
@@ -451,6 +586,8 @@ export class Scene {
           if (this.forest.coverage(px, py, TILE, TILE) >= 0.5) b = "solid";
           else if (this.water.coverage(px, py, TILE, TILE) >= 0.5) b = "water";
           else if (this.tall.coverage(px, py, TILE, TILE) >= 0.5) b = "grass";
+          else if (this.dune.coverage(px, py, TILE, TILE) >= 0.5) b = "grass";
+          else if (this.pool.coverage(px, py, TILE, TILE) >= 0.5) b = "pool";
         }
         out.push(b);
       }
@@ -475,6 +612,7 @@ export class Scene {
       switch (s.kind) {
         case "tree":
         case "dead_tree":
+        case "pine":
         case "lantern":
         case "signpost":
         case "rock":
@@ -482,6 +620,9 @@ export class Scene {
           set(cx, cy, "solid");
           break;
         case "house":
+        case "cliff":
+        case "wreck":
+        case "lighthouse":
           rect(s, () => "solid");
           break;
         case "boardwalk":

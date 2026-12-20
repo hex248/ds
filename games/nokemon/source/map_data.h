@@ -18,7 +18,9 @@ enum class behaviour : uint8_t
     water,
     grass,
     ledge_down,
-    counter
+    counter,
+    // a rock pool: wild monsters from the map's pool table
+    pool
 };
 
 enum class movement : uint8_t
@@ -143,8 +145,9 @@ struct map_data
     connection_data east;
     // inside, where the time of day doesn't show
     bool indoor;
-    // its wild monsters: an index into data::encounters, or -1 for none
+    // its wild monsters: an index into data::encounters, or -1 for none; in grass, and in rock pools
     int8_t encounters;
+    int8_t pool_encounters;
 };
 
 }

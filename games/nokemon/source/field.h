@@ -170,6 +170,12 @@ private:
     // the dark areas still unlit, in cells (x0, y0, x1, y1), or empty for none
     int _dark[4] = {};
     bool _dark_shown = false;
+    // the surf's foam: where its colours are in the palette, which of the three each is, the three as
+    // the time of day tints them, and frames into the cycle
+    bn::vector<int16_t, 32> _surf_slots;
+    bn::vector<int8_t, 32> _surf_phases;
+    bn::color _surf_tinted[3];
+    int _surf_frame = 0;
     // the fog's transparency, put aside while the dark fades (the two blendings can't mix)
     bn::fixed _saved_alpha;
     // frames a held direction waits after a turn, so a tap only turns
@@ -214,7 +220,7 @@ private:
     void _move_npcs();
     void _update_fade();
     void _update_transition();
-    void _roll_encounter();
+    void _roll_encounter(int encounters);
     [[nodiscard]] bool _spot();
     void _update_approach();
     void _open_start();
@@ -226,6 +232,8 @@ private:
     void _remember();
     void _update_daylight();
     void _update_dark();
+    void _find_surf();
+    void _update_surf();
     [[nodiscard]] bool _in_dark(int x, int y) const;
     void _follow();
 };

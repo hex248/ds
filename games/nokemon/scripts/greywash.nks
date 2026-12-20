@@ -53,3 +53,11 @@ script beach_sign
 script cloak_beach
   whisper "the water remembers"
   end
+
+script lighthouse_door
+  say "The lighthouse door is locked. Salt has crusted over the keyhole."
+  end
+
+script wreck
+  say "An old fishing boat, run aground long ago. Its name has worn off the bow."
+  end

@@ -26,6 +26,8 @@ const RAMPS = {
   stone: ramp(6, { hue: 225, shift: 25, sat: 0.1, satDrop: 0.2, light: [0.12, 0.7] }),
   slate: ramp(5, { hue: 250, shift: 20, sat: 0.18, satDrop: 0.2, light: [0.12, 0.5] }),
   fog: fixed(["#8a9aa4", "#b4c0c4", "#dde2dc"]),
+  // the surf's foam, and nothing else: the game cycles these three to make it lap
+  surf: fixed(["#9cb4b4", "#c4d4d0", "#e6eee6"]),
   // light: the only warm, bright colours in the world
   lantern: ramp(5, { hue: 38, shift: 30, sat: 0.75, satDrop: 0.25, light: [0.32, 0.86] }),
   // ui

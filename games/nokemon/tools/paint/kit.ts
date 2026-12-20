@@ -21,7 +21,20 @@ export const noise = (x: number, y: number, seed: number): number => P.noise(x, 
 export const fbm = (x: number, y: number, octaves: number, seed: number): number => P.fbm(x, y, octaves, seed);
 
 // the colours a map may use: everything but the cloaks', the sea monster's and the player's own
-const MAP_RAMPS = ["night", "marsh", "reed", "water", "earth", "wood", "stone", "slate", "fog", "lantern", "bone"];
+const MAP_RAMPS = [
+  "night",
+  "marsh",
+  "reed",
+  "water",
+  "earth",
+  "wood",
+  "stone",
+  "slate",
+  "fog",
+  "lantern",
+  "bone",
+  "surf",
+];
 const EXTRA = [...R.shirt, ...R.denim, ...R.shoe, ...R.outline, R.abyss[0]];
 export const MAP_COLOURS: Colour[] = [...new Set([...MAP_RAMPS.flatMap((r) => R[r]), ...EXTRA])];
 

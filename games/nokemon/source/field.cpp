@@ -62,6 +62,9 @@ namespace
     constexpr int encounter_scale = 16;
     constexpr int encounter_range = 2880;
 
+    // the surf steps every so many frames
+    constexpr int surf_frames = 14;
+
     // a dark area's cells, and how near black they fade
     constexpr int tile_size = 16;
     constexpr bn::fixed dark_fade = 0.875;
@@ -147,7 +150,7 @@ namespace
 
     [[nodiscard]] bool walkable(behaviour b)
     {
-        return b == behaviour::walk || b == behaviour::grass;
+        return b == behaviour::walk || b == behaviour::grass || b == behaviour::pool;
     }
 
     [[nodiscard]] bool shown(const npc_data& data)
@@ -214,6 +217,45 @@ field::~field()
         bn::rect_window::internal().set_boundaries(0, 0, 0, 0);
         bn::blending::set_fade_alpha(0);
         bn::blending::set_transparency_alpha(_saved_alpha);
+    }
+}
+
+void field::_find_surf()
+{
+    _surf_slots.clear();
+    _surf_phases.clear();
+    bn::span<const bn::color> day = maps::palettes[_palette_index].day;
+
+    for(int index = 0; index < day.size() && ! _surf_slots.full(); ++index)
+    {
+        for(int phase = 0; phase < 3; ++phase)
+        {
+            if(day[index] == maps::surf[phase])
+            {
+                _surf_slots.push_back(int16_t(index));
+                _surf_phases.push_back(int8_t(phase));
+            }
+        }
+    }
+
+    _darkness = -1;
+}
+
+void field::_update_surf()
+{
+    // the three foam colours deal round, so the brightest laps out from the shore and back
+    if(_surf_slots.empty() || ++_surf_frame % surf_frames)
+    {
+        return;
+    }
+
+    int step = (_surf_frame / surf_frames) % 4;
+    // out and back: 0, 1, 2, 1
+    int shift = step == 3 ? 1 : step;
+
+    for(int index = 0; index < _surf_slots.size(); ++index)
+    {
+        _palette->set_color(_surf_slots[index], _surf_tinted[(_surf_phases[index] + shift) % 3]);
     }
 }
 
@@ -430,7 +472,11 @@ void field::_load(int map)
         _palette->set_colors(palette.day);
     }
 
-    _palette_index = data.palette;
+    if(data.palette != _palette_index)
+    {
+        _palette_index = data.palette;
+        _find_surf();
+    }
 
     _ground->load(data.ground, data);
     _over->load(data.over, data);
@@ -655,6 +701,7 @@ void field::update()
     }
 
     _update_daylight();
+    _update_surf();
     _update_dark();
     _follow();
     _remember();
@@ -815,15 +862,18 @@ void field::_stepped()
         return;
     }
 
-    if(data.encounters >= 0 && _behaviour_at(x, y) == behaviour::grass && first_able() >= 0)
+    behaviour underfoot = _behaviour_at(x, y);
+    int table = underfoot == behaviour::grass ? data.encounters : underfoot == behaviour::pool ? data.pool_encounters : -1;
+
+    if(table >= 0 && first_able() >= 0)
     {
-        _roll_encounter();
+        _roll_encounter(table);
     }
 }
 
-void field::_roll_encounter()
+void field::_roll_encounter(int encounters)
 {
-    const data::encounter_table& table = data::encounters[_data().encounters];
+    const data::encounter_table& table = data::encounters[encounters];
 
     if(rng().get_int(encounter_range) >= table.rate * encounter_scale)
     {
@@ -1374,6 +1424,14 @@ void field::_update_daylight()
     _darkness = darkness;
     const palette_data& palette = maps::palettes[data.palette];
     daylight::tint(*_palette, palette.day, palette.night, darkness);
+
+    // the foam as tinted now, for the cycle to deal out
+    for(int index = 0; index < _surf_slots.size(); ++index)
+    {
+        _surf_tinted[_surf_phases[index]] = _palette->colors()[_surf_slots[index]];
+    }
+
+    _surf_frame = 0;
     bn::bg_palette_ptr fog = _fog.palette();
     daylight::tint(fog, bn::regular_bg_items::fog.palette_item().colors_ref(), assets::fog_night, darkness);
 

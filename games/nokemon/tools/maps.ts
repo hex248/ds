@@ -192,6 +192,7 @@ const WALK_TINTS: Record<string, number[]> = {
   grass: [240, 220, 40, 90],
   ledge_down: [240, 140, 20, 140],
   counter: [200, 40, 200, 110],
+  pool: [40, 220, 220, 90],
 };
 
 /** how each cell behaves, as a tint to lay over the preview in tiled */
@@ -394,6 +395,9 @@ export function buildWorld(paths: Paths, sprites: string[]) {
     const encounters = map.props.encounters ? Object.keys(ENCOUNTERS).indexOf(map.props.encounters) : -1;
     if (map.props.encounters && encounters < 0)
       throw new Error(`${where}: no encounter table "${map.props.encounters}"`);
+    const pools = map.props.pool_encounters ? Object.keys(ENCOUNTERS).indexOf(map.props.pool_encounters) : -1;
+    if (map.props.pool_encounters && pools < 0)
+      throw new Error(`${where}: no encounter table "${map.props.pool_encounters}"`);
     entries.push(
       [
         `    { ${display}, ${map.width}, ${map.height},`,
@@ -407,7 +411,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("light_data", "lights", lights)},`,
         `      ${array("dark_data", "darks", darks)},`,
         `      ${SIDES.map(connection).join(", ")},`,
-        `      ${w.indoor}, ${encounters} }`,
+        `      ${w.indoor}, ${encounters}, ${pools} }`,
       ].join("\n"),
     );
   }
@@ -421,6 +425,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       "#ifndef NK_MAPS_H",
       "#define NK_MAPS_H",
       "",
+      '#include "bn_color.h"',
       '#include "map_data.h"',
       "",
       "namespace nk::maps",
@@ -438,6 +443,9 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       "extern const map_data all[];",
       "// each family's palette: every outdoor map shares one, each interior has its own",
       "extern const palette_data palettes[];",
+      "",
+      "// the surf's three foam colours (and nothing else's): the field cycles them outdoors",
+      `constexpr bn::color surf[] = { ${colours(R.surf.map((c: number) => P.unpack(c) as Rgb))} };`,
       "",
       "// where a new game starts: map, column, row",
       "struct start_data",

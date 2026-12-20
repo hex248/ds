@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="24">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="32">
  <properties>
   <property name="display" value="Greywash Shore"/>
   <property name="encounters" value="greywash_dunes"/>
+  <property name="pool_encounters" value="greywash_pools"/>
   <property name="border" value="forest"/>
   <property name="north" value="hollowmere 4"/>
  </properties>
@@ -10,67 +11,104 @@
   <image source="../gen/previews/greywash_shore.png" width="640" height="416"/>
  </imagelayer>
  <objectgroup id="2" name="shapes">
-  <object id="1" name="forest_1" type="forest" x="0" y="0" width="208" height="80"/>
-  <object id="2" name="forest_2" type="forest" x="0" y="80" width="48" height="224"/>
-  <object id="3" name="forest_3" type="forest" x="544" y="0" width="96" height="112"/>
-  <object id="4" name="forest_4" type="forest" x="592" y="112" width="48" height="192"/>
-  <object id="5" name="water_1" type="water" x="200" y="-16">
+  <object id="1" name="pines_1" type="pines" x="0" y="0" width="208" height="80"/>
+  <object id="2" name="pines_2" type="pines" x="544" y="0" width="96" height="128"/>
+  <object id="3" name="pines_3" type="pines" x="0" y="80" width="32" height="160"/>
+  <object id="4" name="water_1" type="water" x="200" y="-16">
    <polygon points="0,0 352,0 352,58 283,67 222,59 154,70 82,62 27,72 0,54"/>
   </object>
-  <object id="6" name="boardwalk_1" type="boardwalk" x="288" y="0" width="32" height="64"/>
-  <object id="7" name="water_2" type="water" x="-16" y="314">
-   <polygon points="0,0 118,-8 221,3 328,-7 434,4 550,-5 672,3 672,118 0,118"/>
+  <object id="5" name="boardwalk_1" type="boardwalk" x="288" y="0" width="32" height="64"/>
+  <object id="6" name="reeds_1" type="reeds" x="362" y="58">
+   <polygon points="0,0 35,-2 32,19 3,19"/>
   </object>
-  <object id="8" name="path_1" type="path" x="304" y="56">
+  <object id="7" name="reeds_2" type="reeds" x="234" y="58">
+   <polygon points="0,0 28,1 25,19 3,19"/>
+  </object>
+  <object id="8" name="reeds_3" type="reeds" x="458" y="54">
+   <polygon points="0,0 41,-1 38,20 3,18"/>
+  </object>
+  <object id="9" name="cliff_1" type="cliff" x="32" y="112" width="240" height="32">
+   <properties>
+    <property name="lip" value="grass"/>
+   </properties>
+  </object>
+  <object id="10" name="cliff_2" type="cliff" x="352" y="112" width="192" height="32">
+   <properties>
+    <property name="lip" value="grass"/>
+   </properties>
+  </object>
+  <object id="11" name="path_1" type="path" x="304" y="56">
    <properties>
     <property name="width" value="28"/>
    </properties>
-   <polyline points="0,0 3,78 -6,139 0,200"/>
+   <polyline points="0,0 2,46 -3,82 0,112"/>
   </object>
-  <object id="9" name="tall_grass_1" type="tall_grass" x="67" y="114">
-   <polygon points="0,0 119,-5 127,68 83,97 3,88"/>
+  <object id="12" name="sand_1" type="sand" x="-16" y="138">
+   <polygon points="0,0 672,0 672,214 0,214"/>
   </object>
-  <object id="10" name="tall_grass_2" type="tall_grass" x="413" y="99">
-   <polygon points="0,0 121,7 117,80 19,87 -7,51"/>
+  <object id="13" name="dune_grass_1" type="dune_grass" x="51" y="150">
+   <polygon points="0,0 138,-3 147,52 103,68 7,61"/>
   </object>
-  <object id="11" name="tall_grass_3" type="tall_grass" x="218" y="221">
-   <polygon points="0,0 51,-3 48,38 3,41"/>
+  <object id="14" name="dune_grass_2" type="dune_grass" x="394" y="149">
+   <polygon points="0,0 128,1 121,56 44,65 -4,43"/>
   </object>
-  <object id="12" name="reeds_1" type="reeds" x="362" y="67">
-   <polygon points="0,0 35,-3 32,23 3,21"/>
+  <object id="15" name="dune_grass_3" type="dune_grass" x="227" y="150">
+   <polygon points="0,0 39,-1 35,36 3,39"/>
   </object>
-  <object id="13" name="reeds_2" type="reeds" x="234" y="66">
-   <polygon points="0,0 28,1 25,20 3,20"/>
+  <object id="16" name="sea_1" type="sea" x="-16" y="330">
+   <polygon points="0,0 67,-7 154,-16 230,-8 317,-18 403,-7 490,-20 557,-39 598,-80 611,-132 621,-192 672,-199 672,102 0,102"/>
   </object>
-  <object id="14" name="rock_1" type="rock" x="376" y="248">
+  <object id="17" name="rock_pool_1" type="rock_pool" x="22" y="250">
+   <polygon points="0,0 87,-7 109,28 100,96 -3,99 -12,41"/>
+  </object>
+  <object id="18" name="wreck_1" type="wreck" x="144" y="240" width="96" height="48"/>
+  <object id="19" name="lighthouse_1" type="lighthouse" x="544" y="144" width="48" height="48">
+   <properties>
+    <property name="door" value="1"/>
+    <property name="height" value="120"/>
+   </properties>
+  </object>
+  <object id="20" name="rock_1" type="rock" x="264" y="280">
    <point/>
   </object>
-  <object id="15" name="rock_2" type="rock" x="488" y="280">
+  <object id="21" name="rock_2" type="rock" x="488" y="280">
    <point/>
   </object>
-  <object id="16" name="rock_3" type="rock" x="136" y="264">
+  <object id="22" name="rock_3" type="rock" x="360" y="296">
    <point/>
   </object>
-  <object id="17" name="rock_4" type="rock" x="568" y="248">
+  <object id="23" name="pine_1" type="pine" x="72" y="88">
    <point/>
   </object>
-  <object id="18" name="dead_tree_1" type="dead_tree" x="56" y="248">
+  <object id="24" name="pine_2" type="pine" x="536" y="88">
    <point/>
   </object>
-  <object id="19" name="stump_1" type="stump" x="360" y="152">
-   <point/>
-  </object>
-  <object id="20" name="signpost_1" type="signpost" x="344" y="104">
+  <object id="25" name="signpost_1" type="signpost" x="344" y="88">
    <point/>
   </object>
  </objectgroup>
  <objectgroup id="3" name="objects">
-  <object id="21" name="beach_sign" type="sign" x="336" y="96" width="16" height="16">
+  <object id="26" name="beach_sign" type="sign" x="336" y="80" width="16" height="16">
    <properties>
     <property name="script" value="beach_sign"/>
    </properties>
   </object>
-  <object id="22" name="edith" type="npc" x="304" y="16" width="16" height="16">
+  <object id="27" name="lighthouse_door" type="sign" x="560" y="176" width="16" height="16">
+   <properties>
+    <property name="script" value="lighthouse_door"/>
+   </properties>
+  </object>
+  <object id="28" name="wreck_bow" type="sign" x="176" y="272" width="16" height="16">
+   <properties>
+    <property name="script" value="wreck"/>
+   </properties>
+  </object>
+  <object id="29" name="wreck_stern" type="sign" x="208" y="272" width="16" height="16">
+   <properties>
+    <property name="script" value="wreck"/>
+   </properties>
+  </object>
+  <object id="30" name="edith" type="npc" x="304" y="16" width="16" height="16">
    <properties>
     <property name="sprite" value="edith"/>
     <property name="facing" value="down"/>
@@ -79,7 +117,7 @@
     <property name="hide_if" value="shore_done"/>
    </properties>
   </object>
-  <object id="23" name="cloak_beach" type="npc" x="384" y="240" width="16" height="16">
+  <object id="31" name="cloak_beach" type="npc" x="384" y="256" width="16" height="16">
    <properties>
     <property name="sprite" value="cloak"/>
     <property name="facing" value="left"/>
