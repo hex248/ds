@@ -24,7 +24,8 @@
 #define MAX_BOLTS 12
 #define MAX_PUDDLES 24
 /** how many frames of pip's path the shadow trails behind */
-#define SHADOW_LAG 14
+/** the most shadow pips there can be, one a level */
+#define MAX_SHADOWS 3
 /** a licorice rope is its head and this many segments */
 #define LICORICE_SEGMENTS 6
 
@@ -146,8 +147,18 @@ typedef enum {
   UP_TEETH,
   /** pip bleeds as it goes, and its blood burns whatever stands in it */
   UP_POOL,
-  /** a shadow of pip follows a step behind, and swirls when pip does */
+  /** shadows of pip circle round it, one a level, and swirl when pip does */
   UP_SHADOW,
+  /** some of pip's hits crack bone, for triple damage */
+  UP_BONEBREAK,
+  /** pops may heal pip */
+  UP_LIFEBLOOD,
+  /** eyeballs circle pip and bite what they touch */
+  UP_EYES,
+  /** every few seconds pip wails, and a ring bursts out that hurts and pushes back */
+  UP_WAIL,
+  /** monsters close to pip slow down */
+  UP_DREAD,
   UP_COUNT,
 } Upgrade;
 
@@ -333,11 +344,16 @@ typedef struct {
   /** pip's blood: frames to the next drop, and the puddles left behind */
   uint8_t poolTimer;
   Puddle puddles[MAX_PUDDLES];
-  /** shadow pip: pip's recent path (it walks a step behind), its own swirl, and who that's hit */
-  int32_t trailX[SHADOW_LAG], trailY[SHADOW_LAG];
-  uint8_t trailAt;
+  /** shadow pips: their ring's turn round pip, their swirl, and who each has hit with it */
+  uint16_t shadowAngle;
   uint8_t shadowSwirlTime;
-  uint8_t shadowHit[(MAX_ENEMIES + 7) / 8];
+  uint8_t shadowHit[MAX_SHADOWS][(MAX_ENEMIES + 7) / 8];
+  /** the watching eyes' turn round pip */
+  uint16_t eyeAngle;
+  /** the banshee wail: frames to the next, frames into the one ringing out (0 = none), and who it's hit */
+  uint16_t wailCooldown;
+  uint8_t wailTime;
+  uint8_t wailHit[(MAX_ENEMIES + 7) / 8];
 
   uint16_t spawnTimer;
   uint32_t best;
@@ -407,8 +423,16 @@ int swirlCount(void);
 /** the bone scythe's blade, in fixed.h angle units, and its reach in pixels; 0 reach when not swinging */
 int16_t scytheAngle(void);
 int scytheReach(void);
-/** where shadow pip stands, and whether it has one */
-bool shadowPip(int32_t *x, int32_t *y);
+/** how many shadow pips there are, and where shadow i stands */
+int shadowCount(void);
+void shadowPosition(int i, int32_t *x, int32_t *y);
+/** how many watching eyes there are, and where eye i is */
+int eyeCount(void);
+void eyePosition(int i, int32_t *x, int32_t *y);
+/** how far the banshee wail's ring has spread, in pixels; 0 when it isn't ringing */
+int wailRadius(void);
+/** how far from pip monsters are slowed by cold dread, in pixels; 0 without it */
+int dreadRadius(void);
 /** how far shadow pip's swirl has played, like swirlTime; 0 when it isn't swirling */
 int shadowSwirl(void);
 /** the boss on the field, or NULL */

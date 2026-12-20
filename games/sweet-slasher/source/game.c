@@ -281,7 +281,8 @@ static const uint8_t maxLevels[UP_COUNT] = {
   [UP_DAMAGE] = 8, [UP_SPEED] = 6, [UP_SIZE] = 4,     [UP_TWIN] = 2,     [UP_FEET] = 5, [UP_HEART] = 255,
   [UP_MAGNET] = 4, [UP_ARMOR] = 3, [UP_COCOA] = 3,    [UP_ORBIT] = 3,    [UP_POPROCKS] = 3, [UP_SUGAR] = 3,
   [UP_CRUNCH] = 3, [UP_STREAK] = 3,
-  [UP_SCYTHE] = 3, [UP_TEETH] = 3, [UP_POOL] = 3,     [UP_SHADOW] = 2,
+  [UP_SCYTHE] = 3, [UP_TEETH] = 3, [UP_POOL] = 3,     [UP_SHADOW] = MAX_SHADOWS,
+  [UP_BONEBREAK] = 3, [UP_LIFEBLOOD] = 3, [UP_EYES] = 3, [UP_WAIL] = 3, [UP_DREAD] = 3,
 };
 
 uint8_t upgradeMax(Upgrade up) {
@@ -303,6 +304,22 @@ int32_t swirlScale(void) {
 /** candy crunch: the chance a level that a swirl hit crunches (percent), and what it does then */
 #define CRUNCH_CHANCE 15
 #define CRUNCH_TIMES 3
+
+/** bone breaker: the chance a level that one of pip's swirl hits cracks bone (percent), for the same triple */
+#define BONEBREAK_CHANCE 15
+
+static void hitEnemy(Enemy *e, int16_t damage, int depth);
+
+/** a swirl's hit, pip's or a shadow's: now and then it crunches (or, in the nightmare, cracks bone) */
+static void strike(Enemy *e, int16_t damage) {
+  int chance = CRUNCH_CHANCE * game.upgrades[UP_CRUNCH] + BONEBREAK_CHANCE * game.upgrades[UP_BONEBREAK];
+  bool critical = chance && rngRange(100) < chance;
+  hitEnemy(e, critical ? damage * CRUNCH_TIMES : damage, 0);
+  if (critical) {
+    sfxPlay(SFX_BURST);
+    if (e->alive) e->flash = 14;
+  }
+}
 
 int streakBonus(void) {
   int cap = STREAK_CAP * game.upgrades[UP_STREAK];
@@ -371,11 +388,6 @@ static uint16_t cocoaInterval(void) {
 
 void gameApplyUpgrade(Upgrade up) {
   game.upgrades[up]++;
-  if (up == UP_SHADOW && game.upgrades[up] == 1)
-    for (int i = 0; i < SHADOW_LAG; i++) {
-      game.trailX[i] = game.hero.x;
-      game.trailY[i] = game.hero.y;
-    }
   if (up == UP_HEART) {
     game.hero.maxHp += 20;
     game.hero.hp += HEART_HEAL;
@@ -1030,6 +1042,10 @@ static void popEnemy(Enemy *e, int depth) {
   }
   game.kills++;
   if (game.streak < 255) game.streak++;
+  // lifeblood: a pop may heal pip
+  static const uint8_t lifebloodChance[] = { 0, 25, 40, 60 };
+  int life = game.upgrades[UP_LIFEBLOOD];
+  if (life && game.state == STATE_PLAY && game.hero.hp < game.hero.maxHp && rngRange(100) < lifebloodChance[life]) game.hero.hp++;
   game.hudDirty = true;
   addPop(e->x, e->y);
   sfxPlay(SFX_POP);
@@ -1186,13 +1202,7 @@ static void updateSwirl(void) {
       if (!hit) continue;
       e->hitBy = game.swirlSerial;
       knockBack(e, dx, dy, d);
-      // candy crunch: now and then a hit lands hard
-      bool crunch = game.upgrades[UP_CRUNCH] && rngRange(100) < CRUNCH_CHANCE * game.upgrades[UP_CRUNCH];
-      hitEnemy(e, crunch ? damage * CRUNCH_TIMES : damage, 0);
-      if (crunch) {
-        sfxPlay(SFX_BURST);
-        if (e->alive) e->flash = 14;
-      }
+      strike(e, damage);
     }
     // the swirl swats pellets out of the air, all the way round
     for (int i = 0; i < MAX_SHOTS; i++) {
@@ -1262,9 +1272,12 @@ static const uint8_t poolRadius[] = { 0, 9, 11, 13 };
 static const uint8_t poolSting[] = { 0, 35, 45, 55 };
 #define POOL_DROP 9
 #define POOL_TICK 15
-/** shadow pip swirls this many frames after pip, at this share of the damage (percent) */
+/** shadow pips swirl this many frames after pip, each at this share of its damage (percent) */
 #define SHADOW_ECHO 8
-static const uint8_t shadowShare[] = { 0, 60, 100 };
+#define SHADOW_SHARE 60
+/** they stand this far from pip (pixels), their ring turning this much a frame */
+#define SHADOW_RING 34
+#define SHADOW_TURN 120
 
 static bool marked(const uint8_t *mask, int i) {
   return mask[i >> 3] & (1 << (i & 7));
@@ -1443,12 +1456,14 @@ static void updatePool(void) {
   }
 }
 
-bool shadowPip(int32_t *x, int32_t *y) {
-  if (!game.upgrades[UP_SHADOW]) return false;
-  // the oldest of pip's recent places
-  *x = game.trailX[game.trailAt];
-  *y = game.trailY[game.trailAt];
-  return true;
+int shadowCount(void) {
+  return game.upgrades[UP_SHADOW];
+}
+
+void shadowPosition(int i, int32_t *x, int32_t *y) {
+  int16_t a = (int16_t)(game.shadowAngle + i * 65536 / shadowCount());
+  *x = game.hero.x + fixCos(a) * SHADOW_RING / 16;
+  *y = game.hero.y + fixSin(a) * SHADOW_RING / 16;
 }
 
 int shadowSwirl(void) {
@@ -1456,12 +1471,10 @@ int shadowSwirl(void) {
 }
 
 static void updateShadow(void) {
-  int level = game.upgrades[UP_SHADOW];
-  if (!level) return;
-  game.trailX[game.trailAt] = game.hero.x;
-  game.trailY[game.trailAt] = game.hero.y;
-  game.trailAt = (uint8_t)((game.trailAt + 1) % SHADOW_LAG);
-  // it echoes each of pip's swirls a moment after
+  int count = shadowCount();
+  if (!count) return;
+  game.shadowAngle += SHADOW_TURN;
+  // they echo each of pip's swirls a moment after
   if (game.swirlTime == SLASH_FRAMES) game.shadowSwirlTime = SLASH_FRAMES + SHADOW_ECHO;
   if (game.shadowSwirlTime == 0) return;
   game.shadowSwirlTime--;
@@ -1469,30 +1482,122 @@ static void updateShadow(void) {
   if (game.shadowSwirlTime > SLASH_FRAMES) return;
   int elapsed = SLASH_FRAMES - game.shadowSwirlTime;
   if (elapsed < 2 || elapsed > 10) return;
-  int32_t sx, sy;
-  shadowPip(&sx, &sy);
   int32_t reach = (27 * swirlScale() >> 8) + 10;
-  int16_t damage = (int16_t)(swirlDamage() * shadowShare[level] / 100);
-  int count = swirlCount();
+  int16_t damage = (int16_t)(swirlDamage() * SHADOW_SHARE / 100);
+  int arcs = swirlCount();
+  for (int s = 0; s < count; s++) {
+    int32_t sx, sy;
+    shadowPosition(s, &sx, &sy);
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+      Enemy *e = &game.enemies[i];
+      if (!e->alive || marked(game.shadowHit[s], i)) continue;
+      int32_t dx = e->x - sx;
+      int32_t dy = e->y - sy;
+      int32_t bodyReach = reach + stats[e->kind].radius - 8;
+      if (absi(dx) > TO_FIX(bodyReach) || absi(dy) > TO_FIX(bodyReach)) continue;
+      int32_t d = lengthPx(dx, dy);
+      if (d > bodyReach) continue;
+      bool hit = d < HERO_RADIUS + stats[e->kind].radius - 8;
+      for (int k = 0; k < arcs && !hit; k++) {
+        int16_t a = (int16_t)(game.hero.facing + k * 32768 / arcs);
+        hit = FROM_FIX(dx) * fixCos(a) + FROM_FIX(dy) * fixSin(a) > d * 357;
+      }
+      if (!hit) continue;
+      mark(game.shadowHit[s], i);
+      knockBack(e, dx, dy, d);
+      strike(e, damage);
+    }
+  }
+}
+
+/** watching eyes circle wider than the lollipops would, the other way round, and bite this hard (of a swirl's) */
+#define EYE_RADIUS 50
+#define EYE_TURN -380
+#define EYE_BITE 120
+#define EYE_COOLDOWN 20
+
+int eyeCount(void) {
+  return game.upgrades[UP_EYES];
+}
+
+void eyePosition(int i, int32_t *x, int32_t *y) {
+  int16_t a = (int16_t)(game.eyeAngle + i * 65536 / eyeCount());
+  *x = game.hero.x + fixCos(a) * EYE_RADIUS / 16;
+  *y = game.hero.y + fixSin(a) * EYE_RADIUS / 16;
+}
+
+static void updateEyes(void) {
+  int count = eyeCount();
+  if (!count) return;
+  game.eyeAngle += EYE_TURN;
+  int16_t damage = (int16_t)(swirlDamage() * EYE_BITE / 100);
+  for (int l = 0; l < count; l++) {
+    int32_t ex, ey;
+    eyePosition(l, &ex, &ey);
+    for (int i = 0; i < MAX_ENEMIES; i++) {
+      Enemy *e = &game.enemies[i];
+      if (!e->alive || e->orbitCool || airborne(e)) continue;
+      int32_t dx = e->x - ex;
+      int32_t dy = e->y - ey;
+      int32_t reach = 9 + stats[e->kind].radius;
+      if (absi(dx) > TO_FIX(reach) || absi(dy) > TO_FIX(reach) || lengthPx(dx, dy) > reach) continue;
+      e->orbitCool = EYE_COOLDOWN;
+      int32_t hx = e->x - game.hero.x;
+      int32_t hy = e->y - game.hero.y;
+      knockBack(e, hx, hy, lengthPx(hx, hy));
+      hitEnemy(e, damage, 0);
+    }
+  }
+}
+
+/** the banshee wail: frames between wails, how far its ring spreads (pixels) and its damage (of a swirl's) */
+static const uint16_t wailEvery[] = { 0, 300, 250, 200 };
+static const uint8_t wailReach[] = { 0, 64, 78, 92 };
+static const uint8_t wailShare[] = { 0, 80, 100, 125 };
+#define WAIL_FRAMES 24
+
+int wailRadius(void) {
+  int level = game.upgrades[UP_WAIL];
+  if (!level || !game.wailTime) return 0;
+  return wailReach[level] * (WAIL_FRAMES - game.wailTime + 1) / WAIL_FRAMES;
+}
+
+static void updateWail(void) {
+  int level = game.upgrades[UP_WAIL];
+  if (!level) return;
+  if (game.wailTime == 0) {
+    if (++game.wailCooldown < wailEvery[level]) return;
+    game.wailCooldown = 0;
+    game.wailTime = WAIL_FRAMES;
+    memset(game.wailHit, 0, sizeof(game.wailHit));
+    if (game.state == STATE_PLAY) sfxPlay(SFX_WEEP);
+    return;
+  }
+  game.wailTime--;
+  int32_t radius = wailRadius();
+  int16_t damage = (int16_t)(swirlDamage() * wailShare[level] / 100);
   for (int i = 0; i < MAX_ENEMIES; i++) {
     Enemy *e = &game.enemies[i];
-    if (!e->alive || marked(game.shadowHit, i)) continue;
-    int32_t dx = e->x - sx;
-    int32_t dy = e->y - sy;
-    int32_t bodyReach = reach + stats[e->kind].radius - 8;
+    if (!e->alive || marked(game.wailHit, i) || airborne(e)) continue;
+    int32_t dx = e->x - game.hero.x;
+    int32_t dy = e->y - game.hero.y;
+    int32_t bodyReach = radius + stats[e->kind].radius;
     if (absi(dx) > TO_FIX(bodyReach) || absi(dy) > TO_FIX(bodyReach)) continue;
     int32_t d = lengthPx(dx, dy);
-    if (d > bodyReach) continue;
-    bool hit = d < HERO_RADIUS + stats[e->kind].radius - 8;
-    for (int k = 0; k < count && !hit; k++) {
-      int16_t a = (int16_t)(game.hero.facing + k * 32768 / count);
-      hit = FROM_FIX(dx) * fixCos(a) + FROM_FIX(dy) * fixSin(a) > d * 357;
-    }
-    if (!hit) continue;
-    mark(game.shadowHit, i);
-    knockBack(e, dx, dy, d);
+    if (d > bodyReach || d == 0) continue;
+    mark(game.wailHit, i);
+    // it blows them well back
+    for (int k = 0; k < 2; k++) knockBack(e, dx, dy, d);
     hitEnemy(e, damage, 0);
   }
+}
+
+/** cold dread: monsters this close to pip (pixels) are slowed this much a level (percent) */
+#define DREAD_RADIUS 60
+static const uint8_t dreadSlow[] = { 0, 15, 25, 35 };
+
+int dreadRadius(void) {
+  return game.upgrades[UP_DREAD] ? DREAD_RADIUS : 0;
 }
 
 static void dropHazardKind(HazardKind kind, int32_t x, int32_t y, uint16_t life) {
@@ -2031,6 +2136,8 @@ static void updateEnemies(void) {
     int32_t speed = stats[e->kind].speed + (e->kind == ENEMY_GUMMY ? e->flavour * 6 : 0);
     speed += speed * m * SPEEDUP / 100;
     if (game.phase == 2) speed += speed * (NIGHTMARE_HASTE * nightmareArrival() + RAMP_HASTE * nightmareRamp()) / 25600;
+    // cold dread: near pip they falter
+    if (game.upgrades[UP_DREAD] && d < DREAD_RADIUS) speed -= speed * dreadSlow[game.upgrades[UP_DREAD]] / 100;
     if (e->flash) speed /= 3;
     steer(e, dx, dy, d, speed);
     if (!e->alive || airborne(e)) continue;
@@ -2375,6 +2482,8 @@ void gameUpdate(uint32_t held, uint32_t down) {
       updateTeeth();
       updatePool();
       updateShadow();
+      updateEyes();
+      updateWail();
       updateEnemies();
       if (game.state != STATE_PLAY) break;
       updateShots();

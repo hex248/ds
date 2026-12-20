@@ -108,7 +108,8 @@ typedef enum {
   GFX_SCYTHE_GHOST,
   GFX_GHOST_TOOTH,
   GFX_POOL_0,
-  GFX_COUNT = GFX_POOL_0 + 2,
+  GFX_EYE = GFX_POOL_0 + 2,
+  GFX_COUNT,
 } Gfx;
 
 /** each enemy kind's first walk frame; the second follows it, then the hit flash */
@@ -174,6 +175,7 @@ static const Image8 *const gfxImages[GFX_COUNT] = {
   &img_scythe_0, &img_scythe_1,
   &img_ghost_tooth,
   &img_pool_0, &img_pool_1,
+  &img_eye,
 };
 
 /** where the hero stands: the middle of the screen */
@@ -570,16 +572,31 @@ void renderTop(void) {
     }
   }
 
-  // shadow pip's echo of the swirl
-  int32_t shx, shy;
-  bool shadow = shadowPip(&shx, &shy) && game.state != STATE_GAMEOVER && game.state != STATE_WIN;
-  if (shadow && shadowSwirl() > 0) {
+  // the shadow pips' echoes of the swirl
+  bool shadows = shadowCount() > 0 && game.state != STATE_GAMEOVER && game.state != STATE_WIN;
+  if (shadows && shadowSwirl() > 0) {
     int elapsed = SLASH_FRAMES - shadowSwirl();
     Gfx frame = GFX_SLASH_0 + (elapsed < 3 ? 0 : elapsed < 10 ? 1 : 2);
     int count = swirlCount();
-    for (int s = 0; s < count; s++) {
-      int16_t angle = (int16_t)(h->facing + s * 32768 / count - 1200 + elapsed * 170);
-      affineSpriteTinted(FROM_FIX(shx) - camX, FROM_FIX(shy) - camY, frame, angle, swirlScale(), TINT_SHADOW);
+    for (int i = 0; i < shadowCount(); i++) {
+      int32_t shx, shy;
+      shadowPosition(i, &shx, &shy);
+      for (int s = 0; s < count; s++) {
+        int16_t angle = (int16_t)(h->facing + s * 32768 / count - 1200 + elapsed * 170);
+        affineSpriteTinted(FROM_FIX(shx) - camX, FROM_FIX(shy) - camY, frame, angle, swirlScale(), TINT_SHADOW);
+      }
+    }
+  }
+
+  if (game.state == STATE_PLAY) {
+    // cold dread's chill round pip, and the banshee wail ringing out
+    if (dreadRadius() && (game.frames & 2)) ring(HERO_X, HERO_Y + 3, dreadRadius(), COL_VIOLET);
+    if (wailRadius()) ring(HERO_X, HERO_Y, wailRadius(), COL_GLOW);
+    // the watching eyes
+    for (int i = 0; i < eyeCount(); i++) {
+      int32_t ex, ey;
+      eyePosition(i, &ex, &ey);
+      centred(FROM_FIX(ex) - camX, FROM_FIX(ey) - camY, GFX_EYE, FROM_FIX(ex) < FROM_FIX(h->x));
     }
   }
 
@@ -611,7 +628,12 @@ void renderTop(void) {
     centred(FROM_FIX(s->x) - camX, FROM_FIX(s->y) - camY, g, false);
   }
 
-  if (shadow) centredTinted(FROM_FIX(shx) - camX, FROM_FIX(shy) - camY, h->moving && (h->walk & 8) ? GFX_HERO_1 : GFX_HERO_0, h->facingLeft, TINT_SHADOW);
+  if (shadows)
+    for (int i = 0; i < shadowCount(); i++) {
+      int32_t shx, shy;
+      shadowPosition(i, &shx, &shy);
+      centredTinted(FROM_FIX(shx) - camX, FROM_FIX(shy) - camY, h->moving && (h->walk & 8) ? GFX_HERO_1 : GFX_HERO_0, h->facingLeft, TINT_SHADOW);
+    }
 
   // pip, blinking while invincible and shimmering gold with a star; gone once crashed
   bool blink = h->invincible && (h->invincible & 4);

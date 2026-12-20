@@ -167,7 +167,12 @@ static const UpgradeInfo upgradeInfo[UP_COUNT] = {
   [UP_SCYTHE] = { &img_icon_scythe, { "BONE", "SCYTHE" }, { "SWEEPS ALL", "AROUND YOU" }, COL_BONE },
   [UP_TEETH] = { &img_icon_teeth, { "HAUNTED", "TEETH" }, { "TEETH HUNT", "THEM DOWN" }, COL_GLOW_EDGE },
   [UP_POOL] = { &img_icon_pool, { "BLOOD", "POOL" }, { "YOUR TRAIL", "BURNS THEM" }, COL_PINK },
-  [UP_SHADOW] = { &img_icon_shadow, { "SHADOW", "PIP" }, { "A DOUBLE", "SWIRLS TOO" }, COL_VIOLET },
+  [UP_SHADOW] = { &img_icon_shadow, { "SHADOW", "PIP" }, { "ONE MORE", "CIRCLES YOU" }, COL_VIOLET },
+  [UP_BONEBREAK] = { &img_icon_bonebreak, { "BONE", "BREAKER" }, { "SOME HITS", "DEAL 3X" }, COL_BONE },
+  [UP_LIFEBLOOD] = { &img_icon_lifeblood, { "LIFE", "BLOOD" }, { "POPS MAY", "HEAL YOU" }, COL_BLOOD_FRESH },
+  [UP_EYES] = { &img_icon_eyes, { "WATCHING", "EYES" }, { "AN EYE", "CIRCLES YOU" }, COL_GLOW },
+  [UP_WAIL] = { &img_icon_wail, { "BANSHEE", "WAIL" }, { "A SCREAM", "BLASTS OUT" }, COL_ASH_LIGHT },
+  [UP_DREAD] = { &img_icon_dread, { "COLD", "DREAD" }, { "SLOWS THEM", "NEAR YOU" }, COL_VIOLET },
 };
 
 /** an upgrade's icon; extra sweet's heart turns to blood in the nightmare */

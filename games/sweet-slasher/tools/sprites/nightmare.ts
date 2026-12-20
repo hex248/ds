@@ -463,6 +463,20 @@ export function ghostTooth(): Sprite {
   return { name: "ghost_tooth", frames: [out] };
 }
 
+/** a watching eye, circling pip: bloodshot white, its glowing iris looking out */
+export function eye(): Sprite {
+  const b = blank(14);
+  blobs(b, [P.ell(7, 7, 4.6, 4.4)], R.bone.slice(2), { ambient: 0.62, gloss: 0.5 });
+  // veins creeping in from the edge
+  for (const [x0, y0, x1, y1] of [[3, 5, 5, 6], [3, 9, 5, 8], [10, 10, 9, 8]]) b.line(x0, y0, x1, y1, C(R.blood, 3));
+  // the iris, off to one side, and its pupil
+  blobs(b, [P.ell(8.5, 6.5, 2.2, 2.2)], R.sac, { ambient: 0.6 });
+  box(b, 8, 6, 2, 2, C(R.void, 0));
+  b.pset(7, 5, WHITE);
+  const out = P.crop(P.selout(b, C(R.blood, 2), OUTLINE_RED), 1, 1, 14, 14);
+  return { name: "eye", frames: [out] };
+}
+
 /** pip's burning trail: hot pink, so it's never taken for the crawlers' blood */
 export function pool(): Sprite {
   const frames = [0, 1].map((k) => {
@@ -510,5 +524,5 @@ export function rottenFloor(size: number, random: () => number): Buf {
 }
 
 export function nightmare(): Sprite[] {
-  return [husk(), crawler(), lurcher(), weeper(), brood(), mite(), stalker(), butcher(), sweetTooth(), hands(), mark(), splats(), bloodPop(), bloodDrop(), toothShot(), scythe(), ghostTooth(), pool()];
+  return [husk(), crawler(), lurcher(), weeper(), brood(), mite(), stalker(), butcher(), sweetTooth(), hands(), mark(), splats(), bloodPop(), bloodDrop(), toothShot(), scythe(), ghostTooth(), pool(), eye()];
 }

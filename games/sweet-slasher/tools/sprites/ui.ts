@@ -307,12 +307,82 @@ function shadowIcon() {
   return P.crop(P.selout(b, C(R.violet, 2), OUTLINE_RED), 1, 1, 24, 24);
 }
 
+/** bone breaker: a bone snapping in two, splinters flying */
+function bonebreakIcon() {
+  const b = blank(24);
+  // the two halves, knuckle ends out, broken ends parted at the middle
+  blobs(b, [P.cap(3.5, 19.5, 8.5, 14.5, 1.8, 1.8), P.ell(3, 21, 2.2, 1.8), P.ell(5, 19, 1.9, 2.1)], R.bone, { ambient: 0.38 });
+  blobs(b, [P.cap(15.5, 9.5, 20.5, 4.5, 1.8, 1.8), P.ell(21, 3, 1.8, 2.2), P.ell(19, 5, 2.1, 1.9)], R.bone, { ambient: 0.38 });
+  // jagged broken ends, and splinters flying from the snap
+  for (const [x, y] of [[9, 13], [10, 14], [14, 9], [15, 10]]) b.pset(x, y, C(R.bone, 5));
+  for (const [x, y] of [[11, 9], [13, 14], [10, 10]]) b.pset(x, y, C(R.bone, 4));
+  sparkle(b, 12, 12, GLOW[0], true);
+  return finishNightmare("icon_bonebreak", b, R.bone);
+}
+
+/** lifeblood: a heart of blood, a drop falling from it */
+function lifebloodIcon() {
+  const b = blank(24);
+  blobs(b, [P.ell(8.5, 9, 4.6, 4.4), P.ell(15.5, 9, 4.6, 4.4)], R.blood, { gloss: 0.6, shine: 14, ambient: 0.3 });
+  poly(b, [[4.2, 10.5], [19.8, 10.5], [12, 19]], (x, y) => shadeAt(R.blood, 0.55 - (y - 10) * 0.03 - (x - 4) * 0.01, x, y));
+  box(b, 6, 6, 2, 1, C(R.pink, 4));
+  blobs(b, [P.ell(18, 19.5, 1.6, 1.9)], R.blood, { ambient: 0.4, gloss: 0.6 });
+  return finishNightmare("icon_lifeblood", b, R.blood);
+}
+
+/** watching eyes: two eyeballs, looking out */
+function eyesIcon() {
+  const b = blank(24);
+  for (const [x, y, r] of [[8, 9, 5], [16, 15, 4.4]] as const) {
+    blobs(b, [P.ell(x, y, r, r)], R.bone.slice(2), { ambient: 0.62, gloss: 0.5 });
+    blobs(b, [P.ell(x + 1.5, y - 0.5, r * 0.5, r * 0.5)], R.sac, { ambient: 0.6 });
+    box(b, Math.round(x + 1), Math.round(y - 1), 2, 2, C(R.void, 0));
+  }
+  b.line(3, 11, 5, 10, C(R.blood, 3)), b.line(13, 18, 14, 16, C(R.blood, 3));
+  return finishNightmare("icon_eyes", b, R.bone);
+}
+
+/** banshee wail: a howling mouth, the scream's rings spreading out */
+function wailIcon() {
+  const b = blank(24);
+  // the scream's waves, either side of the mouth
+  for (const r of [7, 10]) {
+    for (let a = -0.75; a <= 0.75; a += 0.04)
+      for (const side of [-1, 1]) {
+        const x = Math.round(11.5 + side * Math.cos(a) * r), y = Math.round(11.5 + Math.sin(a) * r);
+        b.pset(x, y, C(R.steel, r > 8 ? 2 : 4));
+      }
+  }
+  blobs(b, [P.ell(11.5, 11.5, 3.6, 4.6)], R.void, { ambient: 0.5 });
+  blobs(b, [P.ell(11.5, 12.5, 1.6, 2.4)], R.blood, { ambient: 0.4 });
+  return finishNightmare("icon_wail", b, R.steel);
+}
+
+/** cold dread: a ghostly snowflake, frost spreading */
+function dreadIcon() {
+  const b = blank(24);
+  for (let k = 0; k < 3; k++) {
+    const a = (k * Math.PI) / 3;
+    const dx = Math.cos(a) * 9, dy = Math.sin(a) * 9;
+    b.line(Math.round(11.5 - dx), Math.round(11.5 - dy), Math.round(11.5 + dx), Math.round(11.5 + dy), C(R.violet, 4));
+    for (const t of [-1, 1]) {
+      const bx = 11.5 + t * dx * 0.6, by = 11.5 + t * dy * 0.6;
+      const px = -Math.sin(a) * 2.5, py = Math.cos(a) * 2.5;
+      b.line(Math.round(bx - px), Math.round(by - py), Math.round(bx + px), Math.round(by + py), C(R.violet, 5));
+    }
+  }
+  blobs(b, [P.ell(11.5, 11.5, 2.4, 2.4)], R.violet, { ambient: 0.6 });
+  sparkle(b, 11, 11, WHITE);
+  return finishNightmare("icon_dread", b, R.violet);
+}
+
 export function icons(): Sprite[] {
   const all: Record<string, () => Buf> = {
     damage: damageIcon, speed: speedIcon, size: sizeIcon, twin: twinIcon, feet: feetIcon, heart: heartIcon,
     magnet: magnetIcon, armor: armorIcon, cocoa: cocoaIcon, orbit: orbitIcon, poprocks: poprocksIcon, sugar: sugarIcon,
     crunch: crunchIcon, streak: streakIcon,
     scythe: scytheIcon, teeth: teethIcon, pool: poolIcon, shadow: shadowIcon,
+    bonebreak: bonebreakIcon, lifeblood: lifebloodIcon, eyes: eyesIcon, wail: wailIcon, dread: dreadIcon,
   };
   return [...Object.entries(all).map(([name, draw]) => ({ name: `icon_${name}`, frames: [draw()] })), { name: "icon_heart_dark", frames: [heartIcon(true)] }];
 }
