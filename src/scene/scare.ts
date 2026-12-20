@@ -236,6 +236,9 @@ export class Scare {
       wraith.setDarkness(0);
       wraith.root.visible = true;
       wraith.setFade({ body: 0, right: 0 });
+      // the shelves wait above, every console's; the reveal's camera, or a tall window, would show them
+      for (const director of stage.directors())
+        for (const cart of director.carts) if (cart !== this.cart) cart.root.visible = false;
     });
     // the strain: the fingers dig in, the lid trembles and is pulled back a little before
     // the yank. the lid's placed now, so the hand holds it where it is this frame
@@ -300,8 +303,6 @@ export class Scare {
     // then the dark closes over it again
     this.once("reveal", BEAT.reveal, () => {
       ambience.effect("drone", { volume: 0.9 });
-      // the camera pulls back far enough to see the shelf's cartridges
-      for (const cart of stage.director.carts) if (cart !== this.cart) cart.root.visible = false;
     });
     if (t >= BEAT.shatter && t < BEAT.repair) {
       const away = ease((t - BEAT.sink) / (BEAT.repair - BEAT.sink));
@@ -329,7 +330,7 @@ export class Scare {
 
     this.once("gone", BEAT.repair, () => {
       wraith.root.visible = false;
-      for (const cart of stage.director.carts) cart.root.visible = true;
+      for (const director of stage.directors()) for (const cart of director.carts) cart.root.visible = true;
       wraith.setDarkness(0);
       this.events.hush(false);
       this.startRepair();
