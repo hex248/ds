@@ -80,38 +80,42 @@ function frog(breath = 0, turn = 0) {
 }
 
 const f0 = frog(0), f1 = frog(1);
-const bb = P.bounds(f0);
-const flat = new P.Buf(f0.w, f0.h);
-for (let i = 0; i < f0.px.length; i++) if (f0.px[i] >>> 24) flat.px[i] = P.col(R.night[1]);
-
-// battle strip: a dim marsh backdrop, the frog on its platform
-const scene = new P.Buf(240, 112);
-for (let y = 0; y < 112; y++) for (let x = 0; x < 240; x++) {
-  const v = 0.15 + (y / 112) * 0.35 + (P.fbm(x * 0.02, y * 0.05, 2, 3) - 0.5) * 0.2;
-  scene.pset(x, y, [R.night[1], R.night[2], R.water[1], R.marsh[1], R.marsh[2]][P.band(Math.max(0, Math.min(1, v)), 5, x, y, 0.3)]);
-}
-for (let y = 0; y < 12; y++) for (let x = 0; x < 80; x++) {
-  const d = Math.hypot((x - 40) / 40, (y - 6) / 6);
-  if (d <= 1) scene.pset(130 + x, 92 + y, d > 0.82 ? R.marsh[0] : y < 5 ? R.marsh[3] : R.marsh[2]);
-}
-for (let y = 0; y < f0.h; y++) for (let x = 0; x < f0.w; x++) {
-  const p = f0.get(x, y);
-  if (p >>> 24) scene.pset(122 + x, 8 + y, p);
-}
-
-P.save(
-  P.sheet(
-    [
-      { buf: f0, label: "FOG-FROG", scale: 3 },
-      { buf: f1, label: "BREATH", scale: 3 },
-      { buf: flat, label: "SILHOUETTE", scale: 1 },
-      { buf: f0, label: "1X", scale: 1 },
-      { buf: scene, label: "IN BATTLE 2X", scale: 2 },
-    ],
-    { cols: 5, gap: 10 },
-  ),
-  out("fogfrog.png"),
-);
-require("node:fs").writeFileSync(out("fogfrog.gif"), P.gif([f0, f1], { delay: 500, scale: 3 }));
-console.log("bounds", bb, "colours", P.colorCount(f0).length, "edges", Object.fromEntries(Object.entries(P.edgeCheck(f0)).map(([k, v]) => [k, v.length])));
 module.exports = { f0, f1 };
+
+// the gallery: the frog in battle, its silhouette and its idle loop
+if (require.main === module) {
+  const bb = P.bounds(f0);
+  const flat = new P.Buf(f0.w, f0.h);
+  for (let i = 0; i < f0.px.length; i++) if (f0.px[i] >>> 24) flat.px[i] = P.col(R.night[1]);
+
+  // battle strip: a dim marsh backdrop, the frog on its platform
+  const scene = new P.Buf(240, 112);
+  for (let y = 0; y < 112; y++) for (let x = 0; x < 240; x++) {
+    const v = 0.15 + (y / 112) * 0.35 + (P.fbm(x * 0.02, y * 0.05, 2, 3) - 0.5) * 0.2;
+    scene.pset(x, y, [R.night[1], R.night[2], R.water[1], R.marsh[1], R.marsh[2]][P.band(Math.max(0, Math.min(1, v)), 5, x, y, 0.3)]);
+  }
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 80; x++) {
+    const d = Math.hypot((x - 40) / 40, (y - 6) / 6);
+    if (d <= 1) scene.pset(130 + x, 92 + y, d > 0.82 ? R.marsh[0] : y < 5 ? R.marsh[3] : R.marsh[2]);
+  }
+  for (let y = 0; y < f0.h; y++) for (let x = 0; x < f0.w; x++) {
+    const p = f0.get(x, y);
+    if (p >>> 24) scene.pset(122 + x, 8 + y, p);
+  }
+
+  P.save(
+    P.sheet(
+      [
+        { buf: f0, label: "FOG-FROG", scale: 3 },
+        { buf: f1, label: "BREATH", scale: 3 },
+        { buf: flat, label: "SILHOUETTE", scale: 1 },
+        { buf: f0, label: "1X", scale: 1 },
+        { buf: scene, label: "IN BATTLE 2X", scale: 2 },
+      ],
+      { cols: 5, gap: 10 },
+    ),
+    out("fogfrog.png"),
+  );
+  require("node:fs").writeFileSync(out("fogfrog.gif"), P.gif([f0, f1], { delay: 500, scale: 3 }));
+  console.log("bounds", bb, "colours", P.colorCount(f0).length, "edges", Object.fromEntries(Object.entries(P.edgeCheck(f0)).map(([k, v]) => [k, v.length])));
+}

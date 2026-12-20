@@ -1,0 +1,35 @@
+#---------------------------------------------------------------------------------------------------------------------
+# nokémon, a butano project (see vendor/butano/template/Makefile for every setting). build.sh runs this in the
+# pinned devkitarm container after generating gen/ from tools/.
+#---------------------------------------------------------------------------------------------------------------------
+TARGET      	:=  nokemon
+BUILD       	:=  build-gba
+LIBBUTANO   	:=  vendor/butano/butano
+PYTHON      	:=  python3
+SOURCES     	:=  source
+INCLUDES    	:=  source gen/include
+DATA        	:=
+GRAPHICS    	:=  gen/graphics
+AUDIO       	:=
+AUDIOBACKEND	:=  null
+AUDIOTOOL		:=
+DMGAUDIO    	:=
+DMGAUDIOBACKEND	:=  null
+ROMTITLE    	:=  NOKEMON
+ROMCODE     	:=  NKMN
+USERFLAGS   	:=
+USERCXXFLAGS	:=
+USERASFLAGS 	:=
+USERLDFLAGS 	:=
+USERLIBDIRS 	:=
+USERLIBS    	:=
+DEFAULTLIBS 	:=
+STACKTRACE		:=
+USERBUILD   	:=
+EXTTOOL     	:=
+
+ifndef LIBBUTANOABS
+	export LIBBUTANOABS	:=	$(realpath $(LIBBUTANO))
+endif
+
+include $(LIBBUTANOABS)/butano.mak

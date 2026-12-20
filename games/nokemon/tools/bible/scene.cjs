@@ -329,20 +329,24 @@ const blit = (b, s, x, y) => {
     if (p >>> 24) b.pset(x + xx, y + yy, p);
   }
 };
-obj(4 * 16 + 14, (b) => blit(b, cloaked(), HOUSE.x - 14, 4 * 16 - 18), true);
+// the actors: in the game they're sprites, drawn over the screen rather than into it
+const CLOAK = { x: HOUSE.x - 14, y: 4 * 16 - 18 };
+const PLAYER = { x: 8 * 16 + 4, y: 6 * 16 - 18 };
+obj(4 * 16 + 14, (b) => blit(b, cloaked(), CLOAK.x, CLOAK.y), true);
 
 // the player, by the lantern
-obj(6 * 16 + 14, (b) => blit(b, toBuf(player.front[0]), 8 * 16 + 4, 6 * 16 - 18), true);
+obj(6 * 16 + 14, (b) => blit(b, toBuf(player.front[0]), PLAYER.x, PLAYER.y), true);
 
-// soft shadows under standing things
+// soft shadows under standing things (the player's first: it goes with him)
 const shadows = [
   [8 * 16 + 12, 6 * 16 + 13, 6], [HOUSE.x - 6, 4 * 16 + 13, 6], [LAN.x + 1, LAN.y + 1, 5],
 ];
 
-function render(night) {
+// opt.actors: false leaves the player and the cloaked figure out, for the game's background
+function render(night, { actors = true } = {}) {
   const b = new P.Buf(W, H);
   paintGround(b);
-  for (const [x, y, r] of shadows)
+  for (const [x, y, r] of actors ? shadows : shadows.slice(1))
     for (let xx = -r; xx <= r; xx++) for (const yy of [-1, 0]) {
       const p = P.unpack(b.get(x + xx, y + yy));
       if ((xx + yy) % 2 === 0 || Math.abs(xx) < r - 1) b.pset(x + xx, y + yy, P.mix(p, P.unpack(R.night[0]), 0.45));
@@ -360,7 +364,7 @@ function render(night) {
     b.pset(x, y, P.mix(p, P.unpack(night ? R.night[3] : R.fog[1]), a));
   }
 
-  objects.filter((o) => o.actor).forEach((o) => o.fn(b));
+  if (actors) objects.filter((o) => o.actor).forEach((o) => o.fn(b));
 
   if (night) {
     // night: darken towards navy, then warm pools of light (gba: darker palettes plus windows)
@@ -383,9 +387,12 @@ function render(night) {
 }
 
 const day = render(false), night = render(true);
-const big = (g) => ({ buf: g, scale: 8 });
-P.save(P.sheet([{ ...big(cloaked(false)), label: "BACK" }, { ...big(cloaked(true)), label: "FRONT" }, { buf: P.crop(day, 0, 40, 120, 60), label: "DAY", scale: 4 }, { buf: P.crop(night, 0, 40, 120, 60), label: "NIGHT", scale: 4 }], { cols: 4, gap: 10 }), out("cloak.png"));
-P.save(P.sheet([{ buf: day, label: "DAY 1X", scale: 1 }, { buf: night, label: "NIGHT 1X", scale: 1 }, { buf: day, label: "DAY", scale: 3 }, { buf: night, label: "NIGHT", scale: 3 }], { cols: 2, gap: 10 }), out("hollowmere.png"));
-const colours = new Set([...day.px]).size;
-console.log("day colours", colours, "night colours", new Set([...night.px]).size);
-module.exports = { day, night };
+module.exports = { day, night, render, cloaked, CLOAK, PLAYER };
+
+if (require.main === module) {
+  const big = (g) => ({ buf: g, scale: 8 });
+  P.save(P.sheet([{ ...big(cloaked(false)), label: "BACK" }, { ...big(cloaked(true)), label: "FRONT" }, { buf: P.crop(day, 0, 40, 120, 60), label: "DAY", scale: 4 }, { buf: P.crop(night, 0, 40, 120, 60), label: "NIGHT", scale: 4 }], { cols: 4, gap: 10 }), out("cloak.png"));
+  P.save(P.sheet([{ buf: day, label: "DAY 1X", scale: 1 }, { buf: night, label: "NIGHT 1X", scale: 1 }, { buf: day, label: "DAY", scale: 3 }, { buf: night, label: "NIGHT", scale: 3 }], { cols: 2, gap: 10 }), out("hollowmere.png"));
+  const colours = new Set([...day.px]).size;
+  console.log("day colours", colours, "night colours", new Set([...night.px]).size);
+}

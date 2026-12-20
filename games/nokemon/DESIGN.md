@@ -278,7 +278,8 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 - **Map authoring:** the Tiled editor (`.tmx` maps, one tileset per area, object layers for NPCs, warps, triggers and encounter zones). `tools/maps.ts` converts them into the game's map data.
 - **Maps:** 16x16 metatiles with two layers, plus collision and behaviour (grass, water, ledge, door, counter). Large maps stream rows and columns as they scroll. Edge connections and warps.
 - **Events:** NPCs, trainers, signs and triggers driven by a small script bytecode with flags and variables. The empty world is one flag that hides every townsperson.
-- **Text:** a variable-width font, with the cipher applied by the script compiler from each line's source sentence.
+- **Text:** a variable-width font, with the cipher applied by the script compiler from each line's source sentence. It's a Butano sprite font generated from the bible's glyphs (`gen/include/nk_font.h`): the widths start at the space, the sheet at `!`. Extra characters (so far `é`) follow ASCII 126.
+- **Sprite layers:** actors keep sprite priority 3 and sort by their feet (`z = -(feet y)`); the UI is on priority 0. Text sprites' z order is an `int8_t` in Butano, so UI z orders stay small.
 - **Save:** SRAM, two slots with a checksum (Butano's SRAM). It stores the clock as well.
 - **Site:**
   - The first built-in cart in the GBA SP's shelf (`src/main.ts`).
@@ -296,16 +297,21 @@ games/nokemon/
   tools/                   palette, sprites, monsters, tiles, maps, script, music
     bible/                 the art bible: approved art as codixel scripts, build.sh, the gallery (serve.ts)
     figure/                the 3d figure (figure.blend, poses, baku render scripts, render.sh) for traced sprites
+    assets.ts              the bible's art into gen/: indexed bmps and json, generated headers, the cart label
+    play.ts                runs the rom headless in the site's mgba core and saves screenshots (build/play)
   gen/                     generated assets (ignored)
+  vendor/butano/           butano at the pinned commit, fetched by build.sh (ignored)
   build/                   art bible gallery and figure renders (ignored)
 ```
 
-The art bible scripts are the source for the approved art until the scaffold ports them into the TypeScript tools that write `gen/`.
+The art bible scripts are the single source for the approved art: `tools/assets.ts` requires them directly (they only write their gallery images when run on their own). Palettes over the hardware's limit are reduced by merging the least visible colours, and each merge is printed (the player loses three: 16 colours into 15).
+
+Build with `games/nokemon/build.sh`: it fetches Butano 21.11.0 (pinned by commit), runs `tools/assets.ts`, builds in the `devkitpro/devkitarm` image (pinned by digest) and copies `nokemon.gba` and the label into `public/carts/`. Check a build with e.g. `bun tools/play.ts 90 shot:boot right:40 shot:walked`.
 
 ## Milestones
 
 1. **Art bible:** master palette, the player sprite, one test tileset (Hollowmere), one monster, the UI frame and the font. This locks the look.
-2. **Scaffold:** Butano in docker, a blank cart on the GBA SP shelf, the player walking on a test map.
+2. **Scaffold (done):** Butano in docker, the cart on the GBA SP shelf with its label, the player walking the Hollowmere test screen on the 16px grid (tap to turn, hold B to run, no collision yet), the cloaked figure standing by the house, and the location popup sliding in on boot.
 3. **Field:** metatile maps, connections, warps, collision, NPCs, text, scripts, the clock, day and night.
 4. **Battle:** wild battles, moves, types, status, experience, catching, the party and storage.
 5. **Content I:** Hollowmere, Greywash Shore, Route 1, Wirefield, gym 1, the first 20 monsters.
@@ -314,7 +320,7 @@ The art bible scripts are the source for the approved art until the scaffold por
 8. **The finale:** the reveal, the empty world, the beach cutscene, the boss battle, the ending dance, the credits and the post-game catch.
 9. **Audio:** both soundtracks, compared, then the chosen one finished.
 10. **Polish:** balance, the title screen, the cart label, save testing on real hardware.
-11. **Art review:** a big pass over every piece of art, side by side with gen 3, to perfect it. Until then a piece is approved once it's good enough, and its known flaws go in its notes. Known so far: the battle back sprite has a long neck and a cross-shaped ear mark, and the release hand is clipped at the frame edge. The portrait's face is a little wide and flat, with a hard light patch on one cheek.
+11. **Art review:** a big pass over every piece of art, side by side with gen 3, to perfect it. Until then a piece is approved once it's good enough, and its known flaws go in its notes. Known so far: the battle back sprite has a long neck and a cross-shaped ear mark, and the release hand is clipped at the frame edge. The portrait's face is a little wide and flat, with a hard light patch on one cheek. The player's overworld sprite has no shadow in the game yet (the bible baked it into the screen).
 
 ## Open
 

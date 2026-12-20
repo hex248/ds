@@ -2,8 +2,6 @@
 // with lowercase: caps and digits from the carts' 5x7 font, trimmed to their ink; lowercase drawn here.
 const { P, RAMPS: R, out } = require("./palette.cjs");
 const { font: base } = require("../../../shared/tools/font.ts");
-const { night } = require("./scene.cjs");
-const { f0: frog } = require("./frog.cjs");
 
 // 9 rows: 0-6 cap height, baseline at 6, 7-8 descenders
 const lower = {
@@ -12,6 +10,7 @@ const lower = {
   c: ["...", "...", ".##", "#..", "#..", "#..", ".##", "...", "..."],
   d: ["...#", "...#", ".###", "#..#", "#..#", "#..#", ".###", "....", "...."],
   e: ["....", "....", ".##.", "#..#", "####", "#...", ".###", "....", "...."],
+  é: ["..#.", ".#..", ".##.", "#..#", "####", "#...", ".###", "....", "...."],
   f: [".##", "#..", "###", "#..", "#..", "#..", "#..", "...", "..."],
   g: ["....", "....", ".###", "#..#", "#..#", "#..#", ".###", "...#", ".##."],
   h: ["#...", "#...", "###.", "#..#", "#..#", "#..#", "#..#", "....", "...."],
@@ -74,63 +73,71 @@ function panel(b, x, y, w, h) {
 }
 const cursor = (b, x, y) => { for (let i = 0; i < 4; i++) for (let j = -i; j <= i; j++) b.pset(x + 3 - i, y + 3 + j, ACCENT); };
 
-// --- overworld: a cloaked figure speaks -----------------------------------------------------------
-const field = new P.Buf(240, 160);
-field.px.set(night.px);
-panel(field, 4, 114, 232, 42);
-panel(field, 10, 106, 30, 12);
-text(field, 15, 108, "???", DIM);
-text(field, 12, 123, "ti sekaw htaeneb eht edit...", BRIGHT, INK);
-text(field, 12, 137, "ti sllac ot uoy oot.", BRIGHT, INK);
-for (let i = 0; i < 3; i++) for (let j = 0; j <= 2 - i; j++) field.pset(226 + j + i, 147 + i, ACCENT), field.pset(226 + 4 - j - i, 147 + i, ACCENT);
+module.exports = { glyph, textWidth, text, panel, cursor, INK, PANEL, EDGE, BRIGHT, DIM, ACCENT };
 
-// --- battle: a wild fogling ---------------------------------------------------------------------
-const battle = new P.Buf(240, 160);
-for (let y = 0; y < 160; y++) for (let x = 0; x < 240; x++) {
-  const v = 0.12 + (y / 112) * 0.42 + (P.fbm(x * 0.02, y * 0.05, 2, 3) - 0.5) * 0.18;
-  battle.pset(x, y, [R.night[0], R.night[1], R.water[1], R.marsh[0], R.marsh[1]][P.band(Math.max(0, Math.min(1, v)), 5, x, y, 0.3)]);
-}
-// distant treeline silhouettes and a fog band
-for (let x = 0; x < 240; x++) {
-  const h = 18 + Math.round(P.fbm(x * 0.06, 0, 3, 8) * 16);
-  for (let y = 54 - h; y < 54; y++) battle.pset(x, y, R.night[1]);
-  for (let y = 50; y < 58; y++) if (P.bt(x, y) < (58 - y) / 10) battle.pset(x, y, R.night[2]);
-}
-const pad = (cx, cy, rx, ry) => {
-  for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
-    const d = Math.hypot(x / rx, y / ry);
-    if (d <= 1) battle.pset(cx + x, cy + y, d > 0.85 ? R.marsh[0] : y < -ry * 0.2 ? R.marsh[2] : R.marsh[1]);
+// the gallery: the ui in place over the night screen and a battle
+if (require.main === module) {
+  const { night } = require("./scene.cjs");
+  const { f0: frog } = require("./frog.cjs");
+
+  // --- overworld: a cloaked figure speaks -----------------------------------------------------------
+  const field = new P.Buf(240, 160);
+  field.px.set(night.px);
+  panel(field, 4, 114, 232, 42);
+  panel(field, 10, 106, 30, 12);
+  text(field, 15, 108, "???", DIM);
+  text(field, 12, 123, "ti sekaw htaeneb eht edit...", BRIGHT, INK);
+  text(field, 12, 137, "ti sllac ot uoy oot.", BRIGHT, INK);
+  for (let i = 0; i < 3; i++) for (let j = 0; j <= 2 - i; j++) field.pset(226 + j + i, 147 + i, ACCENT), field.pset(226 + 4 - j - i, 147 + i, ACCENT);
+
+  // --- battle: a wild fogling ---------------------------------------------------------------------
+  const battle = new P.Buf(240, 160);
+  for (let y = 0; y < 160; y++) for (let x = 0; x < 240; x++) {
+    const v = 0.12 + (y / 112) * 0.42 + (P.fbm(x * 0.02, y * 0.05, 2, 3) - 0.5) * 0.18;
+    battle.pset(x, y, [R.night[0], R.night[1], R.water[1], R.marsh[0], R.marsh[1]][P.band(Math.max(0, Math.min(1, v)), 5, x, y, 0.3)]);
   }
-};
-pad(176, 74, 42, 7);
-pad(64, 116, 50, 8);
-for (let y = 0; y < frog.h; y++) for (let x = 0; x < frog.w; x++) {
-  const p = frog.get(x, y);
-  if (p >>> 24) battle.pset(128 + x, -10 + y, p);
-}
-// enemy box
-panel(battle, 6, 8, 104, 30);
-text(battle, 12, 13, "Fogling", BRIGHT, INK);
-text(battle, 84, 13, "Lv5", DIM);
-text(battle, 12, 26, "HP", DIM);
-for (let x = 0; x < 72; x++) for (let y = 0; y < 4; y++) battle.pset(28 + x, 27 + y, x < 58 ? (y === 0 ? R.marsh[5] : R.marsh[4]) : R.night[0]);
-// player box
-panel(battle, 130, 86, 106, 30);
-text(battle, 136, 91, "Ashling", BRIGHT, INK);
-text(battle, 210, 91, "Lv6", DIM);
-text(battle, 136, 104, "HP", DIM);
-for (let x = 0; x < 50; x++) for (let y = 0; y < 4; y++) battle.pset(152 + x, 105 + y, x < 19 ? (y === 0 ? R.lantern[2] : R.lantern[1]) : R.night[0]);
-text(battle, 206, 103, "8/21", DIM);
-// command area
-panel(battle, 0, 118, 240, 42);
-text(battle, 8, 126, "What will Ashling do?", BRIGHT, INK);
-panel(battle, 132, 120, 106, 38);
-const opts = [["Fight", 146, 127], ["Jar", 196, 127], ["Party", 146, 142], ["Run", 196, 142]];
-for (const [s, x, y] of opts) text(battle, x, y, s, s === "Fight" ? BRIGHT : DIM, INK);
-cursor(battle, 139, 128);
+  // distant treeline silhouettes and a fog band
+  for (let x = 0; x < 240; x++) {
+    const h = 18 + Math.round(P.fbm(x * 0.06, 0, 3, 8) * 16);
+    for (let y = 54 - h; y < 54; y++) battle.pset(x, y, R.night[1]);
+    for (let y = 50; y < 58; y++) if (P.bt(x, y) < (58 - y) / 10) battle.pset(x, y, R.night[2]);
+  }
+  const pad = (cx, cy, rx, ry) => {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+      const d = Math.hypot(x / rx, y / ry);
+      if (d <= 1) battle.pset(cx + x, cy + y, d > 0.85 ? R.marsh[0] : y < -ry * 0.2 ? R.marsh[2] : R.marsh[1]);
+    }
+  };
+  pad(176, 74, 42, 7);
+  pad(64, 116, 50, 8);
+  for (let y = 0; y < frog.h; y++) for (let x = 0; x < frog.w; x++) {
+    const p = frog.get(x, y);
+    if (p >>> 24) battle.pset(128 + x, -10 + y, p);
+  }
+  // enemy box
+  panel(battle, 6, 8, 104, 30);
+  text(battle, 12, 13, "Fogling", BRIGHT, INK);
+  text(battle, 84, 13, "Lv5", DIM);
+  text(battle, 12, 26, "HP", DIM);
+  for (let x = 0; x < 72; x++) for (let y = 0; y < 4; y++) battle.pset(28 + x, 27 + y, x < 58 ? (y === 0 ? R.marsh[5] : R.marsh[4]) : R.night[0]);
+  // player box
+  panel(battle, 130, 86, 106, 30);
+  text(battle, 136, 91, "Ashling", BRIGHT, INK);
+  text(battle, 210, 91, "Lv6", DIM);
+  text(battle, 136, 104, "HP", DIM);
+  for (let x = 0; x < 50; x++) for (let y = 0; y < 4; y++) battle.pset(152 + x, 105 + y, x < 19 ? (y === 0 ? R.lantern[2] : R.lantern[1]) : R.night[0]);
+  text(battle, 206, 103, "8/21", DIM);
+  // command area
+  panel(battle, 0, 118, 240, 42);
+  text(battle, 8, 126, "What will Ashling do?", BRIGHT, INK);
+  panel(battle, 132, 120, 106, 38);
+  const opts = [["Fight", 146, 127], ["Jar", 196, 127], ["Party", 146, 142], ["Run", 196, 142]];
+  for (const [s, x, y] of opts) text(battle, x, y, s, s === "Fight" ? BRIGHT : DIM, INK);
+  cursor(battle, 139, 128);
 
-P.save(
-  P.sheet([{ buf: field, label: "FIELD TEXT 2X", scale: 2 }, { buf: battle, label: "BATTLE 2X", scale: 2 }, { buf: field, label: "1X", scale: 1 }, { buf: battle, label: "1X", scale: 1 }], { cols: 2, gap: 10 }),
-  out("ui.png"),
-);
-console.log("ok", textWidth("ti sekaw htaeneb eht edit..."));
+  P.save(
+    P.sheet([{ buf: field, label: "FIELD TEXT 2X", scale: 2 }, { buf: battle, label: "BATTLE 2X", scale: 2 }, { buf: field, label: "1X", scale: 1 }, { buf: battle, label: "1X", scale: 1 }], { cols: 2, gap: 10 }),
+    out("ui.png"),
+  );
+  console.log("ok", textWidth("ti sekaw htaeneb eht edit..."));
+}

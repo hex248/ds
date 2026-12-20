@@ -1,2 +1,6 @@
 build/
+build-gba/
 gen/
+vendor/
+*.gba
+*.elf
