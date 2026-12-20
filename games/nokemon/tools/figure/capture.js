@@ -51,7 +51,8 @@ export function landmarks(view) {
   return out;
 }
 
-// parts: 1 arm.L, 2 arm.R, 3 body (torso, neck, head), 4 hair, 5 jar
+// parts: 1 arm.L, 2 arm.R, 3 body (torso, neck, head), 4 hair, 5 jar, and a costume's own meshes
+// whatever their "part" property says (dress.js)
 export function rays(view) {
   const S = C.scene, body = D.objects.get('GEO-body_male_stylized');
   const polys = body.data.polygons, faceArm = new Int8Array(polys.length);
@@ -67,7 +68,7 @@ export function rays(view) {
     const [hit, loc, , face, ob] = S.ray_cast(dg, origin, dir.mul(-1));
     if (!hit) { depth.push(-1); part.push(0); continue; }
     depth.push(+Vector(loc).sub(origin).length.toFixed(4));
-    part.push(ob.name === 'Hair' ? 4 : ob.name === 'Jar' ? 5 : ob.name === body.name ? faceArm[face] || 3 : 3);
+    part.push(ob.name === 'Hair' ? 4 : ob.name === 'Jar' ? 5 : ob.name === body.name ? faceArm[face] || 3 : (ob['part'] ?? 3));
   }
   return { depth, part };
 }

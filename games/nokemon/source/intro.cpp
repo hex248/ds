@@ -90,7 +90,7 @@ namespace
     constexpr int message_y = 14;
     constexpr int message_height = 6;
     constexpr int edith_x = 88;
-    constexpr int edith_y = 24;
+    constexpr int edith_y = 88 - portrait::height;
     constexpr bn::fixed fog_alpha = 0.6;
     constexpr bn::fixed field_alpha = 0.375;
 }
@@ -302,7 +302,7 @@ intro::intro() :
     _layer(0, 0),
     _text(_layer, 0, message_y, 30, message_height),
     _fog(bn::regular_bg_items::evolution_fog.create_bg(0, 0)),
-    _edith(bn::sprite_items::portrait_edith.create_sprite(0, 0))
+    _edith(bn::sprite_items::portrait_edith)
 {
     fade(1);
     _fog.set_priority(2);

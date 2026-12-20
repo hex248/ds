@@ -11,6 +11,7 @@
 #include "menu.h"
 #include "monster.h"
 #include "screens.h"
+#include "portrait.h"
 #include "state.h"
 #include "text_box.h"
 #include "ui_layer.h"
@@ -162,7 +163,7 @@ private:
     front_sprite _foe;
     bn::optional<bn::sprite_ptr> _back;
     bn::optional<bn::sprite_ptr> _trainer;
-    bn::optional<bn::sprite_ptr> _portrait;
+    bn::optional<portrait> _portrait;
     bn::sprite_ptr _jar;
     bn::vector<bn::sprite_ptr, 12> _foe_labels;
     bn::vector<bn::sprite_ptr, 16> _player_labels;

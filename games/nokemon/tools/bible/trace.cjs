@@ -10,6 +10,8 @@ const O = R.outline[0];
 const IDS = {
   skin: [255, 0, 0], shirt: [0, 255, 0], jeans: [0, 0, 255], band: [255, 255, 0],
   hair: [255, 0, 255], jar: [0, 255, 255], strap: [255, 188, 0], eye: [255, 255, 255],
+  // the costumes' own (figure/dress.js)
+  hat: [188, 0, 255], gear: [0, 188, 255], beard: [255, 0, 188], coat: [188, 255, 0], boot: [0, 255, 188],
 };
 const RAMP = {
   skin: [R.skin[1], R.skin[2], R.skin[3]],
@@ -20,6 +22,11 @@ const RAMP = {
   strap: [R.leather[0], R.leather[1], R.leather[1]],
   jar: [R.fog[0], R.fog[1], R.fog[2]],
   eye: [R.bone[3], R.bone[4], R.bone[4]],
+  hat: R.shirt,
+  gear: [R.outline[0], R.night[1], R.stone[3]],
+  beard: R.hair,
+  coat: R.shirt,
+  boot: [R.wood[0], R.wood[1], R.wood[2]],
 };
 const NAMES = Object.keys(IDS);
 const HAIR_PART = 4;
@@ -102,7 +109,9 @@ function straighten(cells, w, h, band, under) {
 // opt.bands: [lo, hi] quantiles for the shade bands; opt.open: edges cut by the frame (no outline).
 // opt.smooth: how many smoothing passes over the bands. opt.blur: { region: radius } blurs a region's
 // shading first, for cloth that should drape over the body's forms rather than follow them.
-function trace(frames, { w, h, k = 8, bands: [qlo, qhi] = [0.35, 0.8], open = { bottom: true }, smooth: passes = 1, blur = {} } = {}) {
+// opt.ramps: { region: [dark, mid, light] } recolours regions, for someone other than the player.
+function trace(frames, { w, h, k = 8, bands: [qlo, qhi] = [0.35, 0.8], open = { bottom: true }, smooth: passes = 1, blur = {}, ramps = {} } = {}) {
+  const ramp = { ...RAMP, ...ramps };
   const sampled = frames.map((f) => sample(f, w, h, k));
   for (const cells of sampled) for (const [region, r] of Object.entries(blur)) {
     const l = cells.map((c) => c?.l);
@@ -156,7 +165,7 @@ function trace(frames, { w, h, k = 8, bands: [qlo, qhi] = [0.35, 0.8], open = { 
     const out = new P.Buf(w, h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const c = at(x, y);
-      if (c) out.pset(x, y, RAMP[c.k][smooth[idx(x, y)]]);
+      if (c) out.pset(x, y, ramp[c.k][smooth[idx(x, y)]]);
     }
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (!at(x, y)) continue;

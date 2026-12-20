@@ -7,6 +7,7 @@
 #include "bn_string.h"
 #include "bn_vector.h"
 
+#include "portrait.h"
 #include "text_box.h"
 #include "ui_layer.h"
 
@@ -78,7 +79,7 @@ private:
     ui_layer _layer;
     text_box _text;
     bn::regular_bg_ptr _fog;
-    bn::sprite_ptr _edith;
+    portrait _edith;
     bn::optional<name_entry> _entry;
     step _step = step::fade_in;
     int _frame = 0;

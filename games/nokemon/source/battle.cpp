@@ -34,10 +34,10 @@ namespace
     constexpr int back_x = 32;
     constexpr int back_y = 58;
     constexpr int trainer_frames = 4;
-    // the foe trainer's portrait stands where their monster will
-    constexpr int portrait_size = 64;
-    constexpr int portrait_x = foe_x + (96 - portrait_size) / 2;
-    constexpr int portrait_y = foe_feet - portrait_size;
+    // the foe trainer's portrait stands where their monster will, in front of its pad: it's taller than
+    // the screen above the pad, so its feet are just above the message box
+    constexpr int portrait_x = foe_x + (96 - portrait::width) / 2;
+    constexpr int portrait_y = 102 - portrait::height;
     // the prize money stops here
     constexpr int max_money = 999999;
 
@@ -169,8 +169,8 @@ battle::battle(int trainer, int species, int level, int backdrop) :
         const data::trainer_data& t = _trainer_data();
         const data::trainer_class_data& kind = data::trainer_classes[t.kind];
         _foe.set_visible(false);
-        _portrait = kind.portrait.create_sprite(0, 0);
-        _portrait->set_top_left_position(-portrait_size, portrait_y);
+        _portrait.emplace(kind.portrait);
+        _portrait->set_top_left_position(-portrait::width, portrait_y);
         _portrait->set_bg_priority(sprite_priority);
         _say(sentence(kind.name, " ", t.name, " wants to battle!"), true);
         _push(event_kind::portrait_out);
@@ -1227,7 +1227,8 @@ void battle::_animate_intro()
 
     if(_portrait)
     {
-        _portrait->set_top_left_position(-portrait_size + ((portrait_x + portrait_size) * f) / intro_frames, portrait_y);
+        _portrait->set_top_left_position(-portrait::width + ((portrait_x + portrait::width) * f) / intro_frames,
+                                         portrait_y);
     }
     _trainer->set_top_left_position(bn::display::width() - ((bn::display::width() - back_x) * f) / intro_frames,
                                     back_y);

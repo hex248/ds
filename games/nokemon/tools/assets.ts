@@ -151,22 +151,39 @@ const SPRITES: [string, Buf[]][] = [];
   });
 }
 
-// --- the trainers' battle portraits: 64x64. until each is drawn, its character's front at 2x ----------
+// --- the trainers' battle portraits: 64x96, as three 64x32 strips. the traced ones (bible/trainers.cjs);
+// until each is drawn, its character's front at 2x, standing at the foot of the frame -----------------
 
-for (const name of TRAINER_SPRITES) {
-  const entry = SPRITES.find(([n]) => n === name);
-  if (!entry) throw new Error(`a trainer class has no character sprite "${name}"`);
-  const front = entry[1][0];
-  const portrait = new P.Buf(64, 64);
-  for (let y = 0; y < 64; y++)
-    for (let x = 0; x < 32; x++) {
-      const v = front.get(Math.floor(x / 2), Math.floor(y / 2));
-      if (v >>> 24) portrait.pset(16 + x, y, v);
+{
+  const { PORTRAITS } = require("./bible/trainers.cjs");
+  for (const name of TRAINER_SPRITES) {
+    let portrait: Buf = PORTRAITS[name];
+    if (!portrait) {
+      const entry = SPRITES.find(([n]) => n === name);
+      if (!entry) throw new Error(`a trainer class has no character sprite "${name}"`);
+      const front = entry[1][0];
+      portrait = new P.Buf(64, 96);
+      for (let y = 0; y < 64; y++)
+        for (let x = 0; x < 32; x++) {
+          const v = front.get(Math.floor(x / 2), Math.floor(y / 2));
+          if (v >>> 24) portrait.pset(16 + x, 32 + y, v);
+        }
     }
-  write(`portrait_${name}`, portrait, palette(`portrait_${name}`, [portrait], 15), 4, {
-    type: "sprite",
-    bpp_mode: "bpp_4",
-  });
+    const strips = [0, 1, 2].map((i) => {
+      const strip = new P.Buf(64, 32);
+      for (let y = 0; y < 32; y++)
+        for (let x = 0; x < 64; x++) {
+          const v = portrait.get(x, i * 32 + y);
+          if (v >>> 24) strip.pset(x, y, v);
+        }
+      return strip;
+    });
+    write(`portrait_${name}`, column(strips), palette(`portrait_${name}`, strips, 15), 4, {
+      type: "sprite",
+      height: 32,
+      bpp_mode: "bpp_4",
+    });
+  }
 }
 
 const nights: string[] = [];
