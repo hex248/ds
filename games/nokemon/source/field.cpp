@@ -225,6 +225,13 @@ void field::open_box()
     _overlay = overlay::box;
 }
 
+void field::open_shop(int shop)
+{
+    _hide_world();
+    _shop.emplace(_ui, shop);
+    _overlay = overlay::shop;
+}
+
 actor* field::npc(int index)
 {
     if(index < 0 || index >= _npcs.size() || _npcs[index].gone)
@@ -939,6 +946,15 @@ void field::_update_overlay()
         if(! _box->update())
         {
             _box.reset();
+            _close_overlay();
+        }
+
+        break;
+
+    case overlay::shop:
+        if(! _shop->update())
+        {
+            _shop.reset();
             _close_overlay();
         }
 

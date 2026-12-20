@@ -54,6 +54,8 @@ public:
 
     void open_box();
 
+    void open_shop(int shop);
+
     // a wild monster has jumped out, or a trainer wants to battle, and the transition has played
     [[nodiscard]] bool battle_ready() const
     {
@@ -110,6 +112,7 @@ private:
         bag,
         item_target,
         box,
+        shop,
         save_question,
         question
     };
@@ -175,6 +178,7 @@ private:
     bn::optional<party_screen> _party;
     bn::optional<bag_screen> _bag;
     bn::optional<box_screen> _box;
+    bn::optional<shop_screen> _shop;
     int _pending_item = -1;
     bool _answer = false;
 

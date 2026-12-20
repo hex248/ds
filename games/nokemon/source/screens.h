@@ -135,6 +135,55 @@ private:
     void _describe();
 };
 
+// a shop: buy from its stock or sell from the bag at half price, a few at a time
+class shop_screen
+{
+
+public:
+    shop_screen(ui_layer& layer, int shop);
+    ~shop_screen();
+
+    // false once closed
+    bool update();
+
+private:
+    static constexpr int rows = 7;
+
+    enum class mode : uint8_t
+    {
+        // buy, sell or leave
+        choose,
+        list,
+        quantity,
+        // a line that waits for a or b
+        told
+    };
+
+    screen_origin _origin;
+    ui_layer& _layer;
+    int _shop;
+    mode _mode = mode::choose;
+    bool _selling = false;
+    bn::vector<int8_t, data::items_count> _items;
+    int _selected = 0;
+    int _top = 0;
+    int _count = 1;
+    bn::optional<menu> _choice;
+    bn::vector<bn::sprite_ptr, 48> _labels;
+    bn::vector<bn::sprite_ptr, 32> _about;
+    bn::vector<bn::sprite_ptr, 16> _money;
+    bn::sprite_ptr _cursor;
+
+    [[nodiscard]] int _price(int item) const;
+    void _open_choice();
+    void _open_list(bool selling);
+    void _draw_list();
+    void _draw_money();
+    void _draw_quantity();
+    void _say(const bn::string_view& text);
+    void _trade();
+};
+
 // moves monsters between the party and the box
 class box_screen
 {

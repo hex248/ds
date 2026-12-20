@@ -8,6 +8,7 @@ import { ENCOUNTERS } from "../data/encounters.ts";
 import { ITEMS } from "../data/items.ts";
 import { MONSTERS } from "../data/monsters.ts";
 import { MOVES } from "../data/moves.ts";
+import { SHOPS } from "../data/shops.ts";
 import { TRAINER_CLASSES, TRAINERS } from "../data/trainers.ts";
 import { CHART, TYPES } from "../data/types.ts";
 import { ART, artOf } from "./monsters.ts";
@@ -20,6 +21,7 @@ export const MOVE_IDS = Object.keys(MOVES);
 export const ITEM_IDS = Object.keys(ITEMS);
 export const ENCOUNTER_IDS = Object.keys(ENCOUNTERS);
 export const TRAINER_IDS = Object.keys(TRAINERS);
+export const SHOP_IDS = Object.keys(SHOPS);
 export const TRAINER_CLASS_IDS = Object.keys(TRAINER_CLASSES);
 const AIS = ["route", "gym", "leader"];
 
@@ -31,6 +33,8 @@ const USES = ["heal", "cure", "capture", "repel"];
 const str = (s: string) => JSON.stringify(s);
 
 function check() {
+  for (const [id, stock] of Object.entries(SHOPS))
+    for (const item of stock) if (!ITEMS[item]) throw new Error(`data/shops.ts: ${id} sells an unknown item "${item}"`);
   for (const [id, t] of Object.entries(TRAINERS)) {
     if (!TRAINER_CLASSES[t.class]) throw new Error(`data/trainers.ts: ${id} has an unknown class "${t.class}"`);
     if (!t.party.length || t.party.length > 4) throw new Error(`data/trainers.ts: ${id} needs 1 to 4 monsters`);
@@ -123,6 +127,9 @@ export function buildData(include: string, source: string) {
     return `{ ${t.rate}, ${slots("day", t.day)}, ${slots("night", t.night)} }`;
   });
 
+  const stocks = Object.entries(SHOPS).map(
+    ([id, stock]) => `constexpr uint8_t ${id}_stock[] = { ${stock.map((i) => ITEM_IDS.indexOf(i)).join(", ")} };`,
+  );
   const parties: string[] = [];
   const classes = Object.values(TRAINER_CLASSES).map(
     (c) => `{ ${str(c.name)}, ${c.prize}, ai(${AIS.indexOf(c.ai)}), bn::sprite_items::portrait_${c.sprite} }`,
@@ -285,6 +292,8 @@ export function buildData(include: string, source: string) {
       "};",
       "",
       "extern const move_data moves[moves_count];",
+      "// what each shop sells",
+      "extern const bn::span<const uint8_t> shops[];",
       "extern const trainer_class_data trainer_classes[];",
       "extern const trainer_data trainers[trainers_count];",
       "extern const monster_data monsters[monsters_count];",
@@ -317,6 +326,7 @@ export function buildData(include: string, source: string) {
       ...learnsets,
       ...tables,
       ...parties,
+      ...stocks,
       "}",
       "",
       `const uint8_t chart[types_count][types_count] = { ${chart.map((r) => `{ ${r.join(", ")} }`).join(", ")} };`,
@@ -335,6 +345,10 @@ export function buildData(include: string, source: string) {
       "",
       "const encounter_table encounters[] = {",
       ...encounters.map((m) => `    ${m},`),
+      "};",
+      "",
+      "const bn::span<const uint8_t> shops[] = {",
+      ...SHOP_IDS.map((id) => `    bn::span<const uint8_t>(${id}_stock),`),
       "};",
       "",
       "const trainer_class_data trainer_classes[] = {",

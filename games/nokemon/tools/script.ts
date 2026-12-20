@@ -20,10 +20,12 @@
 //
 // trainers (data/trainers.ts): battle trainer starts a battle, and the script carries on after it once
 // it's won (or, for a story battle, lost too); beaten trainer label jumps if they've been beaten.
+// shop name opens a shop (data/shops.ts).
 
 import { createRequire } from "node:module";
 import { ITEMS } from "../data/items.ts";
 import { MONSTERS } from "../data/monsters.ts";
+import { SHOPS } from "../data/shops.ts";
 import { TRAINERS } from "../data/trainers.ts";
 
 const require = createRequire(import.meta.url);
@@ -54,6 +56,7 @@ export const OPS = [
   "ask",
   "battle",
   "beaten",
+  "shop",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -288,6 +291,12 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           if (trainer < 0) throw new Error(`${where}: no trainer "${args[0]}"`);
           code.push(op(cmd), trainer);
           if (cmd === "beaten") jump(args[1], where);
+          return;
+        }
+        case "shop": {
+          const shop = Object.keys(SHOPS).indexOf(args[0]);
+          if (shop < 0) throw new Error(`${where}: no shop "${args[0]}"`);
+          code.push(op("shop"), shop);
           return;
         }
         case "ask":

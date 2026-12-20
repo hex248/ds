@@ -242,6 +242,12 @@ void script::update(field& host)
             host.start_battle(code[_pc - 1]);
             break;
 
+        case op::shop_:
+            host.open_shop(code[_pc + 1]);
+            _saying = true;
+            _pc += 2;
+            break;
+
         case op::beaten_:
             _pc = s.beaten[code[_pc + 1]] ? u16(_pc + 2) : _pc + 4;
             break;

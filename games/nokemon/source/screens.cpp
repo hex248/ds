@@ -504,6 +504,296 @@ int bag_screen::update()
     return menu::waiting;
 }
 
+// --- the shop -------------------------------------------------------------------------------------------
+
+namespace
+{
+    constexpr bn::string_view shop_options[] = { "Buy", "Sell", "Leave" };
+    // the most of one thing at once
+    constexpr int max_trade = 99;
+    constexpr int max_money = 999999;
+}
+
+shop_screen::shop_screen(ui_layer& layer, int shop) :
+    _origin(layer),
+    _layer(layer),
+    _shop(shop),
+    _cursor(make_cursor())
+{
+    _layer.panel(0, 14, 30, 6);
+    _draw_money();
+    _open_choice();
+}
+
+shop_screen::~shop_screen()
+{
+    _layer.clear();
+}
+
+int shop_screen::_price(int item) const
+{
+    int price = data::items[item].price;
+    return _selling ? price / 2 : price;
+}
+
+void shop_screen::_open_choice()
+{
+    _mode = mode::choose;
+    _labels.clear();
+    _layer.clear(1, 1, 20, 13);
+    _layer.clear(21, 6, 8, 4);
+    _cursor.set_visible(false);
+    _choice.emplace(_layer, 1, 1, 8, 7, shop_options, 1, true, _selling ? 1 : 0);
+    _say("Welcome! What can I do for you?");
+}
+
+void shop_screen::_open_list(bool selling)
+{
+    _selling = selling;
+    _items.clear();
+
+    if(selling)
+    {
+        const game_state& s = state();
+
+        for(int item = 0; item < data::items_count; ++item)
+        {
+            if(s.bag[item])
+            {
+                _items.push_back(int8_t(item));
+            }
+        }
+    }
+    else
+    {
+        for(uint8_t item : data::shops[_shop])
+        {
+            _items.push_back(int8_t(item));
+        }
+    }
+
+    _selected = 0;
+    _top = 0;
+    _mode = mode::list;
+    _cursor.set_visible(true);
+    _draw_list();
+}
+
+void shop_screen::_draw_list()
+{
+    const game_state& s = state();
+    _labels.clear();
+    _layer.panel(1, 1, 20, 13);
+    int count = _items.size() + 1;
+
+    for(int row = 0; row < rows && _top + row < count; ++row)
+    {
+        int entry = _top + row;
+        int y = 12 + row * 14;
+
+        if(entry == _items.size())
+        {
+            ui_text::print(_labels, 22, y, "Back", tone::dim);
+            continue;
+        }
+
+        int item = _items[entry];
+        ui_text::print(_labels, 22, y, data::items[item].name);
+        bn::string<16> right = bn::to_string<8>(_price(item));
+
+        if(_selling)
+        {
+            right.append("  x");
+            right.append(bn::to_string<4>(s.bag[item]));
+        }
+
+        ui_text::print_right(_labels, 156, y, right, tone::dim);
+    }
+
+    _cursor.set_top_left_position(12, 12 + (_selected - _top) * 14 + 5);
+    _say(_selected < _items.size() ? bn::string_view(data::items[_items[_selected]].about) :
+                                     bn::string_view(_selling ? "Done selling." : "Done buying."));
+}
+
+void shop_screen::_draw_money()
+{
+    _money.clear();
+    _layer.panel(21, 1, 8, 4);
+    ui_text::print(_money, 176, 10, "Coins", tone::dim);
+    ui_text::print_right(_money, 226, 22, bn::to_string<8>(state().money));
+}
+
+void shop_screen::_draw_quantity()
+{
+    _layer.panel(21, 6, 8, 4);
+    bn::vector<bn::sprite_ptr, 16>& out = _money;
+    _draw_money();
+    bn::string<8> count = "x";
+    count.append(bn::to_string<4>(_count));
+    ui_text::print(out, 176, 50, count);
+    ui_text::print_right(out, 226, 62, bn::to_string<8>(_price(_items[_selected]) * _count), tone::dim);
+}
+
+void shop_screen::_say(const bn::string_view& text)
+{
+    _about.clear();
+    bn::string<160> wrapped;
+    ui_text::wrap(text, 220, wrapped);
+    int line = 0;
+    int start = 0;
+
+    for(int index = 0; index <= wrapped.size() && line < 2; ++index)
+    {
+        if(index == wrapped.size() || wrapped[index] == '\n' || wrapped[index] == '\f')
+        {
+            ui_text::print(_about, 8, 118 + line * 14, bn::string_view(wrapped.data() + start, index - start));
+            start = index + 1;
+            ++line;
+        }
+    }
+}
+
+void shop_screen::_trade()
+{
+    game_state& s = state();
+    int item = _items[_selected];
+    int total = _price(item) * _count;
+    bn::string<96> line;
+
+    if(_selling)
+    {
+        s.bag[item] = uint8_t(s.bag[item] - _count);
+        s.money = int32_t(bn::min(int(s.money) + total, max_money));
+        line.append("Sold ");
+    }
+    else if(total > s.money)
+    {
+        _say("You haven't got enough coins for that.");
+        _mode = mode::told;
+        return;
+    }
+    else
+    {
+        s.money -= total;
+        s.bag[item] = uint8_t(bn::min(s.bag[item] + _count, max_trade));
+        line.append("Here you are: ");
+    }
+
+    line.append(bn::to_string<4>(_count));
+    line.append(" ");
+    line.append(data::items[item].name);
+    line.append(_count > 1 ? "s" : "");
+    line.append(_selling ? " for " : ", for ");
+    line.append(bn::to_string<8>(total));
+    line.append(" coins.");
+    _draw_money();
+    _layer.clear(21, 6, 8, 4);
+    _say(line);
+    _mode = mode::told;
+}
+
+bool shop_screen::update()
+{
+    switch(_mode)
+    {
+
+    case mode::choose:
+    {
+        int chosen = _choice->update();
+
+        if(chosen == menu::waiting)
+        {
+            return true;
+        }
+
+        _choice.reset();
+
+        if(chosen == menu::cancelled || chosen == 2)
+        {
+            return false;
+        }
+
+        _open_list(chosen == 1);
+        return true;
+    }
+
+    case mode::list:
+    {
+        int count = _items.size() + 1;
+
+        if(bn::keypad::b_pressed() || (bn::keypad::a_pressed() && _selected == _items.size()))
+        {
+            _open_choice();
+        }
+        else if(bn::keypad::a_pressed())
+        {
+            _count = 1;
+            _mode = mode::quantity;
+            _draw_quantity();
+        }
+        else if(bn::keypad::up_pressed() || bn::keypad::down_pressed())
+        {
+            _selected = (_selected + (bn::keypad::up_pressed() ? count - 1 : 1)) % count;
+            _top = bn::clamp(_top, _selected - rows + 1, _selected);
+            _draw_list();
+        }
+
+        return true;
+    }
+
+    case mode::quantity:
+    {
+        int item = _items[_selected];
+        int most = _selling ? state().bag[item] : max_trade - state().bag[item];
+        most = bn::max(most, 1);
+
+        if(bn::keypad::b_pressed())
+        {
+            _layer.clear(21, 6, 8, 4);
+            _draw_money();
+            _mode = mode::list;
+        }
+        else if(bn::keypad::a_pressed())
+        {
+            _trade();
+        }
+        else if(bn::keypad::up_pressed() || bn::keypad::down_pressed() || bn::keypad::left_pressed() ||
+                bn::keypad::right_pressed())
+        {
+            // up and down by one, left and right by ten
+            int step = bn::keypad::up_pressed() ? 1 : bn::keypad::down_pressed() ? -1 : bn::keypad::right_pressed() ?
+                                                                                     10 : -10;
+            _count = bn::clamp(_count + step, 1, most);
+            _draw_quantity();
+        }
+
+        return true;
+    }
+
+    case mode::told:
+        if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
+        {
+            if(_selling)
+            {
+                // what's left to sell
+                _open_list(true);
+            }
+            else
+            {
+                _layer.clear(21, 6, 8, 4);
+                _draw_money();
+                _mode = mode::list;
+                _draw_list();
+            }
+        }
+
+        return true;
+
+    default:
+        return true;
+    }
+}
+
 // --- the box --------------------------------------------------------------------------------------------
 
 box_screen::box_screen(ui_layer& layer) :
