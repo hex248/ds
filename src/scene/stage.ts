@@ -16,6 +16,7 @@ import {
 } from "three";
 import { DS_LAYOUT, frameSize, type ScreenLayout, type TouchInput } from "../emu/protocol";
 import { Cart, type CartSpec } from "./carts";
+import { CONSOLES, type ConsoleId } from "./consoles";
 import { Device, SCREEN_LAYER } from "./device";
 import { Director } from "./director";
 import { createIdleCard } from "./idle-card";
@@ -61,20 +62,40 @@ export interface StageEvents {
   touch(touch: TouchInput): void;
   /** A cartridge on the shelf was clicked or tapped. */
   pick(cart: Cart): void;
+  /** A console in the selector was clicked or tapped. */
+  chooseConsole(id: ConsoleId): void;
   /** Called every animation frame before drawing; dt in seconds. */
   frame(dt: number): void;
   /** The tracking band has started to pass the middle of the frame. */
   trackingPass(): void;
 }
 
+/** What goes on a console's shelf: its built-in games and the ghost for the player's own. */
+export type Shelves = Record<ConsoleId, { carts: CartSpec[]; ghost: CartSpec }>;
+
+/** A console on the stage: its handheld and the director that moves it and its shelf. */
+interface Seat {
+  device: Device;
+  director: Director;
+  /** 0 put away, 1 out; eased towards whether it's the chosen one. */
+  out: number;
+}
+
+/** Seconds a console takes to sink away, or come out, when another is chosen. */
+const SWAP_TIME = 1.1;
+
+const easeInOut = (t: number) => t * t * (3 - 2 * t);
+
 const offscreenTarget = (type?: typeof HalfFloatType) =>
   new WebGLRenderTarget(1, 1, { type, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: true });
 
 export class Stage {
   readonly renderer: WebGLRenderer;
-  readonly device: Device;
-  readonly director: Director;
   readonly wraith: Wraith;
+  /** The console out on the stage; the others are put away. */
+  active: ConsoleId = "ds";
+  private seats: Record<ConsoleId, Seat>;
+  private swapped: (() => void) | null = null;
   readonly selector: Selector;
   /**
    * Objects the pointer can pick out, while something needs them (the broken
@@ -106,22 +127,25 @@ export class Stage {
 
   private constructor(
     canvas: HTMLCanvasElement,
-    device: Device,
-    carts: Cart[],
+    consoles: Record<ConsoleId, { device: Device; carts: Cart[] }>,
     wraith: Wraith,
     frameTexture: DataTexture,
     private events: StageEvents,
   ) {
     this.renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     this.renderer.setClearColor(0x000000, 1);
-    this.device = device;
-    this.director = new Director(device, carts);
     this.frameTexture = frameTexture;
-    this.scene.add(device.root);
+    const seat = ({ device, carts }: { device: Device; carts: Cart[] }, out: number): Seat => {
+      this.scene.add(device.root);
+      for (const cart of carts) this.scene.add(cart.root);
+      return { device, director: new Director(device, carts), out };
+    };
+    this.seats = { ds: seat(consoles.ds, 1), gbasp: seat(consoles.gbasp, 0) };
+    this.place(this.seats.gbasp);
     this.wraith = wraith;
     this.scene.add(wraith.root);
-    for (const cart of carts) this.scene.add(cart.root);
-    this.selector = new Selector(device);
+    this.selector = new Selector(Object.values(this.seats).map((s) => s.device));
+    this.selector.selected = this.active;
     this.scene.add(this.selector.root);
 
     this.tape.texture.minFilter = NearestFilter;
@@ -140,16 +164,72 @@ export class Stage {
     this.renderer.setAnimationLoop(() => this.render());
   }
 
-  static async create(canvas: HTMLCanvasElement, events: StageEvents, carts: CartSpec[], ghost: CartSpec) {
+  static async create(canvas: HTMLCanvasElement, events: StageEvents, shelves: Shelves) {
     const frameTexture = createFrameTexture(DS_LAYOUT);
     const idle = createIdleCard();
     const base = import.meta.env.BASE_URL;
-    const [device, loaded, wraith] = await Promise.all([
-      Device.load(`${base}models/ds.glb`, `${base}models/ds-pieces.glb`, frameTexture, idle),
-      Cart.loadAll(`${base}models/cart.glb`, carts, ghost),
-      Wraith.load(`${base}models/wraith.glb`),
-    ]);
-    return new Stage(canvas, device, loaded, wraith, frameTexture, events);
+    const load = async (id: ConsoleId) => {
+      const spec = CONSOLES[id];
+      const [device, carts] = await Promise.all([
+        Device.load(spec, base, frameTexture, idle),
+        Cart.loadAll(spec, base, shelves[id].carts, shelves[id].ghost),
+      ]);
+      return { device, carts };
+    };
+    const [ds, gbasp, wraith] = await Promise.all([load("ds"), load("gbasp"), Wraith.load(`${base}models/wraith.glb`)]);
+    return new Stage(canvas, { ds, gbasp }, wraith, frameTexture, events);
+  }
+
+  /** The handheld out on the stage. */
+  get device() {
+    return this.seats[this.active].device;
+  }
+
+  /** The director of the console out on the stage. */
+  get director() {
+    return this.seats[this.active].director;
+  }
+
+  /** The console a cartridge belongs to. */
+  consoleOf(cart: Cart): ConsoleId {
+    for (const [id, seat] of Object.entries(this.seats) as [ConsoleId, Seat][]) {
+      if (seat.director.carts.includes(cart)) return id;
+    }
+    throw new Error(`no console has ${cart.spec.id}`);
+  }
+
+  /** Every console's director. */
+  directors() {
+    return Object.values(this.seats).map((seat) => seat.director);
+  }
+
+  /** Every console's shelf of cartridges. */
+  cartsOf(id: ConsoleId) {
+    return this.seats[id].director.carts;
+  }
+
+  /**
+   * Puts the console that's out away, sinking into the dark as its shelf rises out
+   * of view, and brings `id` out the same way. Resolves once it's out.
+   */
+  setConsole(id: ConsoleId): Promise<void> {
+    if (id === this.active) return Promise.resolve();
+    this.swapped?.();
+    this.active = id;
+    this.selector.selected = id;
+    this.director.hovered = null;
+    const layout = CONSOLES[id].layout;
+    this.setLayout(layout);
+    return new Promise((resolve) => {
+      this.swapped = resolve;
+    });
+  }
+
+  /** Puts a console where its `out` says: sunk away, out, or between. */
+  private place(seat: Seat) {
+    const away = 1 - easeInOut(seat.out);
+    seat.device.away = away;
+    seat.director.away = away;
   }
 
   setFrame(pixels: Uint8Array) {
@@ -252,6 +332,8 @@ export class Stage {
   private screenPoint(event: PointerEvent, clamp: boolean): TouchInput {
     this.aim(event);
     const screen = this.device.screens.bottom;
+    // a console with no touch screen
+    if (!screen) return null;
     const { width, height } = this.layout.bottom;
     const hit = this.raycaster.intersectObject(screen, false)[0];
     // glTF uvs run top down, matching pixel rows
@@ -287,6 +369,10 @@ export class Stage {
       const cart = this.cartAt(event);
       if (cart) {
         this.events.pick(cart);
+        return;
+      }
+      if (this.director.phase === "shelf" && this.selector.hovered) {
+        this.events.chooseConsole(this.selector.hovered.id);
         return;
       }
       if (!this.device.playing) return;
@@ -329,6 +415,28 @@ export class Stage {
     canvas.addEventListener("pointercancel", release);
   }
 
+  /** Eases each console in or out, and keeps the ones put away moving (the active one is driven by main). */
+  private swap(dt: number) {
+    let settled = true;
+    for (const [id, seat] of Object.entries(this.seats) as [ConsoleId, Seat][]) {
+      const target = id === this.active ? 1 : 0;
+      // the old one goes first, then the new one comes out
+      const ready = target === 0 || Object.values(this.seats).every((s) => s === seat || s.out <= 0);
+      if (ready) seat.out = Math.min(1, Math.max(0, seat.out + (target ? 1 : -1) * (dt / SWAP_TIME) * 2));
+      if (seat.out !== target) settled = false;
+      this.place(seat);
+      if (id !== this.active) {
+        seat.director.update(dt);
+        seat.device.update(dt, 0);
+      }
+    }
+    if (settled && this.swapped) {
+      const done = this.swapped;
+      this.swapped = null;
+      done();
+    }
+  }
+
   private render() {
     const now = performance.now();
     const elapsed = (now - this.last) / 1000;
@@ -339,6 +447,7 @@ export class Stage {
     sharedUniforms.uFlash.value = FLASH_PEAK * Math.exp(-(time - this.flashAt) / FLASH_DECAY);
 
     this.events.frame(dt);
+    this.swap(dt);
     this.selector.update(dt, this.director.presence, this.camera, this.renderer.domElement);
 
     // the camera creeps in, and shakes when something hits hard

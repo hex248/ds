@@ -59,12 +59,25 @@ export async function hashRom(rom: ArrayBuffer): Promise<string> {
 /** Header title most homebrew toolchains leave in place, which says nothing. */
 const GENERIC_TITLES = new Set(["homebrew", "nds.homebrew"]);
 
-/** The game title from the ROM header, or null if it has none worth showing. */
-export function romTitle(rom: ArrayBuffer): string | null {
-  const bytes = new Uint8Array(rom, 0, Math.min(12, rom.byteLength));
-  const title = String.fromCharCode(...bytes)
+/** Header bytes as a title, or null if they're not one worth showing. */
+function headerText(rom: ArrayBuffer, offset: number, length: number): string | null {
+  if (rom.byteLength < offset + length) return null;
+  const title = String.fromCharCode(...new Uint8Array(rom, offset, length))
     .replace(/\0.*$/, "")
     .trim()
     .toLowerCase();
   return /^[\x20-\x7e]+$/.test(title) && !GENERIC_TITLES.has(title) ? title : null;
+}
+
+/**
+ * The game title from the ROM header, or null if it has none worth showing: a DS
+ * ROM's, or on the GBA SP a Game Boy Advance or (Color) Game Boy ROM's.
+ */
+export function romTitle(rom: ArrayBuffer, platform: "ds" | "gbasp" = "ds"): string | null {
+  if (platform === "ds") return headerText(rom, 0, 12);
+  // a gba header has the fixed value 0x96 at 0xb2
+  const bytes = new Uint8Array(rom, 0, Math.min(0x150, rom.byteLength));
+  if (bytes[0xb2] === 0x96) return headerText(rom, 0xa0, 12);
+  // a game boy title fills 0x134..0x143, less the last byte when it's the color flag
+  return headerText(rom, 0x134, bytes[0x143] & 0x80 ? 15 : 16);
 }

@@ -169,9 +169,10 @@ await frame("DPadLip", circle(mm(14.4), 48), circle(mm(13.2), 48), top - mm(0.2)
   at: [...dpad, 0],
   bevel: mm(0.3),
 });
-await prism("DPad", cross(mm(19.4), mm(6.2)), top - mm(0.6), top + mm(1.6), "Button", {
+// its origin is on the face at its middle: the site rocks it about there as it's pressed
+await prism("DPad", cross(mm(19.4), mm(6.2)), -mm(0.6), mm(1.6), "Button", {
   parent: base,
-  at: [...dpad, 0],
+  at: [...dpad, top],
   bevel: mm(0.6),
 });
 

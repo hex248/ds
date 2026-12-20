@@ -1,16 +1,18 @@
 import { type Mesh, Object3D, type PerspectiveCamera, type ShaderMaterial, Vector3 } from "three";
+import type { ConsoleId } from "./consoles";
 import type { Device } from "./device";
-import { PALETTE } from "./look";
 import { createSurfaceMaterial } from "./materials";
 
 /**
  * The console picker, under the handheld on the shelf: a small list of the consoles the
  * site plays, each a miniature of its model standing open with its screens off and slowly
- * turning to and fro, seen from three-quarters. For now the only one is the 3DS XL.
+ * turning to and fro, seen from three-quarters. Picking one brings that console out.
  */
 
 interface Entry {
-  label: string;
+  id: ConsoleId;
+  /** Its size against the others, as on the stage (see ConsoleSpec.scale). */
+  scale: number;
   root: Object3D;
   lid: Object3D;
   glow: ShaderMaterial[];
@@ -49,17 +51,19 @@ export class Selector {
   hovered: Entry | null = null;
   /** Whether it's been asked for (the bar's "consoles"); it stays out of the way until it is. */
   open = false;
+  /** The console out on the stage. */
+  selected: ConsoleId = "ds";
   private time = 0;
   /** 0 put away, 1 out, easing between. */
   private shown = 0;
   private labels: HTMLElement;
   private bar = document.querySelector(".bar") as HTMLElement;
 
-  constructor(device: Device) {
+  constructor(devices: Device[]) {
     this.labels = document.createElement("div");
     this.labels.className = "selector";
     document.body.append(this.labels);
-    this.add(device, "3DS XL");
+    for (const device of devices) this.add(device);
   }
 
   /** Every mesh the pointer can pick a console by, while it's out. */
@@ -75,10 +79,11 @@ export class Selector {
     return null;
   }
 
-  private add(device: Device, label: string) {
+  private add(device: Device) {
+    const { id, name, scale, palette } = device.spec;
     const model = device.model.clone(true);
     // the screens are off: dark glass, in the low resolution scene only
-    const dark = createSurfaceMaterial(PALETTE.bezel, 0.1);
+    const dark = createSurfaceMaterial(palette.bezel, 0.1);
     const glow: ShaderMaterial[] = [];
     model.traverse((object) => {
       object.layers.set(0);
@@ -102,15 +107,15 @@ export class Selector {
     const lid = model.getObjectByName("Lid") as Object3D;
     const root = new Object3D();
     root.add(model);
-    root.scale.setScalar(MINI_SCALE);
+    root.scale.setScalar(MINI_SCALE * scale);
     this.root.add(root);
 
     const element = document.createElement("span");
     element.className = "selector-label";
-    element.textContent = label;
+    element.textContent = name;
     this.labels.append(element);
 
-    this.entries.push({ label, root, lid, glow, hover: 0 });
+    this.entries.push({ id, scale, root, lid, glow, hover: 0 });
   }
 
   update(dt: number, presence: number, camera: PerspectiveCamera, canvas: HTMLCanvasElement) {
@@ -139,7 +144,7 @@ export class Selector {
       const y = rowY - away * ROW_AWAY + Math.sin(this.time * 0.8 + index) * 0.006 + entry.hover * 0.02;
       entry.root.position.set(x, y, 0);
       entry.lid.rotation.x = MINI_LID;
-      const scale = MINI_SCALE * (1 + entry.hover * 0.06);
+      const scale = MINI_SCALE * entry.scale * (1 + entry.hover * 0.06);
       entry.root.scale.setScalar(scale);
       entry.root.rotation.set(TILT, TURN + Math.sin(this.time * TURN_RATE + index) * TURN_SWING, 0, "YXZ");
 
@@ -148,8 +153,8 @@ export class Selector {
       const element = this.labels.children[index] as HTMLElement;
       element.style.left = `${rect.left + ((below.x + 1) / 2) * rect.width}px`;
       element.style.top = `${rect.top + ((1 - below.y) / 2) * rect.height}px`;
-      // the one console there is, so always the chosen one for now
-      if (index === 0) element.dataset.selected = "";
+      if (entry.id === this.selected) element.dataset.selected = "";
+      else delete element.dataset.selected;
       if (entry === this.hovered) element.dataset.hover = "";
       else delete element.dataset.hover;
     });

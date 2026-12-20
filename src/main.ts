@@ -1,12 +1,13 @@
 import "./styles.css";
 import { Ambience } from "./audio/ambience";
 import { BootError, type BootSource, Emulator } from "./emu/emulator";
-import { DS_LAYOUT, frameSize } from "./emu/protocol";
+import { frameSize } from "./emu/protocol";
 import type { Action } from "./input/bindings";
 import { DS } from "./input/bindings";
 import { Input } from "./input/input";
 import { onTypedWord } from "./input/typed";
 import type { Cart, CartSpec } from "./scene/carts";
+import { CONSOLES, type ConsoleId, consoleFor } from "./scene/consoles";
 import { Dawn } from "./scene/dawn";
 import { Scare } from "./scene/scare";
 import { Stage } from "./scene/stage";
@@ -38,8 +39,11 @@ const BUILT_IN: CartSpec[] = [
     skipWord: "daybreak",
   },
 ];
-/** The see-through cartridge that takes the player's own rom. */
-const GHOST: CartSpec = { id: "your-rom", title: "your ROM" };
+/** The see-through cartridges that take the player's own ROMs, one for each console. */
+const GHOSTS: Record<ConsoleId, CartSpec> = {
+  ds: { id: "your-rom", title: "your ROM" },
+  gbasp: { id: "your-gba-rom", title: "your ROM" },
+};
 
 const canvas = document.querySelector<HTMLCanvasElement>(".scene") as HTMLCanvasElement;
 
@@ -101,6 +105,9 @@ const stage = await Stage.create(
     pick(cart) {
       void choose(cart);
     },
+    chooseConsole(id) {
+      void switchConsole(id);
+    },
     trackingPass() {
       ambience.trackingPass();
     },
@@ -122,11 +129,15 @@ const stage = await Stage.create(
       }
     },
   },
-  BUILT_IN,
-  GHOST,
+  {
+    ds: { carts: BUILT_IN, ghost: GHOSTS.ds },
+    // the player's own games only, for now
+    gbasp: { carts: [], ghost: GHOSTS.gbasp },
+  },
 );
-const ghost = stage.director.carts.find((cart) => cart.spec === GHOST) as Cart;
-stage.director.sound = (name) => ambience.device(name);
+/** A console's ghost cartridge, for the player's own ROMs. */
+const ghostOf = (id: ConsoleId) => stage.cartsOf(id).find((cart) => cart.ghost) as Cart;
+for (const director of stage.directors()) director.sound = (name) => ambience.device(name);
 
 showSound();
 ui.setGameTitle(null);
@@ -184,7 +195,7 @@ function browseShelf(keys: number) {
 /** A cartridge on the shelf was picked: built-in games go straight in, the ghost asks for a rom. */
 async function choose(cart: Cart) {
   if (busy) return;
-  if (cart === ghost) {
+  if (cart.ghost) {
     ui.pickFile();
     return;
   }
@@ -197,18 +208,40 @@ async function choose(cart: Cart) {
     }
     const response = await fetch(url);
     if (!response.ok) throw new Error(`${response.status}`);
-    await play(cart, { kind: "rom", file: new File([await response.blob()], `${cart.spec.id}.nds`) });
+    const owner = stage.consoleOf(cart);
+    const file = new File([await response.blob()], `${cart.spec.id}${CONSOLES[owner].extensions[0]}`);
+    await play(cart, { kind: "rom", file, console: owner });
   } catch (error) {
     console.error(error);
     ui.message("couldn't read that cartridge");
   }
 }
 
-/** A rom picked or dropped by the player goes in on the ghost cartridge. */
+/**
+ * A rom picked or dropped by the player goes in on the ghost cartridge of the console
+ * that plays it, which comes out first if another one is.
+ */
 async function insertFile(file: File) {
   if (busy) return;
-  const title = romTitle(await file.arrayBuffer()) ?? file.name.replace(/\.nds$/i, "").toLowerCase();
-  await play(ghost, { kind: "rom", file }, title);
+  const owner = consoleFor(file.name);
+  if (!owner) {
+    const kinds = Object.values(CONSOLES).flatMap((spec) => spec.extensions);
+    ui.message(`that's not a ROM this site plays (${kinds.join(", ")})`);
+    return;
+  }
+  const title = romTitle(await file.arrayBuffer(), owner) ?? file.name.replace(/\.\w+$/, "").toLowerCase();
+  await play(ghostOf(owner), { kind: "rom", file, console: owner }, title);
+}
+
+/** Brings a console out on the stage, putting the other away, while nothing else is going on. */
+async function switchConsole(id: ConsoleId) {
+  if (busy || stage.director.phase !== "shelf") return;
+  busy = true;
+  try {
+    await stage.setConsole(id);
+  } finally {
+    busy = false;
+  }
 }
 
 /**
@@ -222,6 +255,8 @@ async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
   showConsoles(false);
   try {
     if (stage.director.phase === "playing") await ejectCart();
+    const owner = stage.consoleOf(cart);
+    if (owner !== stage.active) await stage.setConsole(owner);
     if (ghostTitle) await cart.setGhostTitle(ghostTitle);
     await emulator.audio.resume();
 
@@ -346,9 +381,10 @@ async function ejectCart() {
   await emulator.eject();
   updateDuck();
   await stage.director.eject();
-  stage.setLayout(DS_LAYOUT);
-  input.setTouchArea(DS_LAYOUT.bottom);
-  if (cart === ghost) await ghost.setGhostTitle(null);
+  const layout = CONSOLES[stage.active].layout;
+  stage.setLayout(layout);
+  input.setTouchArea(layout.bottom);
+  if (cart?.ghost) await cart.setGhostTitle(null);
 }
 
 async function eject() {

@@ -1,3 +1,4 @@
+import type { ConsoleId } from "../scene/consoles";
 import { hashRom, romTitle, storage } from "../storage/db";
 import { Audio } from "./audio";
 import {
@@ -14,9 +15,9 @@ export interface Game {
   title: string;
 }
 
-/** What to boot: a DS ROM from the player, or a native game built for this site's device. */
+/** What to boot: a ROM from the player for one of the consoles, or a native game built for this site's 3DS XL. */
 export type BootSource =
-  | { kind: "rom"; file: File }
+  | { kind: "rom"; file: File; console: ConsoleId }
   | {
       kind: "native";
       /** Saves and states are kept under this, so they survive rebuilds of the game. */
@@ -66,7 +67,9 @@ export class Emulator {
     const worker =
       source.kind === "native"
         ? new Worker(new URL("./native-worker.ts", import.meta.url), { type: "module" })
-        : new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+        : source.console === "gbasp"
+          ? new Worker(new URL("./gba-worker.ts", import.meta.url), { type: "module" })
+          : new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     this.worker = worker;
     this.paused = false;
 
@@ -84,7 +87,9 @@ export class Emulator {
             new BootError(
               message.code === ERROR_ENCRYPTED_ROM
                 ? "this ROM has an encrypted secure area. use a decrypted dump"
-                : "that file isn't a ROM the emulator can run",
+                : source.kind === "rom" && source.console === "gbasp"
+                  ? "that file isn't a game the GBA SP can run"
+                  : "that file isn't a ROM the emulator can run",
             ),
           );
         }
@@ -107,9 +112,11 @@ export class Emulator {
       return { rom: await response.arrayBuffer(), id: source.id, title: source.title };
     }
     const rom = await source.file.arrayBuffer();
-    if (rom.byteLength < 0x200) throw new BootError("that file is too small to be a DS ROM");
+    if (rom.byteLength < 0x200) {
+      throw new BootError(`that file is too small to be a ${source.console === "ds" ? "DS" : "GBA"} ROM`);
+    }
     // read before the rom is handed to the worker, which detaches it
-    const title = romTitle(rom) ?? source.file.name.replace(/\.nds$/i, "").toLowerCase();
+    const title = romTitle(rom, source.console) ?? source.file.name.replace(/\.\w+$/, "").toLowerCase();
     return { rom, id: await hashRom(rom), title };
   }
 

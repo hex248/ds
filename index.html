@@ -3,20 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="A Nintendo DS emulator for the browser. Load a ROM and play with a keyboard or a controller." />
+    <meta name="description" content="Nintendo DS and Game Boy Advance SP emulators for the browser. Load a ROM and play with a keyboard or a controller." />
     <title>ds</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
   </head>
   <body>
     <canvas class="scene" aria-hidden="true"></canvas>
 
-    <h1 class="sr-only">ds, a Nintendo DS emulator</h1>
+    <h1 class="sr-only">ds, a Nintendo DS and Game Boy Advance SP emulator</h1>
     <p class="sr-only">
       Pick a cartridge to play it in the browser with a keyboard, a controller or the mouse on the lower screen: Sweet
-      Slasher and Lamplighter come built in, or load your own .nds ROM. Saves and save states are kept in this browser.
+      Slasher and Lamplighter come built in, or load your own .nds ROM. The GBA SP, chosen under consoles, plays your
+      own .gba, .gb and .gbc ROMs. Saves and save states are kept in this browser.
     </p>
 
-    <input class="rom-input" type="file" accept=".nds,application/octet-stream" hidden />
+    <input class="rom-input" type="file" accept=".nds,.gba,.gb,.gbc,application/octet-stream" hidden />
 
     <nav class="bar" aria-label="emulator">
       <button class="text-button" type="button" data-command="consoles" aria-expanded="false">consoles</button>

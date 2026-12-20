@@ -16,6 +16,7 @@ import {
 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { GameEvent } from "../emu/protocol";
+import type { ConsoleSpec } from "./consoles";
 import { SCREEN_LAYER } from "./device";
 import { PALETTE } from "./look";
 import { createLabelMaterial, createSurfaceMaterial } from "./materials";
@@ -39,9 +40,8 @@ export interface CartSpec {
 const SHELL = new Color("#5a3446");
 const MARK = new Color("#4a2b3b");
 const CONTACTS = new Color("#f2c0a8");
-/** Label canvas size for drawn labels, matching the label's 128:112 shape. */
-const LABEL_WIDTH = 512;
-const LABEL_HEIGHT = 448;
+/** Height of the drawn label canvas the lettering's sizes are set for. */
+const LABEL_LETTERING_HEIGHT = 448;
 /** Share of the hover glow the shell gets. */
 const HOVER_SHELL_GLOW = 0.25;
 /** Crease angle for the ghost's outline, in degrees. */
@@ -57,12 +57,14 @@ function labelTexture(texture: Texture) {
   return texture;
 }
 
-/** The ghost's label: lettering only, so the shell shows through. */
-async function drawGhostLabel(canvas: HTMLCanvasElement, title: string | null) {
+/** The ghost's label: lettering only, so the shell shows through. `hint` says what it takes. */
+async function drawGhostLabel(canvas: HTMLCanvasElement, title: string | null, hint: string) {
+  const em = Math.min(canvas.height / LABEL_LETTERING_HEIGHT, (canvas.width / 512) * 1.2);
   await document.fonts.load('500 64px "Geist Mono"');
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const line = (text: string, y: number, size: number, color: string) => {
+  const line = (text: string, y: number, base: number, color: string) => {
+    const size = base * em;
     ctx.font = `500 ${size}px "Geist Mono", ui-monospace, monospace`;
     ctx.letterSpacing = `${size * 0.2}px`;
     ctx.fillStyle = color;
@@ -76,7 +78,7 @@ async function drawGhostLabel(canvas: HTMLCanvasElement, title: string | null) {
     line("your ROM", canvas.height * 0.62, 28, "#ffb3c8aa");
   } else {
     line("your ROM", canvas.height * 0.45, 64, "#ffd9e4");
-    line("pick or drop a .nds", canvas.height * 0.62, 28, "#ffb3c8aa");
+    line(hint, canvas.height * 0.62, 28, "#ffb3c8aa");
   }
 }
 
@@ -91,6 +93,7 @@ export class Cart {
   private label: ReturnType<typeof createLabelMaterial>;
   private shell: ShaderMaterial | null = null;
   private ghostCanvas: HTMLCanvasElement | null = null;
+  private ghostHint = "";
 
   private constructor(
     readonly spec: CartSpec,
@@ -144,8 +147,9 @@ export class Cart {
     });
   }
 
-  static async loadAll(url: string, specs: CartSpec[], ghost: CartSpec) {
-    const gltf = await new GLTFLoader().loadAsync(url);
+  /** A console's cartridges: its built-in games, then the ghost for the player's own (see consoles.ts). */
+  static async loadAll(owner: ConsoleSpec, base: string, specs: CartSpec[], ghost: CartSpec) {
+    const gltf = await new GLTFLoader().loadAsync(base + owner.cart);
     const loader = new TextureLoader();
     const carts = await Promise.all(
       specs.map(async (spec) => {
@@ -154,18 +158,19 @@ export class Cart {
       }),
     );
     const canvas = document.createElement("canvas");
-    canvas.width = LABEL_WIDTH;
-    canvas.height = LABEL_HEIGHT;
-    await drawGhostLabel(canvas, null);
+    canvas.width = owner.label.width;
+    canvas.height = owner.label.height;
+    await drawGhostLabel(canvas, null, owner.hint);
     const ghostCart = new Cart(ghost, gltf.scene.clone(true), labelTexture(new CanvasTexture(canvas)), true);
     ghostCart.ghostCanvas = canvas;
+    ghostCart.ghostHint = owner.hint;
     return [...carts, ghostCart];
   }
 
   /** Writes the player's rom title on the ghost's label, or clears it. */
   async setGhostTitle(title: string | null) {
     if (!this.ghostCanvas) return;
-    await drawGhostLabel(this.ghostCanvas, title);
+    await drawGhostLabel(this.ghostCanvas, title, this.ghostHint);
     this.label.uniforms.uLabel.value.needsUpdate = true;
   }
 

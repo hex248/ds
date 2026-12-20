@@ -11,7 +11,7 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { frameSize, type ScreenLayout } from "../emu/protocol";
 import { DS, type DsButton } from "../input/bindings";
-import { PALETTE } from "./look";
+import type { ConsoleSpec } from "./consoles";
 import { createGlassMaterial, createScreenMaterial, createSurfaceMaterial } from "./materials";
 
 /** Layer of the screens' full resolution legible pass (they are on layer 0 too). */
@@ -25,12 +25,10 @@ const DPAD_TILT = 0.12;
 const CIRCLE_PAD_TRAVEL = 0.016;
 /** Rate buttons move, per second. */
 const BUTTON_RATE = 30;
+/** How far a device sinks to go out of sight, in world units. */
+const AWAY_DROP = 2.6;
 /** Self-lit share of the shell's colour. */
 const BODY_EMISSION = 0.06;
-/** Height of the hinge above the base's underside, in model units (see scripts/model/ds.js). */
-const HINGE_HEIGHT = 0.115;
-/** Shape of the screen quads in the model: a DS picture, 4:3. The top LCD runs wider, to 5:3. */
-const QUAD_ASPECT = 4 / 3;
 
 export interface Pose {
   /** Tilt of the whole device towards the camera, in radians. */
@@ -43,17 +41,6 @@ export interface Pose {
   y: number;
 }
 
-const BUTTON_OBJECTS: Partial<Record<DsButton, string>> = {
-  a: "Btn_A",
-  b: "Btn_B",
-  x: "Btn_X",
-  y: "Btn_Y",
-  l: "Btn_L",
-  r: "Btn_R",
-  start: "Btn_Start",
-  select: "Btn_Select",
-};
-
 interface Button {
   mask: number;
   object: Object3D;
@@ -65,14 +52,19 @@ interface Button {
 const damp = (current: number, target: number, rate: number, dt: number) =>
   target + (current - target) * Math.exp(-rate * dt);
 
+/**
+ * A handheld (see consoles.ts): its model, styled by material name, posed by the
+ * director, its buttons moving with the player's input and its screens showing the game.
+ */
 export class Device {
   readonly root = new Object3D();
-  readonly screens: { top: Mesh; bottom: Mesh };
+  /** The top screen, and the bottom one on a DS. */
+  readonly screens: { top: Mesh; bottom: Mesh | null };
   readonly screenMaterials: ShaderMaterial[];
 
   /** The model as loaded; cartridges are placed in its space. */
   readonly model: Object3D;
-  /** The handheld cracked into pieces (scripts/model/ds.js), hidden until it's broken. */
+  /** The handheld cracked into pieces (scripts/model/ds.js), hidden until it's broken; empty if it has none. */
   readonly broken: Object3D;
   readonly pieces: Mesh[] = [];
   /** Set by the director every frame. */
@@ -81,8 +73,9 @@ export class Device {
   private detail: Texture;
   private lid: Object3D;
   private dpad: Object3D;
-  private circlePad: Object3D;
-  private circlePadRest: { x: number; z: number };
+  /** The circle pad, on a 3DS. */
+  private circlePad: Object3D | null;
+  private circlePadRest = { x: 0, z: 0 };
   private led: ShaderMaterial;
   private buttons: Button[] = [];
   private ledFlicker = 0;
@@ -91,13 +84,22 @@ export class Device {
   playing = false;
   /** -1..1 pointer position, for a little parallax. */
   readonly pointer = { x: 0, y: 0 };
+  /** 0 out on the stage, 1 sunk away out of sight while another console is out. */
+  away = 0;
 
-  private constructor(model: Object3D, broken: Object3D, frame: Texture, idle: Texture) {
+  private constructor(
+    readonly spec: ConsoleSpec,
+    model: Object3D,
+    broken: Object3D,
+    frame: Texture,
+    idle: Texture,
+  ) {
     // the device turns about its hinge
-    model.position.y = -HINGE_HEIGHT;
+    model.position.y = -spec.hingeHeight;
+    this.root.scale.setScalar(spec.scale);
     this.root.add(model);
     this.model = model;
-    broken.position.y = -HINGE_HEIGHT;
+    broken.position.y = -spec.hingeHeight;
     broken.visible = false;
     this.root.add(broken);
     this.broken = broken;
@@ -113,15 +115,17 @@ export class Device {
     if (!detail) throw new Error("model is missing its detail texture");
     detail.colorSpace = NoColorSpace;
     this.detail = detail;
-    const surface = (color: Color, emission: number) => createSurfaceMaterial(color, emission, { detail });
+    const palette = spec.palette;
+    const surface = (color: Color, emission: number) =>
+      createSurfaceMaterial(color, emission, { detail, toneColor: palette.trim });
 
     const surfaces: Record<string, Material> = {
-      Body: surface(PALETTE.body, BODY_EMISSION),
-      Trim: surface(PALETTE.trim, 0.12),
+      Body: surface(palette.body, BODY_EMISSION),
+      Trim: surface(palette.trim, 0.12),
       // speaker grilles, camera and the slot
-      Bezel: surface(PALETTE.bezel, 0.4),
-      // buttons with no ds input of their own (home, power)
-      Button: surface(PALETTE.button, 0.05),
+      Bezel: surface(palette.bezel, 0.4),
+      // buttons with no input of their own (home, power, the light)
+      Button: surface(palette.button, 0.05),
     };
 
     const find = (name: string) => {
@@ -129,6 +133,7 @@ export class Device {
       if (!object) throw new Error(`model is missing ${name}`);
       return object;
     };
+    const findOptional = (name: string) => model.getObjectByName(name) ?? null;
 
     model.traverse((object) => {
       const mesh = object as Mesh;
@@ -138,42 +143,54 @@ export class Device {
     });
 
     // buttons each get their own material, to light up on their own
-    const buttonMaterial = () => surface(PALETTE.button, 0.05);
-    for (const [button, name] of Object.entries(BUTTON_OBJECTS) as [DsButton, string][]) {
+    const buttonMaterial = () => surface(palette.button, 0.05);
+    for (const [button, name] of Object.entries(spec.buttons) as [DsButton, string][]) {
       const object = find(name);
-      const material = name === "Btn_L" || name === "Btn_R" ? surface(PALETTE.trim, 0.12) : buttonMaterial();
+      const material = name === "Btn_L" || name === "Btn_R" ? surface(palette.trim, 0.12) : buttonMaterial();
       (object as Mesh).material = material;
       this.buttons.push({ mask: DS[button], object, material, restY: object.position.y, amount: 0 });
     }
     this.dpad = find("DPad");
     (this.dpad as Mesh).material = buttonMaterial();
-    this.circlePad = find("CirclePad");
-    (this.circlePad as Mesh).material = buttonMaterial();
-    this.circlePadRest = { x: this.circlePad.position.x, z: this.circlePad.position.z };
+    this.circlePad = findOptional("CirclePad");
+    if (this.circlePad) {
+      (this.circlePad as Mesh).material = buttonMaterial();
+      this.circlePadRest = { x: this.circlePad.position.x, z: this.circlePad.position.z };
+    }
 
-    this.led = surface(PALETTE.led, 0);
+    this.led = surface(palette.led, 0);
     (find("Led") as Mesh).material = this.led;
 
     this.lid = find("Lid");
 
     const top = find("ScreenTop") as Mesh;
-    const bottom = find("ScreenBottom") as Mesh;
-    this.screenMaterials = [createScreenMaterial(frame, idle, 0), createScreenMaterial(frame, idle, 1)];
+    const bottom = findOptional("ScreenBottom") as Mesh | null;
+    this.screenMaterials = [createScreenMaterial(frame, idle, 0)];
     top.material = this.screenMaterials[0];
-    bottom.material = this.screenMaterials[1];
+    if (bottom) {
+      this.screenMaterials.push(createScreenMaterial(frame, idle, 1));
+      bottom.material = this.screenMaterials[1];
+    }
     this.screens = { top, bottom };
 
     // the glass around each screen goes in the full resolution pass with it,
     // so the picture sits flush in a crisp frame
-    const glass = createGlassMaterial(PALETTE.bezel, PALETTE.body, BODY_EMISSION);
-    for (const name of ["BezelTop", "BezelBottom"]) (find(name) as Mesh).material = glass;
-    for (const name of ["ScreenTop", "ScreenBottom", "BezelTop", "BezelBottom"]) find(name).layers.enable(SCREEN_LAYER);
+    const glass = createGlassMaterial(palette.bezel, palette.body, BODY_EMISSION);
+    for (const name of ["ScreenTop", "ScreenBottom", "BezelTop", "BezelBottom"]) {
+      const part = findOptional(name);
+      if (!part) continue;
+      if (name.startsWith("Bezel")) (part as Mesh).material = glass;
+      part.layers.enable(SCREEN_LAYER);
+    }
   }
 
-  static async load(url: string, piecesUrl: string, frame: Texture, idle: Texture) {
+  static async load(spec: ConsoleSpec, base: string, frame: Texture, idle: Texture) {
     const loader = new GLTFLoader();
-    const [gltf, pieces] = await Promise.all([loader.loadAsync(url), loader.loadAsync(piecesUrl)]);
-    const device = new Device(gltf.scene, pieces.scene, frame, idle);
+    const [gltf, pieces] = await Promise.all([
+      loader.loadAsync(base + spec.model),
+      spec.pieces ? loader.loadAsync(base + spec.pieces) : null,
+    ]);
+    const device = new Device(spec, gltf.scene, pieces?.scene ?? new Object3D(), frame, idle);
     device.stylePieces();
     return device;
   }
@@ -183,19 +200,21 @@ export class Device {
    * materials, so one can glow under the pointer on its own.
    */
   private stylePieces() {
-    const surface = (color: Color, emission: number) => createSurfaceMaterial(color, emission, { detail: this.detail });
+    const palette = this.spec.palette;
+    const surface = (color: Color, emission: number) =>
+      createSurfaceMaterial(color, emission, { detail: this.detail, toneColor: palette.trim });
     const style = (name: string) => {
       switch (name) {
         case "Trim":
-          return surface(PALETTE.trim, 0.12);
+          return surface(palette.trim, 0.12);
         case "Bezel":
         case "Screen":
-          return surface(PALETTE.bezel, 0.1);
+          return surface(palette.bezel, 0.1);
         case "Button":
         case "Led":
-          return surface(PALETTE.button, 0.05);
+          return surface(palette.button, 0.05);
         default:
-          return surface(PALETTE.body, BODY_EMISSION);
+          return surface(palette.body, BODY_EMISSION);
       }
     };
     for (const child of this.broken.children) {
@@ -237,8 +256,10 @@ export class Device {
   setLayout(layout: ScreenLayout, frame: Texture) {
     const size = frameSize(layout);
     const screens = [layout.top, layout.bottom];
-    screens.forEach((screen, index) => {
-      const uniforms = this.screenMaterials[index].uniforms;
+    // as many as the device has: the gba sp's one shows the top of the frame
+    this.screenMaterials.forEach((material, index) => {
+      const screen = screens[index];
+      const uniforms = material.uniforms;
       uniforms.uFrame.value = frame;
       uniforms.uFrameSize.value = [size.width, size.height];
       uniforms.uRect.value.set(
@@ -249,7 +270,15 @@ export class Device {
       );
       uniforms.uPicture.value = [screen.width, screen.height];
     });
-    this.screens.top.scale.x = layout.top.width / layout.top.height / QUAD_ASPECT;
+    const top = this.screens.top;
+    const native = this.spec.screen;
+    if (this.spec.fit === "window") {
+      // the quad lies flat in its own xz plane: shrink it to the picture, pixel for pixel
+      top.scale.x = Math.min(1, layout.top.width / native.width);
+      top.scale.z = Math.min(1, layout.top.height / native.height);
+    } else {
+      top.scale.x = layout.top.width / layout.top.height / (native.width / native.height);
+    }
   }
 
   /** Briefly flickers the LED, as when the game writes its save. */
@@ -258,7 +287,9 @@ export class Device {
   }
 
   setCursor(cursor: { x: number; y: number; down: boolean } | null) {
-    const value = this.screenMaterials[1].uniforms.uCursor.value;
+    const touchScreen = this.screenMaterials[1];
+    if (!touchScreen) return;
+    const value = touchScreen.uniforms.uCursor.value;
     if (cursor) value.set(cursor.x, cursor.y, cursor.down ? 1 : 0, 1);
     else value.w = 0;
   }
@@ -268,7 +299,9 @@ export class Device {
     const parallax = this.playing ? 0.02 : 0.06;
     const { tilt, spin, lid, y } = this.pose;
     this.root.rotation.set(tilt + this.pointer.y * parallax, spin + this.pointer.x * parallax, 0, "YXZ");
-    this.root.position.y = y;
+    // sinking away, it drops out of the frame and into the dark
+    this.root.position.y = y - this.away * this.away * AWAY_DROP;
+    this.root.visible = this.away < 0.999;
     this.lid.rotation.x = lid;
   }
 
@@ -290,9 +323,11 @@ export class Device {
     (this.dpad as Mesh<never, ShaderMaterial>).material.uniforms.uGlow.value = dx || dy ? 0.6 : 0;
     // the circle pad slides with the same input (towards the player is +z)
     const pad = this.circlePad;
-    pad.position.x = damp(pad.position.x, this.circlePadRest.x + dx * CIRCLE_PAD_TRAVEL, BUTTON_RATE, dt);
-    pad.position.z = damp(pad.position.z, this.circlePadRest.z + dy * CIRCLE_PAD_TRAVEL, BUTTON_RATE, dt);
-    (pad as Mesh<never, ShaderMaterial>).material.uniforms.uGlow.value = dx || dy ? 0.6 : 0;
+    if (pad) {
+      pad.position.x = damp(pad.position.x, this.circlePadRest.x + dx * CIRCLE_PAD_TRAVEL, BUTTON_RATE, dt);
+      pad.position.z = damp(pad.position.z, this.circlePadRest.z + dy * CIRCLE_PAD_TRAVEL, BUTTON_RATE, dt);
+      (pad as Mesh<never, ShaderMaterial>).material.uniforms.uGlow.value = dx || dy ? 0.6 : 0;
+    }
 
     this.ledFlicker = Math.max(0, this.ledFlicker - dt);
     const flicker = this.ledFlicker > 0 && Math.sin(this.time * 60) > 0 ? 0.3 : 1;

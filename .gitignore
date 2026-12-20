@@ -2,6 +2,8 @@ node_modules
 /dist
 core/vendor
 core/build
+core/gba/vendor
+core/gba/build
 scripts/model/preview.png
 core/build-debug
 scripts/model/preview.cells.json

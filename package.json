@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "build:core": "./core/build.sh",
+    "build:core:gba": "./core/gba/build.sh",
     "build:model": "./scripts/model/build.sh",
     "build:audio": "bun scripts/audio/build-hum.ts && bun scripts/audio/build-thump.ts && bun scripts/audio/build-scare.ts && bun scripts/audio/build-device.ts"
   },
