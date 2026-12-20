@@ -15,9 +15,9 @@ Unlike the other carts it's a real `.gba` ROM, written in C++ on Butano. It runs
 
 ### Setup
 
-- The player names themselves at the start. They're a boy (the protagonist sprite is fixed, the name isn't).
+- The player names themselves at the start (up to 10 letters). They're a boy (the protagonist sprite is fixed, the name isn't). Monsters can't be nicknamed.
 - **Hollowmere**, the hometown, is a misty marsh village. The player lives there with his father. A retired researcher lives at the marsh edge.
-- **Edith**, the researcher, gives the player a choice of three starters, then walks them down to **Greywash Shore** for their first battle against her own monster. The beach is learned early so the finale returns somewhere familiar.
+- **Edith**, the researcher, meets the player on the boardwalk outside her house and offers a choice of three starters in the fog, then walks them down to **Greywash Shore** for their first battle against her old Palowl. The beach is learned early so the finale returns somewhere familiar.
 - During that battle Edith mentions the tide has been "strange lately", and a cloaked figure stands far down the beach. It's the first one the player sees.
 
 ### The cloaks
@@ -99,7 +99,8 @@ From measured gen 3 maps (research notes):
   - a moss-backed mole (Grass)
 - 11 two-stage lines (22).
 - 6 that never evolve: the sea monster (#64) and the abandoned places' rarities.
-- Evolution is linear and by level only.
+- Evolution is linear and by level only, and can't be stopped. It happens after the battle where the monster reaches its level: the field dims, fog rolls in over the monster until only its silhouette shows, the outline twitches and grows, its eye glint goes out and a new one appears somewhere else, then the fog thins away from the new form. One line: "The fog lifts. [old] is [new] now."
+- The draft roster (names, types, lines, where they live, concepts and dex entries) is in the gallery, section 9.
 - Names are original pokémon-style portmanteaus.
 - Every monster gets a short, eerie dex entry.
 
@@ -120,9 +121,11 @@ There are 12: Normal, Fire, Water, Grass, Electric, Ground, Rock, Flying, Bug, P
 
 - **Party of 4,** with a storage box reached from any magic lantern.
 - **Magic lanterns** heal the party (the healing machine). They're fixtures found in every town, Hollowmere included, never items the player obtains. **Monster jars** catch monsters.
-- **Shops** sell potions, jars, status heals and a repel.
-- **Trainers** spot you along their line of sight, walk over and challenge you.
-- **Wild encounters** happen in tall grass (and on the shore), from per-route tables with day and night variants.
+- **Shops** sell salves, jars, status cures and the repellent: a counter clerk and a buy and sell list in the dark UI style.
+- **Money:** a trainer's prize is their class's base times their last monster's level. Losing a battle costs nothing: you're sent home with the party healed. A new game starts with 300.
+- **Trainers** spot you within 4 tiles along their facing line: a `!` pops, they walk up, speak and battle. Beaten, they say one line and never battle again; there are no rematches, and you can't run from them. In battle their front sprite (about 64x64) slides in, then out as they send out their monster.
+- **Trainer AI** is tiered: route trainers pick the best-damage move with some randomness; gym trainers also use a status move when the target has none; leaders also switch out a monster facing a 2x weakness and use one salve.
+- **Wild encounters** happen in tall grass, the shore's dune grass and its rock pools (open sand is safe), from per-route tables with day and night slots. Each area has one or two monsters that only come out at night.
 - **The dex** records seen and caught monsters, with their entries.
 - **Difficulty:** slightly harder than gen 3. The game is short, so it needs little grinding, but trainers and leaders switch out and use status moves.
 - **Level curve:** gym 1 about 12, gym 2 about 22, gym 3 about 32, the sea monster about 38 to 40.
@@ -330,7 +333,7 @@ Build with `games/nokemon/build.sh`: it fetches Butano 21.11.0 (pinned by commit
 2. **Scaffold (done):** Butano in docker, the cart on the GBA SP shelf with its label, the player walking the Hollowmere test screen on the 16px grid (tap to turn, hold B to run, no collision yet), the cloaked figure standing by the house, and the location popup sliding in on boot.
 3. **Field (done):** Hollowmere, Route 1 and the player's house as Tiled maps, seamless connections, warps with fades, collision, ledges, tall grass, NPCs (still, looking round, wandering), signs, triggers, the text box, scripts with the cipher, the clock, day and night with lit windows and lanterns, and drifting fog. The maps were first tiled, then repainted as unique canvases (see Tech).
 4. **Battle (done):** wild battles on Route 1 with the marsh backdrop, the trainer's throw, moves, 12 types, status, stat stages, experience and levelling, learning moves, catching with jars, running, the party, summary, bag and storage box screens, the start menu, and SRAM saves. Until content milestone 1, Edith hands over a Fogling with five jars and two salves the first time you talk to her, and Route 1's wild monsters are the three starters. Left for later milestones: evolution (with the first evolving lines), trainer battles and money (with trainers and shops), the dex screen.
-5. **Content I:** Hollowmere, Greywash Shore, Route 1, Wirefield, gym 1, the first 20 monsters.
+5. **Content I:** Hollowmere, Greywash Shore, Route 1, Wirefield, gym 1, the first 20 monsters. Planned in full below.
 6. **Content II:** the rest of the map, gyms 2 and 3, the abandoned places, all 64 monsters, the dex.
 7. **The cloaks:** placement and escalation, the cipher, the notes.
 8. **The finale:** the reveal, the empty world, the beach cutscene, the boss battle, the ending dance, the credits and the post-game catch.
@@ -338,6 +341,50 @@ Build with `games/nokemon/build.sh`: it fetches Butano 21.11.0 (pinned by commit
 10. **Polish:** balance, the title screen, the cart label, save testing on real hardware.
 11. **Art review:** a big pass over every piece of art, side by side with gen 3, to perfect it. Until then a piece is approved once it's good enough, and its known flaws go in its notes. Known so far: the battle back sprite has a long neck and a cross-shaped ear mark, and the release hand is clipped at the frame edge. The portrait's face is a little wide and flat, with a hard light patch on one cheek. The player's overworld sprite has no shadow in the game yet (the bible baked it into the screen). Edith and the cloaked figure have no side or walking frames (they show their front instead), and Edith loses two colours to the 15-colour limit. In the painted maps: the grass's patches have hard dithered edges and read a little like camouflage; tall grass is busy up close; ledges still look a little like logs at a glance; a forest drawn as a rectangle keeps straight sides; trees are only willows and alders; paths keep one width; houses come in three styles at fixed proportions, their slates read a little like bricks; and the lights' glow dither is coarse. In battle: the trainer's back loses four colours (its eye's white glint among them) to the 15-colour limit; the starters' back sprites are flatly shaded; the backdrop's pools are blocky and its treeline a flat band; the jar is plain; low hp is earth brown rather than a red; there are no party icons and no move animations beyond a lunge and a blink.
 
+### Milestone 5 plan
+
+Built in this order, committing after each step: systems with stand-in monsters, then the places, then the monsters as each is approved.
+
+**The opening**
+
+1. **Intro:** black; fog rolls in; Edith's portrait fades up and says three or four lines about the marsh and its monsters, then asks the player's name.
+2. **Name entry:** the player's portrait beside a grid of upper and lower case letters and a few symbols, with back and OK. Up to 10 letters; left empty, a fixed default.
+3. **Home:** the player wakes up; his father says Edith was asking for him.
+4. **The gates:** a villager stands at the north exit to Route 1 ("Edith was looking for you") until Edith has given you the jars; the south exit to Greywash is closed the same way until Edith walks you there.
+5. **The choice:** Edith waits on the boardwalk outside her house with three jars in the fog. You look at each (its sprite, name and type) and confirm one, at level 5.
+6. **The walk:** a scripted walk, Edith leading, from her house to Greywash Shore.
+7. **The first battle:** Edith's old Palowl, level 5, with basic moves. During it she says the tide has been strange lately; a cloaked figure stands far down the beach, gone afterwards. Win or lose, she heals you and the story goes on, with no money lost.
+8. **Edith's house:** she walks you back, and inside gives you 5 jars and 2 salves. The Route 1 gate clears.
+
+**Places**
+
+- **Hollowmere:** finished properly, with its south exit to Greywash and Edith's house interior.
+- **Route 1:** 3 trainers, levels 4 to 7, one or two monsters each, one of them avoidable. Three classes: a birdwatcher, a moth catcher and a rambler.
+- **Greywash Shore** (south of Hollowmere): grey sand and animated surf along the south, dune grass, rock pools, the shipwreck (a big painted prop you can look at), the lighthouse far to the east with its door locked (M6's abandoned place), and Route 4 to the east cut off by the high tide.
+- **Wirefield** (north of Route 1, about 32x28): the radio tower in the middle (its station locked until M6), the gym (a substation), the shop, a magic lantern, two houses you can enter, five or six townsfolk, and a guard at the Route 2 exit ("the bridge is out until the radio fixes it"). That guard is where milestone 5 ends.
+- **Interiors:** every door you can see opens or is clearly shut: Edith's house, any Hollowmere house that opens, and Wirefield's shop, gym and two houses.
+- **Cloaks:** only the story ones: the figure on the beach during Edith's battle, and Hollowmere's.
+
+**Gym 1: Lizzy (Electric)**
+
+- A dark substation. Three dark sections, each lit by a switch (a hardware window opens over it), each hiding a lineworker, levels 9 to 11.
+- Lizzy has Gloamoth 11, Statikit 11 and her ace Antennare 13.
+- The badge, her prize money, and nothing else: there are no move-teaching items.
+
+**Monsters (the first 20)**
+
+- Mossling, Ashling and Fogling's lines (1 to 9; evolving at 14 and 30), Magpip's (10 to 12; 12 and 26), Palowl's (13 and 14; 18), Shellmit's (15 and 16; 20), Sparkgrub's (17 and 18; 10) and Statikit's (19 and 20; 16).
+- **Route 1:** Magpip and Sparkgrub by day, Statikit rarely at the north end; at night Palowl (night only) and a rare Gloamoth.
+- **Greywash Shore:** dune grass has Magpip and Statikit by day, and Sparkgrub at night only (drawn to the dark lighthouse); the rock pools have Shellmit. More pool monsters come in M6.
+- Each one's art is approved one by one in the gallery before it's built; until then the starters' art stands in.
+
+**Systems**
+
+- Trainers (sight, walking up, the `!`, one battle each), trainer battles (portraits sliding in and out, no running, tiered AI), money and prizes, the shop, evolution (the fog scene), the gym's switches and dark sections, the name entry, the intro, and scripted walks for Edith.
+- **Art:** overworld sprites and battle portraits for the three Route 1 classes, the lineworker, Lizzy and Edith (her portrait exists for the intro); battle backdrops for the shore, a Wirefield street and the substation, each day and night (the marsh exists).
+- **Painter:** new shapes: `sand`, `surf` (animated by palette cycling), `dune_grass`, `rock_pool`, `wreck`, `lighthouse`, `cliff`, `radio_tower`, town buildings (`shop`, `gym`, a style with a hanging sign), `wire` and `pole`, `gravel`, and coastal pines; a third house size.
+- Still silent: audio is milestone 9. The dex screen is milestone 6.
+
 ## Open
 
-- Starter designs: concept sketches before committing.
+- The roster draft (gallery, section 9) is waiting on review.
