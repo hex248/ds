@@ -198,6 +198,88 @@ Object.assign(COSTUMES, {
       turn('head', [0, 0, 1], 10);
     },
   },
+
+  // the lineworkers: a hard hat, a hi-vis vest over navy sleeves, a tool belt, a coil of cable
+  lineworker: {
+    dress() {
+      hideHair();
+      const torso = (c) => !arm(c) && c[2] > 0.95 && c[2] < 1.5;
+      zone((c, m) => (m === 'Shirt' || m === 'Strap') && torso(c), 'coat');
+      zone((c, m) => arm(c) && !hand(c) && (m === 'Skin' || m === 'Shirt' || m === 'Band'), 'shirt');
+      // the vest's reflective stripe, and the tool belt
+      zone((c, m) => m === 'id_coat' && c[2] > 1.16 && c[2] < 1.2, 'band');
+      zone((c, m) => m === 'Jeans' && c[2] > 0.93 && c[2] < 0.98, 'strap');
+      part('hair', 'head', sphere([0, 0.03, 1.66], [0.118, 0.125, 0.12]));
+      part('hat', 'head', sphere([0, -0.01, 1.76], [0.13, 0.145, 0.1]), { part: 7 });
+      part('hat', 'head', cylinder([0, -0.03, 1.745], 0.165, 0.02), { name: 'brim', part: 7 });
+    },
+    pose() {
+      aim('upper_arm.L', [0.36, 0.06, 1.18]);
+      aim('forearm.L', [0.17, -0.06, 1.0]);
+      aim('upper_arm.R', [-0.3, -0.06, 1.08]);
+      aim('forearm.R', [-0.3, -0.24, 1.0]);
+      turn('head', [0, 0, 1], 6);
+    },
+    held() {
+      const grip = Vector(D.objects.get('Rig').pose.bones.get('hand.R').head);
+      part('gear', 'hand.R', torus(grip.add(Vector([-0.02, -0.04, -0.1])).toArray(), 0.1, 0.022, [0, Math.PI / 2, 0]), { name: 'coil', part: 8 });
+    },
+  },
+
+  // lizzy: a pale bob with goggles pushed up, a boiler suit, a cable across her, a lit bulb held up
+  lizzy: {
+    dress() {
+      hideHair();
+      zone((c, m) => m === 'Jeans' || m === 'Band', 'shirt');
+      zone((c, m) => m === 'Strap', 'gear');
+      part('hair', 'head', sphere([0, 0.03, 1.655], [0.132, 0.14, 0.15]));
+      part('hair', 'head', sphere([0, -0.06, 1.74], [0.11, 0.08, 0.05]), { name: 'fringe' });
+      // the goggles: a strap round her head and two lenses on her forehead
+      part('gear', 'head', torus([0, 0.0, 1.74], 0.14, 0.012, [0.25, 0, 0]), { name: 'goggle_strap', part: 8 });
+      part('band', 'head', cylinder([-0.045, -0.13, 1.755], 0.03, 0.03, [Math.PI / 2 + 0.3, 0, 0]), { name: 'lens_r', part: 9 });
+      part('band', 'head', cylinder([0.045, -0.13, 1.755], 0.03, 0.03, [Math.PI / 2 + 0.3, 0, 0]), { name: 'lens_l', part: 9 });
+    },
+    pose() {
+      aim('upper_arm.L', [0.36, 0.06, 1.18]);
+      aim('forearm.L', [0.17, -0.06, 1.0]);
+      aim('upper_arm.R', [-0.36, -0.1, 1.2]);
+      aim('forearm.R', [-0.36, -0.2, 1.5]);
+      aim('hand.R', [-0.36, -0.22, 1.7]);
+      turn('head', [0, 0, 1], -10);
+    },
+    held() {
+      const grip = Vector(D.objects.get('Rig').pose.bones.get('hand.R').tail);
+      part('band', 'hand.R', sphere(grip.add(Vector([0, -0.02, 0.08])).toArray(), [0.085, 0.085, 0.1]), { name: 'bulb', part: 10 });
+    },
+  },
+
+  // edith: a silver bun, a rust scarf, the long olive coat over a skirt, a jar held out (her round
+  // glasses traced as dark sockets at this size, so she has none, as on her overworld sprite)
+  edith: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c)) || m === 'Strap' || m === 'Band' || (m === 'Shirt' && !arm(c)), 'coat');
+      zone((c, m) => m === 'Jeans' && c[2] > 0.55, 'coat');
+      zone((c, m) => m === 'Jeans' && c[2] <= 0.55 && c[2] > 0.3, 'jeans');
+      part('hair', 'head', sphere([0, 0.025, 1.69], [0.13, 0.138, 0.128]));
+      part('hair', 'head', sphere([0, 0.1, 1.79], [0.065, 0.06, 0.06]), { name: 'bun' });
+      part('band', 'neck', torus([0, -0.02, 1.49], 0.075, 0.035), { name: 'scarf', part: 9 });
+      part('band', 'chest', box([0.04, -0.12, 1.36], [0.05, 0.03, 0.16]), { name: 'scarf_end', part: 9 });
+      // the coat's skirts, down past the knee
+      part('coat', 'hips', cone([0, 0.0, 0.74], 0.27, 0.19, 0.42), { name: 'coat_tail', part: 11 });
+      const jar = D.objects.get('Jar');
+      jar.hide_render = false;
+      jar.hide_viewport = false;
+    },
+    head: 1.3,
+    pose() {
+      aim('upper_arm.L', [0.28, -0.16, 1.12]);
+      aim('forearm.L', [0.22, -0.4, 1.12]);
+      aim('upper_arm.R', [-0.26, 0.02, 1.08]);
+      turn('head', [0, 0, 1], 8);
+      turn('head', [1, 0, 0], -4);
+    },
+  },
 });
 
 export function dress(name) {

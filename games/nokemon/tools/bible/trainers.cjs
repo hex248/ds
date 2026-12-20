@@ -38,6 +38,42 @@ const LOOKS = {
       boot: [R.earth[0], R.earth[1], R.earth[1]],
     },
   },
+  lineworker: {
+    ramps: {
+      coat: [R.lantern[0], R.lantern[1], R.lantern[2]],
+      shirt: [R.denim[0], R.denim[1], R.denim[1]],
+      jeans: [R.denim[0], R.denim[1], R.denim[1]],
+      band: [R.bone[3], R.bone[4], R.bone[4]],
+      strap: [R.wood[0], R.wood[1], R.wood[1]],
+      hat: [R.lantern[1], R.lantern[2], R.lantern[3]],
+      hair: [R.wood[0], R.wood[1], R.wood[2]],
+      gear: [R.outline[0], R.denim[0], R.denim[1]],
+      boot: [R.wood[0], R.wood[1], R.wood[1]],
+    },
+  },
+  lizzy: {
+    ramps: {
+      shirt: [R.slate[1], R.slate[2], R.slate[3]],
+      jeans: [R.slate[1], R.slate[2], R.slate[3]],
+      hair: [R.bone[2], R.bone[3], R.bone[4]],
+      gear: [R.outline[0], R.night[1], R.night[1]],
+      band: [R.lantern[2], R.lantern[3], R.lantern[4]],
+      boot: [R.wood[0], R.wood[1], R.wood[1]],
+    },
+    brow: R.bone[2],
+  },
+  edith: {
+    ramps: {
+      coat: [R.reed[0], R.reed[1], R.reed[2]],
+      jeans: [R.earth[1], R.earth[2], R.earth[2]],
+      hair: [R.bone[2], R.bone[3], R.bone[4]],
+      gear: [R.outline[0], R.outline[0], R.outline[0]],
+      band: [R.lantern[0], R.lantern[1], R.lantern[1]],
+      jar: [R.bone[2], R.bone[3], R.bone[4]],
+      boot: [R.earth[1], R.earth[2], R.earth[2]],
+    },
+    brow: R.bone[2],
+  },
 };
 
 function portrait(name) {
@@ -86,7 +122,7 @@ if (require.main === module) {
     console.log(name, "colours:", P.colorCount(img).length);
   }
   // on the foe's pad, as they stand in battle
-  const field = new P.Buf(3 * 70 + 6, 104);
+  const field = new P.Buf(Object.keys(PORTRAITS).length * 70 + 6, 104);
   field.rect(0, 0, field.w, field.h, R.marsh[2]);
   Object.values(PORTRAITS).forEach((img, i) => {
     for (let y = 0; y < 96; y++) for (let x = 0; x < 64; x++) if (img.get(x, y) >>> 24) field.pset(6 + i * 70 + x, 4 + y, img.get(x, y));

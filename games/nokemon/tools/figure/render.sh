@@ -20,7 +20,7 @@ run keys.js
 run backsprite.js
 run portrait.js
 # the trainers' portraits: each dresses the figure, so each starts from a fresh open
-for name in birdwatcher moth_catcher rambler; do
+for name in birdwatcher moth_catcher rambler lineworker lizzy edith; do
   ba --session "$session" session.open --path "$here/figure.blend" >/dev/null
   ba --session "$session" script "$here/trainer.js" --timeout_ms 600000 --root "$out" --module_paths "$here" \
     --params "{\"out\": \"$out\", \"name\": \"$name\"}" >/dev/null

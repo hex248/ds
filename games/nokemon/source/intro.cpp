@@ -90,7 +90,7 @@ namespace
     constexpr int message_y = 14;
     constexpr int message_height = 6;
     constexpr int edith_x = 88;
-    constexpr int edith_y = 88 - portrait::height;
+    constexpr int edith_y = 100 - portrait::height;
     constexpr bn::fixed fog_alpha = 0.6;
     constexpr bn::fixed field_alpha = 0.375;
 }
