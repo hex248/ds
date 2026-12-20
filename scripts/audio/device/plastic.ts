@@ -2,13 +2,14 @@ import { type Duration, type Frequency, highpass, hz, impulse, mix, ms, noise, p
 
 /**
  * A hard plastic click: a sharp, bright transient over a few quick resonances of the part
- * that's struck. Short decays keep it snappy; long ones turn it into a knock or a plop.
- * `frequency` sets how big the part sounds (higher is smaller), `decay` how long it rings.
+ * that's struck. The transient carries it; the resonances only colour it, and die within a
+ * few milliseconds, as any longer turns a click into a knock or a plop. `frequency` sets how
+ * big the part sounds (higher is smaller), `decay` how long it rings.
  */
-export function plastic(frequency: Frequency, decay: Duration = ms(18)) {
+export function plastic(frequency: Frequency, decay: Duration = ms(6)) {
   const snap = noise()
-    .through(highpass(hz(2500)))
-    .shape(perc({ attack: ms(0.1), decay: ms(2.5) }));
+    .through(highpass(hz(3000)))
+    .shape(perc({ attack: ms(0.05), decay: ms(1.5) }));
   const body = impulse().through(
     resonate({
       frequency,
@@ -19,5 +20,5 @@ export function plastic(frequency: Frequency, decay: Duration = ms(18)) {
       ],
     }),
   );
-  return mix(snap, body.gain(0.6));
+  return mix(snap, body.gain(0.35));
 }

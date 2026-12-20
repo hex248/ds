@@ -30,7 +30,7 @@ export default define({
     const body = brown()
       .through(bandpass(hz(300), { resonance: 0.8 }))
       .gain(db(-6));
-    const detent = plastic(hz(2600), ms(16));
+    const detent = plastic(hz(2600), ms(6));
     return tape(mix(mix(grind, body).shape(swing).gain(db(4)), detent.at(ms(870)).gain(db(-4))));
   },
 });

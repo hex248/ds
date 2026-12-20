@@ -7,14 +7,14 @@ import { tape } from "./tape";
 export default define({
   name: "pop",
   description: "A spring-loaded latch releasing a cartridge.",
-  duration: seconds(0.25),
+  duration: seconds(0.12),
   params: {
     seed: param.seed(17),
   },
 
   render: () => {
-    const press = plastic(hz(2400), ms(12)).gain(db(-5));
-    const release = plastic(hz(3600), ms(16));
-    return tape(mix(press, release.at(ms(45))));
+    const press = plastic(hz(2400), ms(5)).gain(db(-5));
+    const release = plastic(hz(3600), ms(6));
+    return tape(mix(press, release.at(ms(45))), { dry: true });
   },
 });

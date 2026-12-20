@@ -6,10 +6,10 @@ import { tape } from "./tape";
 export default define({
   name: "tick",
   description: "A tiny, crisp plastic tick.",
-  duration: seconds(0.12),
+  duration: seconds(0.05),
   params: {
     seed: param.seed(18),
   },
 
-  render: () => tape(plastic(hz(4200), ms(8))),
+  render: () => tape(plastic(hz(4200), ms(3)), { dry: true }),
 });

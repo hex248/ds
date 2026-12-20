@@ -33,14 +33,14 @@ const EFFECTS: Effect[] = ["dread", "slam", "shards", "creak", "drone", "shh", "
  * snap shut, and the shelf's hover tick. The clips are levelled alike, so these set the mix.
  */
 const DEVICE_SOUNDS = {
-  swish: 0.25,
-  slide: 0.35,
-  click: 0.55,
-  spin: 0.35,
-  hinge: 0.35,
-  shut: 0.6,
-  pop: 0.5,
-  tick: 0.18,
+  swish: 0.07,
+  slide: 0.25,
+  click: 0.7,
+  spin: 0.1,
+  hinge: 0.3,
+  shut: 0.75,
+  pop: 0.65,
+  tick: 0.22,
 };
 export type DeviceSound = keyof typeof DEVICE_SOUNDS;
 /** Seconds the dread takes to fall silent when it's cut: dead, but without a click. */

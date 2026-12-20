@@ -7,19 +7,19 @@ import { tape } from "./tape";
 export default define({
   name: "shut",
   description: "A handheld's lid snapping shut.",
-  duration: seconds(0.3),
+  duration: seconds(0.12),
   params: {
     seed: param.seed(16),
   },
 
   render: () => {
-    const clack = plastic(hz(1600), ms(22));
+    const clack = plastic(hz(1600), ms(9));
     // the flat faces meeting: a short burst, with no low thud under it
     const slap = noise()
       .through(bandpass(hz(2200), { resonance: 0.7 }))
-      .shape(perc({ attack: ms(0.2), decay: ms(8) }))
+      .shape(perc({ attack: ms(0.2), decay: ms(4) }))
       .gain(db(-4));
-    const latch = plastic(hz(3400), ms(10)).gain(db(-6));
-    return tape(mix(clack, slap, latch.at(ms(18))));
+    const latch = plastic(hz(3400), ms(4)).gain(db(-6));
+    return tape(mix(clack, slap, latch.at(ms(18))), { dry: true });
   },
 });
