@@ -115,7 +115,7 @@ export function deadTree(x: number, base: number, seed: number): Thing {
 
 // --- houses ------------------------------------------------------------------------------------------
 
-export const HOUSE_STYLES = ["home", "lab", "shut"] as const;
+export const HOUSE_STYLES = ["home", "lab", "shut", "shop", "substation", "station"] as const;
 export type HouseStyle = (typeof HOUSE_STYLES)[number];
 
 export interface HouseSpec {
@@ -142,12 +142,73 @@ interface Look {
   moss: number;
   /** slates gone from the roof, 0 to 1 */
   missing: number;
+  /** what stands on the roof: a chimney, insulators (the substation) or an aerial (the station) */
+  top: "chimney" | "insulators" | "aerial";
+  /** a wooden door, or a steel one */
+  steel: boolean;
 }
 
 const LOOKS: Record<HouseStyle, Look> = {
-  home: { roof: R.slate, walls: "boards", wall: R.stone, lit: true, moss: 0.25, missing: 0.03 },
-  lab: { roof: R.wood, walls: "blocks", wall: R.stone, lit: true, moss: 0.12, missing: 0.01 },
-  shut: { roof: R.slate, walls: "planks", wall: R.slate, lit: false, moss: 0.6, missing: 0.1 },
+  home: {
+    roof: R.slate,
+    walls: "boards",
+    wall: R.stone,
+    lit: true,
+    moss: 0.25,
+    missing: 0.03,
+    top: "chimney",
+    steel: false,
+  },
+  lab: {
+    roof: R.wood,
+    walls: "blocks",
+    wall: R.stone,
+    lit: true,
+    moss: 0.12,
+    missing: 0.01,
+    top: "chimney",
+    steel: false,
+  },
+  shut: {
+    roof: R.slate,
+    walls: "planks",
+    wall: R.slate,
+    lit: false,
+    moss: 0.6,
+    missing: 0.1,
+    top: "chimney",
+    steel: false,
+  },
+  shop: {
+    roof: R.wood,
+    walls: "boards",
+    wall: R.wood,
+    lit: true,
+    moss: 0.08,
+    missing: 0.01,
+    top: "chimney",
+    steel: false,
+  },
+  substation: {
+    roof: R.slate,
+    walls: "blocks",
+    wall: R.stone,
+    lit: false,
+    moss: 0.05,
+    missing: 0,
+    top: "insulators",
+    steel: true,
+  },
+  station: {
+    roof: R.slate,
+    walls: "blocks",
+    wall: R.slate,
+    lit: false,
+    moss: 0.3,
+    missing: 0.04,
+    top: "aerial",
+    steel: true,
+  },
 };
 
 const WINDOW_W = 12;
@@ -272,24 +333,50 @@ export function house(spec: HouseSpec): Thing {
         if ((x + eave) % 2 === 0) pen.shade(x, eave + 3, 0.4);
       }
 
-      // the chimney, standing up through the roof
-      for (let y = Y; y < ridge + 10; y++)
-        for (let x = chimney; x < chimney + 8; x++) {
-          const course = Math.floor((y - Y) / 3);
-          const mortar = (y - Y) % 3 === 2 || (x - chimney + (course % 2) * 2) % 4 === 0;
-          const c =
-            y < Y + 2
-              ? R.stone[0]
-              : x === chimney
-                ? R.stone[4]
-                : x === chimney + 7
-                  ? R.stone[1]
-                  : mortar
-                    ? R.stone[1]
-                    : R.stone[3];
-          pen.pset(x, y, c);
+      // on the roof: insulators on their bushings, with wires running off them
+      if (look.top === "insulators")
+        for (let k = 0; k < 3; k++) {
+          const ix = X + Math.round(W * (0.3 + k * 0.2));
+          for (let y = ridge - 9; y < ridge + 2; y++)
+            pen.pset(ix, y, y < ridge - 6 ? R.stone[1] : (y - ridge) % 2 ? R.bone[2] : R.bone[4]);
+          pen.pset(ix - 1, ridge - 6, R.bone[3]);
+          pen.pset(ix + 1, ridge - 6, R.bone[1]);
         }
-      for (let x = chimney - 1; x < chimney + 9; x++) pen.pset(x, Y + 2, R.stone[2]);
+      // the station's aerial: a mast with three crossbars
+      if (look.top === "aerial") {
+        const ax = X + Math.round(W * 0.7);
+        for (let y = Y - 18; y < ridge + 4; y++) pen.pset(ax, y, R.stone[1]);
+        for (const [dy, w] of [
+          [-16, 2],
+          [-10, 4],
+          [-4, 6],
+        ])
+          for (let x = ax - w; x <= ax + w; x++) pen.pset(x, Y + dy, R.stone[0]);
+      }
+      // the chimney, standing up through the roof
+      if (look.top === "chimney")
+        for (let y = Y; y < ridge + 10; y++)
+          for (let x = chimney; x < chimney + 8; x++) {
+            const course = Math.floor((y - Y) / 3);
+            const mortar = (y - Y) % 3 === 2 || (x - chimney + (course % 2) * 2) % 4 === 0;
+            const c =
+              y < Y + 2
+                ? R.stone[0]
+                : x === chimney
+                  ? R.stone[4]
+                  : x === chimney + 7
+                    ? R.stone[1]
+                    : mortar
+                      ? R.stone[1]
+                      : R.stone[3];
+            pen.pset(x, y, c);
+          }
+      if (look.top === "chimney") for (let x = chimney - 1; x < chimney + 9; x++) pen.pset(x, Y + 2, R.stone[2]);
+
+      // the substation's hazard band: a yellow and black stripe along the wall
+      if (spec.style === "substation")
+        for (let y = footing - 4; y < footing - 1; y++)
+          for (let x = x0 + 1; x < x1 - 1; x++) pen.pset(x, y, Math.floor((x + y) / 3) % 2 ? R.lantern[2] : R.night[0]);
 
       // windows
       for (const wx of windows) {
@@ -331,8 +418,27 @@ export function house(spec: HouseSpec): Thing {
       for (let y = dy; y < footing; y++)
         for (let x = door; x < door + DOOR_W; x++) {
           const frame = x === door || x === door + DOOR_W - 1 || y === dy;
-          pen.pset(x, y, frame ? R.wood[0] : (x - door) % 3 === 0 ? R.wood[1] : y < dy + 3 ? R.wood[3] : R.wood[2]);
+          if (look.steel)
+            pen.pset(
+              x,
+              y,
+              frame ? R.stone[0] : (y - dy) % 6 === 0 ? R.stone[1] : x < door + 3 ? R.stone[3] : R.stone[2],
+            );
+          else
+            pen.pset(x, y, frame ? R.wood[0] : (x - door) % 3 === 0 ? R.wood[1] : y < dy + 3 ? R.wood[3] : R.wood[2]);
         }
+      // a bolt on the substation's door
+      if (spec.style === "substation")
+        for (const [bx, by] of [
+          [4, 3],
+          [5, 4],
+          [4, 5],
+          [5, 5],
+          [6, 5],
+          [5, 6],
+          [4, 7],
+        ])
+          pen.pset(door + bx, dy + by, R.lantern[3]);
       pen.pset(door + DOOR_W - 3, dy + 9, spec.style === "shut" ? R.wood[0] : R.lantern[2]);
       if (spec.style === "shut") {
         pen.line(door, dy + 4, door + DOOR_W - 1, dy + 11, R.wood[3]);
@@ -343,6 +449,36 @@ export function house(spec: HouseSpec): Thing {
         pen.pset(x, foot, R.stone[1]);
       }
 
+      // the shop's sign, hanging off a bracket beside the door: a jar on a pale board
+      if (spec.style === "shop") {
+        const sx = door + DOOR_W + 3;
+        const sy = wallTop + 4;
+        for (let x = sx - 1; x < sx + 13; x++) pen.pset(x, sy, R.night[1]);
+        for (const cx of [sx + 1, sx + 10]) for (let y = sy; y < sy + 3; y++) pen.pset(cx, y, R.night[1]);
+        for (let y = sy + 3; y < sy + 13; y++)
+          for (let x = sx - 1; x < sx + 13; x++) {
+            const edge = x === sx - 1 || x === sx + 12 || y === sy + 3 || y === sy + 12;
+            pen.pset(x, y, edge ? R.wood[0] : y < sy + 5 ? R.bone[3] : R.bone[2]);
+          }
+        // the jar: a neck and a round body
+        for (const [jx, jy, c] of [
+          [5, 5, R.wood[1]],
+          [6, 5, R.wood[1]],
+          [5, 6, R.water[3]],
+          [6, 6, R.water[3]],
+          [4, 7, R.water[3]],
+          [5, 7, R.water[4]],
+          [6, 7, R.water[3]],
+          [7, 7, R.water[2]],
+          [4, 8, R.water[3]],
+          [5, 8, R.water[3]],
+          [6, 8, R.water[2]],
+          [7, 8, R.water[2]],
+          [5, 9, R.water[2]],
+          [6, 9, R.water[2]],
+        ] as const)
+          pen.pset(sx + jx, sy + jy, c);
+      }
       // a drainpipe down the lab's corner
       if (spec.style === "lab")
         for (let y = eave + 1; y < foot; y++) {

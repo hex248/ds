@@ -9,7 +9,11 @@ script gym_sign
   end
 
 script radio_sign
-  say "Wirefield Radio. Station closed until further notice."
+  say "Wirefield Radio\nStation closed until further notice."
+  end
+
+script station_door
+  say "The station door is locked. Behind it, very faintly, something is still broadcasting."
   end
 
 # the road north: the bridge is out until the radio's fixed (milestone 5 ends here)

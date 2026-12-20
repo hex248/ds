@@ -18,11 +18,14 @@
 //   cliff         rectangle: a rock face (solid); property lip (grass or sand)
 //   wreck         rectangle: the beached boat (solid)
 //   lighthouse    rectangle: its footprint (solid); properties door (column) and height (px)
+//   radio_tower   rectangle: its footprint (solid); property height (px)
+//   wire          polyline through cell centres: a pole at each point (solid), wires between
 //   reeds         rectangle or polygon: reed stems, on land or in water
 //   boardwalk     rectangle: planks over water, walkable
 //   ledge         polyline or rectangle along a row: hop down it
 //   fence         polyline through cell centres
-//   house         rectangle on the grid; properties style (home, lab, shut), door and windows (columns)
+//   house         rectangle on the grid; properties style (home, lab, shut, shop, substation, station),
+//                 door and windows (columns)
 //   tree, dead_tree, pine, lantern, signpost, rock, stump   points: what stands in that cell
 //   room          rectangle: an interior, its back wall two tiles high; property doors (columns)
 //   furniture     rectangle; property item (bed, table, chair, shelf, hearth, rug, plant, mat, window, clock,
@@ -64,6 +67,7 @@ import {
   TILE,
   tree,
 } from "./things.ts";
+import { pole, radioTower, wires } from "./town.ts";
 
 /** how a cell behaves underfoot; the order is the game's (nk::behaviour) */
 export const BEHAVIOURS = ["walk", "solid", "water", "grass", "ledge_down", "counter", "pool"] as const;
@@ -85,6 +89,8 @@ export const SHAPES = [
   "wreck",
   "lighthouse",
   "pine",
+  "radio_tower",
+  "wire",
   "reeds",
   "boardwalk",
   "ledge",
@@ -257,6 +263,17 @@ export class Scene {
         case "wreck":
           things.push(wreck(s.x, s.y, s.w, s.h, seed));
           break;
+        case "radio_tower":
+          things.push(radioTower(s.x, s.y, s.w, s.h, Number(s.props.height ?? 170)));
+          break;
+        case "wire": {
+          const poles = s.pts.map(([x, y]) => [Math.floor(x / TILE), Math.floor(y / TILE)] as [number, number]);
+          poles.forEach((p, i) => {
+            things.push(pole(p[0], p[1], seed + i));
+            if (i > 0) things.push(wires(poles[i - 1], p));
+          });
+          break;
+        }
         case "lighthouse":
           things.push(lighthouse(s.x, s.y, s.w, s.h, Number(s.props.height ?? 112), Number(s.props.door ?? 1)));
           break;
@@ -450,9 +467,17 @@ export class Scene {
           else c = pick(R.earth.slice(2, 5), v, x, y);
         } else if (pool.at(x, y)) c = this._shelf(x, y);
         else if (gravel.at(x, y)) {
-          // loose stones: two-pixel pebbles, lit on top
-          const v = 0.5 + (hash(Math.floor(x / 2), Math.floor(y / 2), 71) - 0.5) * 0.9 + (y % 2 ? -0.12 : 0.08);
-          c = hash(x, y, 72) < 0.02 ? R.earth[2] : pick(R.stone.slice(1, 5), v, x, y, 0.1);
+          // loose stones on packed earth: mostly one grey, a pebble picked out here and there
+          const v = 0.5 + (fbm(x * 0.05, y * 0.05, 2, 73) - 0.5) * 0.5;
+          const r = hash(x, y, 72);
+          c =
+            r < 0.05
+              ? R.stone[4]
+              : r < 0.1
+                ? R.stone[1]
+                : r < 0.13
+                  ? R.earth[3]
+                  : pick([R.stone[2], R.stone[3]], v, x, y);
         } else if (sand.at(x, y)) {
           // grey sand going beige where it's dry, faintly rippled by the wind, darker under the marram
           const v = 0.52 + (fbm(x * 0.025, y * 0.025, 3, 51) - 0.5) * 0.55 - (dune.at(x, y) ? 0.3 : 0);
@@ -623,7 +648,11 @@ export class Scene {
         case "cliff":
         case "wreck":
         case "lighthouse":
+        case "radio_tower":
           rect(s, () => "solid");
+          break;
+        case "wire":
+          for (const [x, y] of s.pts) set(Math.floor(x / TILE), Math.floor(y / TILE), "solid");
           break;
         case "boardwalk":
           rect(s, () => "walk");
