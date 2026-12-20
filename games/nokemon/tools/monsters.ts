@@ -54,8 +54,6 @@ function frogBack() {
     body,
     { k: 1.4 },
   );
-  // a darker ridge down its back, between the eyes
-  for (let y = 30; y < 60; y++) if (b.get(32, y) >>> 24) b.pset(32, y, body[1]);
   // its haunches come apart into mist, as in front
   for (let y = 48; y < BACK; y++)
     for (let x = 0; x < BACK; x++) {
