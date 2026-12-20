@@ -1,5 +1,6 @@
-// sweet slasher's music: a small sequencer and synth that plays songs written
-// as text in tools/music and compiled into gen/music.c by tools/music.ts.
+// the games' music: a small sequencer and synth that plays songs written as
+// text in each game's tools/music and compiled into its gen/music.c (see
+// tools/music/build.ts).
 // everything is mixed in float, in stereo, at the platform's rate.
 #pragma once
 

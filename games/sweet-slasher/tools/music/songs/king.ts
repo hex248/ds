@@ -1,5 +1,5 @@
-import { song } from "../format.ts";
-import { perBar, up } from "./helpers.ts";
+import { song } from "../../../../shared/tools/music/format.ts";
+import { perBar, up } from "../../../../shared/tools/music/helpers.ts";
 import { candyKit, hats } from "./kit.ts";
 
 // octaves pumping in 16ths

@@ -1,5 +1,5 @@
-import { song } from "../format.ts";
-import { up } from "./helpers.ts";
+import { song } from "../../../../shared/tools/music/format.ts";
+import { up } from "../../../../shared/tools/music/helpers.ts";
 import { candyKit, hats } from "./kit.ts";
 
 // the bass: root and octave, bouncing, walking into the next bar

@@ -7,6 +7,7 @@ import { DS } from "./input/bindings";
 import { Input } from "./input/input";
 import { onTypedWord } from "./input/typed";
 import type { Cart, CartSpec } from "./scene/carts";
+import { Dawn } from "./scene/dawn";
 import { Scare } from "./scene/scare";
 import { Stage } from "./scene/stage";
 import { romTitle, type SaveState, storage } from "./storage/db";
@@ -24,6 +25,17 @@ const BUILT_IN: CartSpec[] = [
     rom: `${BASE}carts/sweet-slasher.wasm`,
     label: `${BASE}carts/sweet-slasher.png`,
     native: true,
+    events: { 1: "finished", 2: "dread" },
+    skipWord: "sweetdreams",
+  },
+  {
+    id: "lamplighter",
+    title: "lamplighter",
+    rom: `${BASE}carts/lamplighter.wasm`,
+    label: `${BASE}carts/lamplighter.png`,
+    native: true,
+    events: { 1: "dawn" },
+    skipWord: "daybreak",
   },
 ];
 /** The see-through cartridge that takes the player's own rom. */
@@ -39,6 +51,7 @@ let sentTouch = "";
 let shelfKeys = 0;
 /** The ending, while it plays. */
 let scare: Scare | null = null;
+let dawn: Dawn | null = null;
 
 const emulator = new Emulator({
   frame(pixels) {
@@ -48,9 +61,11 @@ const emulator = new Emulator({
   saved() {
     stage.device.blink();
   },
-  gameEvent(event) {
+  gameEvent(code) {
+    const event = stage.director.inserted?.spec.events?.[code];
     if (event === "dread" && !busy && stage.director.phase === "playing") ambience.dread(true);
     if (event === "finished") void finale();
+    if (event === "dawn") void dawnBreaks();
   },
 });
 
@@ -90,6 +105,7 @@ const stage = await Stage.create(
       browseShelf(state.keys);
       scare?.press(state.keys);
       scare?.update(dt);
+      dawn?.update(dt);
       stage.director.update(dt);
       stage.device.update(dt, emulator.paused ? 0 : state.keys);
       stage.device.setCursor(emulator.game && !input.menuOpen ? state.cursor : null);
@@ -234,17 +250,15 @@ async function play(cart: Cart, source: BootSource, ghostTitle?: string) {
   }
 }
 
-// typed while sweet slasher is running: straight to its win screen, and the ending after it
-onTypedWord("sweetdreams", () => {
-  if (
-    busy ||
-    emulator.paused ||
-    stage.director.inserted?.spec.id !== "sweet-slasher" ||
-    stage.director.phase !== "playing"
-  )
-    return;
-  emulator.skipToWin();
-});
+// a game's skip word, typed while it runs: straight to its win screen, and the ending after it
+for (const spec of BUILT_IN) {
+  const word = spec.skipWord;
+  if (!word) continue;
+  onTypedWord(word, () => {
+    if (busy || emulator.paused || stage.director.inserted?.spec !== spec || stage.director.phase !== "playing") return;
+    emulator.skipToWin();
+  });
+}
 
 /**
  * The game's been beaten: the ending plays out on the handheld itself (see
@@ -267,6 +281,33 @@ async function finale() {
     await scare.run();
   } finally {
     scare = null;
+  }
+  try {
+    await ejectCart();
+  } finally {
+    busy = false;
+    updateDuck();
+  }
+}
+
+/**
+ * Dawn has broken in lamplighter: its wisps leave the screen, the lid closes
+ * on the morning (see scene/dawn.ts) and the cartridge comes out. The game
+ * saved its record when dawn came.
+ */
+async function dawnBreaks() {
+  if (busy || stage.director.phase !== "playing") return;
+  busy = true;
+  ui.closePanels();
+  dawn = new Dawn(stage, ambience, {
+    hush(silent) {
+      if (silent) emulator.setPaused(true);
+    },
+  });
+  try {
+    await dawn.run();
+  } finally {
+    dawn = null;
   }
   try {
     await ejectCart();

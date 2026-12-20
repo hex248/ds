@@ -28,6 +28,13 @@ import { Wraith } from "./wraith";
 
 const FOV = 30;
 
+/**
+ * Layer of things in front of everything, the screens included (an ending's wisps): drawn into the low
+ * resolution scene for its glow, then again over the screens at full resolution. They stay out of the
+ * depth pass that hides the screens behind the body, which would punch their whole quads out of them.
+ */
+export const OVERLAY_LAYER = 2;
+
 function createFrameTexture(layout: ScreenLayout) {
   const { width, height } = frameSize(layout);
   const texture = new DataTexture(new Uint8Array(width * height * 4), width, height, RGBAFormat);
@@ -355,8 +362,10 @@ export class Stage {
     // the scene at low resolution, screens included so their light glows
     screenSharp.value = 0;
     camera.layers.set(0);
+    camera.layers.enable(OVERLAY_LAYER);
     renderer.setRenderTarget(this.low);
     renderer.render(scene, camera);
+    camera.layers.set(0);
 
     // the screens alone at full resolution, hidden where the body covers them
     renderer.setRenderTarget(this.screens);
@@ -367,6 +376,8 @@ export class Stage {
     renderer.autoClear = false;
     camera.layers.set(SCREEN_LAYER);
     screenSharp.value = 1;
+    renderer.render(scene, camera);
+    camera.layers.set(OVERLAY_LAYER);
     renderer.render(scene, camera);
     renderer.autoClear = true;
     camera.layers.set(0);

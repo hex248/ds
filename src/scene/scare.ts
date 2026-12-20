@@ -180,7 +180,7 @@ export class Scare {
 
   /** Plays the whole ending; resolves once the handheld is whole again. */
   run(): Promise<void> {
-    this.stage.director.phase = "scare";
+    this.stage.director.phase = "ending";
     return new Promise((resolve) => {
       this.finished = resolve;
     });

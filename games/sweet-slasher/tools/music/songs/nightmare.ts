@@ -1,5 +1,5 @@
-import { song } from "../format.ts";
-import { perBar, up } from "./helpers.ts";
+import { song } from "../../../../shared/tools/music/format.ts";
+import { perBar, up } from "../../../../shared/tools/music/helpers.ts";
 import { nightmareDrums, nightmareKit } from "./kit.ts";
 
 // the bass: driven 16ths on the root, rubbing against the semitone above

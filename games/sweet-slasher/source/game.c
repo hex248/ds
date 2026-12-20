@@ -1098,10 +1098,10 @@ static void moveHero(uint32_t held) {
     dx = fixCos(a) > 1500 ? 1 : fixCos(a) < -1500 ? -1 : 0;
     dy = fixSin(a) > 1500 ? 1 : fixSin(a) < -1500 ? -1 : 0;
   } else {
-    if (held & SS_KEY_LEFT) dx--;
-    if (held & SS_KEY_RIGHT) dx++;
-    if (held & SS_KEY_UP) dy--;
-    if (held & SS_KEY_DOWN) dy++;
+    if (held & CART_KEY_LEFT) dx--;
+    if (held & CART_KEY_RIGHT) dx++;
+    if (held & CART_KEY_UP) dy--;
+    if (held & CART_KEY_DOWN) dy++;
   }
   h->moving = dx || dy;
   if (!h->moving) return;

@@ -1,9 +1,9 @@
-// shared drawing helpers and colour ramps for sweet slasher's sprites, built on codixel (tools/vendor/codixel)
+// shared drawing helpers and colour ramps for sweet slasher's sprites, built on codixel (games/shared/tools/vendor/codixel)
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 // biome-ignore lint/suspicious/noExplicitAny: codixel is untyped
-export const P: any = require("../vendor/codixel/pixel.js");
+export const P: any = require("../../../shared/tools/vendor/codixel/pixel.js");
 // biome-ignore lint/suspicious/noExplicitAny: codixel's buffer
 export type Buf = any;
 export type Ramp = number[];

@@ -1,5 +1,5 @@
-import { song } from "../format.ts";
-import { perBar, stack, up } from "./helpers.ts";
+import { song } from "../../../../shared/tools/music/format.ts";
+import { perBar, stack, up } from "../../../../shared/tools/music/helpers.ts";
 import { nightmareDrums, nightmareKit } from "./kit.ts";
 
 // relentless 16ths on the root, the semitone above snapping at the end of each beat

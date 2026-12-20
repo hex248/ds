@@ -3,8 +3,9 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { font, palette } from "./art";
-import { encodePng } from "./png";
+import { palette } from "./art";
+import { font, fontBits } from "../../shared/tools/font";
+import { encodePng } from "../../shared/tools/png";
 import { type Sprite, flash as flashBuf, floor as candyFloor, phaseOne } from "./sprites/candy";
 import { type Buf, P, R } from "./sprites/lib";
 import { nightmare, rottenFloor } from "./sprites/nightmare";
@@ -205,13 +206,7 @@ if (tiles.length > 65536) throw new Error(`too many background tiles: ${tiles.le
 
 // --- font: 96 ascii glyphs, 7 rows of 5 bits ------------------------------------------------------
 
-const glyphs: number[] = [];
-for (let code = 32; code < 128; code++) {
-  let ch = String.fromCharCode(code);
-  if (ch >= "a" && ch <= "z") ch = ch.toUpperCase();
-  const glyph = (code === 42 ? font.x : font[ch]) ?? font[" "];
-  for (const row of glyph) glyphs.push([...row].reduce((bits, c, i) => bits | (c === "#" ? 1 << (4 - i) : 0), 0));
-}
+const glyphs = fontBits();
 header.push("extern const uint8_t font5x7[96 * 7];");
 source.push("const uint8_t font5x7[96 * 7] = {", hexBytes(glyphs, 14), "};", "");
 

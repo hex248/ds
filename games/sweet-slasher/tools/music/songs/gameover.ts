@@ -1,4 +1,4 @@
-import { song } from "../format.ts";
+import { song } from "../../../../shared/tools/music/format.ts";
 
 // pip is popped: after a beat for the crash, the tune sags down semitone by
 // semitone like a tape winding down, and lands on a soft c minor

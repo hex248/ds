@@ -49,11 +49,11 @@ export type FromWorker =
   | { type: "state-saved"; id: number; data: ArrayBuffer | null }
   | { type: "state-loaded"; id: number; ok: boolean }
   | { type: "flushed"; id: number }
-  /** News from a native game for the site, such as that it's been beaten. */
-  | { type: "event"; event: GameEvent };
+  /** News from a native game for the site, as the game's own code (see CartSpec.events). */
+  | { type: "event"; code: number };
 
-/** What a native game can tell the site (see games/sweet-slasher/source/core.h). */
-export type GameEvent = "finished" | "dread";
+/** What a native game can tell the site, once its cart has named its codes (CartSpec.events). */
+export type GameEvent = "finished" | "dread" | "dawn";
 
 /** Load errors reported by the core (see core/bridge.cpp). */
 export const ERROR_ENCRYPTED_ROM = -1001;

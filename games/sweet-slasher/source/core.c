@@ -73,18 +73,18 @@ static void handleDex(uint32_t down, bool tapped, int tx, int ty) {
   int choice = game.dexChoice;
   int columns = DEX_SIZE / 2;
   int size = game.dexPage ? DEX_NIGHTMARE_SIZE : DEX_SIZE;
-  if (down & SS_KEY_LEFT && choice % columns > 0) choice--;
-  if (down & SS_KEY_RIGHT && choice % columns < columns - 1 && choice + 1 < size) choice++;
-  if (down & SS_KEY_UP && choice >= columns) choice -= columns;
-  if (down & SS_KEY_DOWN && choice + columns < size) choice += columns;
+  if (down & CART_KEY_LEFT && choice % columns > 0) choice--;
+  if (down & CART_KEY_RIGHT && choice % columns < columns - 1 && choice + 1 < size) choice++;
+  if (down & CART_KEY_UP && choice >= columns) choice -= columns;
+  if (down & CART_KEY_DOWN && choice + columns < size) choice += columns;
   int page = game.dexPage;
   // the nightmare's page, once there's been a nightmare
   if (registry.flags & REGISTRY_NIGHTMARE) {
-    if (down & (SS_KEY_L | SS_KEY_R)) page ^= 1;
+    if (down & (CART_KEY_L | CART_KEY_R)) page ^= 1;
   }
   if (tapped) {
     int at = hudDexAt(tx, ty);
-    if (at == HUD_DEX_BACK) down |= SS_KEY_B;
+    if (at == HUD_DEX_BACK) down |= CART_KEY_B;
     else if (at == HUD_DEX_PAGE && (registry.flags & REGISTRY_NIGHTMARE)) page ^= 1;
     else if (at >= 0 && at < size) choice = at;
   }
@@ -100,7 +100,7 @@ static void handleDex(uint32_t down, bool tapped, int tx, int ty) {
     game.hudDirty = true;
     sfxPlay(SFX_SELECT);
   }
-  if (down & (SS_KEY_B | SS_KEY_Y | SS_KEY_START)) {
+  if (down & (CART_KEY_B | CART_KEY_Y | CART_KEY_START)) {
     game.state = STATE_TITLE;
     game.hudDirty = true;
     sfxPlay(SFX_SELECT);
@@ -110,48 +110,48 @@ static void handleDex(uint32_t down, bool tapped, int tx, int ty) {
 static void handleInput(uint32_t down, bool tapped, int tx, int ty) {
   switch (game.state) {
     case STATE_TITLE:
-      if ((tapped && hudTitleDexAt(tx, ty)) || (down & SS_KEY_Y)) openDex();
-      else if (tapped || (down & (SS_KEY_START | SS_KEY_A))) startRun();
+      if ((tapped && hudTitleDexAt(tx, ty)) || (down & CART_KEY_Y)) openDex();
+      else if (tapped || (down & (CART_KEY_START | CART_KEY_A))) startRun();
       break;
     case STATE_DEX:
       handleDex(down, tapped, tx, ty);
       break;
     case STATE_PLAY:
-      if (down & SS_KEY_START) {
+      if (down & CART_KEY_START) {
         game.state = STATE_PAUSE;
         musicVolume(20);
         sfxPlay(SFX_SELECT);
       }
       break;
     case STATE_PAUSE:
-      if (down & SS_KEY_START) {
+      if (down & CART_KEY_START) {
         game.state = STATE_PLAY;
         musicVolume(60);
         sfxPlay(SFX_SELECT);
       }
       break;
     case STATE_LEVELUP:
-      if (down & SS_KEY_LEFT && game.choice > 0) {
+      if (down & CART_KEY_LEFT && game.choice > 0) {
         game.choice--;
         sfxPlay(SFX_SELECT);
       }
-      if (down & SS_KEY_RIGHT && game.choice < 2) {
+      if (down & CART_KEY_RIGHT && game.choice < 2) {
         game.choice++;
         sfxPlay(SFX_SELECT);
       }
-      if (down & SS_KEY_A) pickUpgrade(game.choice);
+      if (down & CART_KEY_A) pickUpgrade(game.choice);
       else if (tapped) {
         int card = hudCardAt(tx, ty);
         if (card >= 0) pickUpgrade(card);
       }
       break;
     case STATE_GAMEOVER:
-      if (game.stateTimer > 60 && (tapped || (down & (SS_KEY_START | SS_KEY_A)))) startRun();
+      if (game.stateTimer > 60 && (tapped || (down & (CART_KEY_START | CART_KEY_A)))) startRun();
       break;
     case STATE_WIN:
       // a moment to take it in, then back to the title
-      if (game.stateTimer > WIN_FINISHED && (tapped || (down & (SS_KEY_START | SS_KEY_A)))) {
-        ss_reset();
+      if (game.stateTimer > WIN_FINISHED && (tapped || (down & (CART_KEY_START | CART_KEY_A)))) {
+        game_reset();
         sfxPlay(SFX_SELECT);
       }
       break;
@@ -210,23 +210,23 @@ static uint32_t loadSave(void) {
   return get32(SAVE_BEST);
 }
 
-int ss_save_size(void) {
+int game_save_size(void) {
   return SS_SAVE_SIZE;
 }
 
-void ss_save_sync(void) {
+void game_save_sync(void) {
   syncSave();
 }
 
-uint32_t *ss_screens_pointer(void) {
+uint32_t *game_screens_pointer(void) {
   return ss_screens;
 }
 
-uint8_t *ss_save_buffer(void) {
+uint8_t *game_save_buffer(void) {
   return save;
 }
 
-int ss_save_changed(void) {
+int game_save_changed(void) {
   int changed = saveChanged;
   saveChanged = 0;
   return changed;
@@ -234,14 +234,14 @@ int ss_save_changed(void) {
 
 // --- the platform's calls -------------------------------------------------------------
 
-void ss_init(int sampleRate) {
+void game_init(int sampleRate) {
   fixInit();
   audioInit(sampleRate);
   hudInit();
   memset(save, 0, sizeof(save));
 }
 
-void ss_boot(void) {
+void game_boot(void) {
   gameReset(STATE_TITLE);
   game.best = loadSave();
   musicPlay(MUSIC_TITLE);
@@ -250,7 +250,7 @@ void ss_boot(void) {
   hudDraw();
 }
 
-void ss_reset(void) {
+void game_reset(void) {
   musicPlay(MUSIC_TITLE);
   musicVolume(60);
   uint32_t best = game.best;
@@ -259,13 +259,13 @@ void ss_reset(void) {
   hudInvalidate();
 }
 
-int ss_event(void) {
+int game_event(void) {
   int event = pendingEvent;
   pendingEvent = SS_EVENT_NONE;
   return event;
 }
 
-void ss_skip_to_win(void) {
+void game_skip_to_win(void) {
   if (game.state == STATE_WIN) return;
   // out of a run, there's no run to end: start one, so the win screen has one to show
   if (game.state == STATE_TITLE || game.state == STATE_DEX || game.state == STATE_GAMEOVER) gameReset(STATE_PLAY);
@@ -273,11 +273,11 @@ void ss_skip_to_win(void) {
   hudInvalidate();
 }
 
-int ss_on_title(void) {
+int game_on_title(void) {
   return game.state == STATE_TITLE;
 }
 
-void ss_frame(uint32_t keys, int touching, int touchX, int touchY) {
+void game_frame(uint32_t keys, int touching, int touchX, int touchY) {
   uint32_t down = keys & ~lastKeys;
   bool tapped = touching && !lastTouching;
   lastKeys = keys;
@@ -291,14 +291,14 @@ void ss_frame(uint32_t keys, int touching, int touchX, int touchY) {
   audioFrame();
 }
 
-int ss_audio(int frames) {
+int game_audio(int frames) {
   if (frames > AUDIO_MAX) frames = AUDIO_MAX;
   if (frames < 0) frames = 0;
   audioMix(audioBuffer, frames);
   return frames;
 }
 
-int16_t *ss_audio_buffer(void) {
+int16_t *game_audio_buffer(void) {
   return audioBuffer;
 }
 
@@ -315,11 +315,11 @@ typedef struct {
 
 static State state;
 
-uint8_t *ss_state_buffer(void) {
+uint8_t *game_state_buffer(void) {
   return (uint8_t *)&state;
 }
 
-int ss_state_save(void) {
+int game_state_save(void) {
   state.tag = STATE_TAG;
   state.size = sizeof(State);
   state.rng = gameRngState();
@@ -327,7 +327,7 @@ int ss_state_save(void) {
   return (int)sizeof(State);
 }
 
-int ss_state_load(int size) {
+int game_state_load(int size) {
   if (size != (int)sizeof(State) || state.tag != STATE_TAG || state.size != sizeof(State)) return -1;
   // the best time belongs to the save, not to the state
   uint32_t best = game.best;
