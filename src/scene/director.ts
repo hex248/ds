@@ -1,4 +1,5 @@
 import { Euler, Matrix4, type Object3D, Quaternion, Vector3 } from "three";
+import type { DeviceSound } from "../audio/ambience";
 import type { Cart } from "./carts";
 import type { Device, Pose } from "./device";
 
@@ -56,6 +57,10 @@ const TURN_START = FLY + SLIDE + 0.1;
 const TURN_TIME = 1.1;
 const OPEN_TIME = 0.9;
 const CLOSE_TIME = 0.8;
+/** How long before the lid lands its snap plays: the last of an eased close is too slight to see. */
+const SHUT_LEAD = 0.04;
+/** Gap between the latch letting go and the cartridge's slide out. */
+const POP_LEAD = 0.03;
 
 const ease = (t: number) => {
   const x = Math.min(1, Math.max(0, t));
@@ -111,6 +116,10 @@ export class Director {
   private done: (() => void) | null = null;
   private cues: InsertCues | null = null;
   private cued = new Set<string>();
+  /** The cartridge hovered last frame, so a new one ticks. */
+  private lastHovered: Cart | null = null;
+  /** Plays the handheld's sounds as it moves. */
+  sound: ((name: DeviceSound) => void) | null = null;
 
   constructor(
     private device: Device,
@@ -154,6 +163,14 @@ export class Director {
     if (this.clock < at || this.cued.has(name)) return;
     this.cued.add(name);
     this.cues?.[name]();
+  }
+
+  /** Plays a sound once, `at` seconds into the current move. */
+  private cueSound(name: DeviceSound, at: number) {
+    const key = `sound:${name}`;
+    if (this.clock < at || this.cued.has(key)) return;
+    this.cued.add(key);
+    this.sound?.(name);
   }
 
   private finish(phase: Phase) {
@@ -208,6 +225,8 @@ export class Director {
       cart.hover += (target - cart.hover) * (1 - Math.exp(-HOVER_RATE * dt));
       cart.setGlow(cart.hover);
     }
+    if (this.phase === "shelf" && this.hovered && this.hovered !== this.lastHovered) this.sound?.("tick");
+    this.lastHovered = this.hovered;
 
     switch (this.phase) {
       case "shelf": {
@@ -227,6 +246,11 @@ export class Director {
         else if (t < TURN_START + TURN_TIME) device.pose = mixPose(SHELF, FRONT, ease((t - TURN_START) / TURN_TIME));
         else device.pose = mixPose(FRONT, PLAY, ease((t - TURN_START - TURN_TIME) / OPEN_TIME));
         this.shelfPresence = 1 - ease((t - FLY) / 1.2);
+        this.cueSound("swish", 0);
+        this.cueSound("slide", FLY);
+        this.cueSound("click", FLY + SLIDE);
+        this.cueSound("spin", TURN_START);
+        this.cueSound("hinge", TURN_START + TURN_TIME);
         this.cue("seated", FLY + SLIDE);
         this.cue("boot", TURN_START);
         this.cue("open", TURN_START + TURN_TIME);
@@ -249,6 +273,12 @@ export class Director {
         if (t < CLOSE_TIME) device.pose = mixPose(this.from, FRONT, ease(t / CLOSE_TIME));
         else device.pose = mixPose(FRONT, back, ease((t - CLOSE_TIME) / TURN_TIME));
         const out = CLOSE_TIME + TURN_TIME;
+        // a lid that's already shut (after an ending) has nothing to snap
+        if (Math.abs(this.from.lid - FRONT.lid) > 0.1) this.cueSound("shut", CLOSE_TIME - SHUT_LEAD);
+        this.cueSound("spin", CLOSE_TIME);
+        this.cueSound("pop", out);
+        this.cueSound("slide", out + POP_LEAD);
+        this.cueSound("swish", out + SLIDE);
         this.shelfPresence = ease((t - out) / 1.2);
         if (t >= out + SLIDE + FLY) {
           device.pose = { ...back };

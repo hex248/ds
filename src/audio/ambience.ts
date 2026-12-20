@@ -3,8 +3,8 @@ import { TRACKING_PASS_SECONDS, TRACKING_WIDTH, trackingStrength } from "../scen
 /**
  * The tape deck around the game: a looping hum that sags as the tracking
  * band passes, and a thump for flashes, plus the one-off sounds of the
- * ending (see scare.ts). The clips are synthesised by scripts/audio (bun run
- * build:audio).
+ * ending (see scare.ts), and the handheld's own sounds as it moves. The clips
+ * are synthesised by scripts/audio (bun run build:audio).
  *
  * The hum is the bed, which ducks under the game's own sound while it plays.
  */
@@ -27,6 +27,22 @@ const DIP_STEPS = 32;
 /** The ending's sounds, rendered with murmur (scripts/audio/scare). */
 export type Effect = "dread" | "slam" | "shards" | "creak" | "drone" | "shh" | "snap" | "mend" | "whoosh";
 const EFFECTS: Effect[] = ["dread", "slam", "shards", "creak", "drone", "shh", "snap", "mend", "whoosh"];
+/**
+ * The handheld's own sounds as it moves (scripts/audio/device), each at its level: the
+ * cartridge's flight, slide, seating click and eject pop, the turn, the lid's hinge and its
+ * snap shut, and the shelf's hover tick. The clips are levelled alike, so these set the mix.
+ */
+const DEVICE_SOUNDS = {
+  swish: 0.25,
+  slide: 0.35,
+  click: 0.55,
+  spin: 0.35,
+  hinge: 0.35,
+  shut: 0.6,
+  pop: 0.5,
+  tick: 0.18,
+};
+export type DeviceSound = keyof typeof DEVICE_SOUNDS;
 /** Seconds the dread takes to fall silent when it's cut: dead, but without a click. */
 const CUT_TIME = 0.02;
 
@@ -48,7 +64,7 @@ export class Ambience {
     this.hush = context.createGain();
     this.bed.connect(this.hush).connect(output);
     for (const { url } of [HUM, THUMP]) void this.load(url);
-    for (const name of EFFECTS) void this.load(audioUrl(name));
+    for (const name of [...EFFECTS, ...Object.keys(DEVICE_SOUNDS)]) void this.load(audioUrl(name));
   }
 
   /** Starts the hum, fading in. Call after a user gesture has resumed the context. */
@@ -114,6 +130,12 @@ export class Ambience {
       destination = panner;
     }
     void this.play(audioUrl(name), volume, destination, rate);
+  }
+
+  /** One of the handheld's sounds as it moves (see scene/director.ts), at its own level. */
+  device(name: DeviceSound) {
+    if (!this.started) return;
+    void this.play(audioUrl(name), DEVICE_SOUNDS[name], this.output);
   }
 
   /** The dread that builds before the ending (see scare.ts): starts it, or cuts it dead. */

@@ -122,6 +122,7 @@ const stage = await Stage.create(
   GHOST,
 );
 const ghost = stage.director.carts.find((cart) => cart.spec === GHOST) as Cart;
+stage.director.sound = (name) => ambience.device(name);
 
 ui.setToggle("sound", !emulator.audio.muted);
 ui.setGameTitle(null);
