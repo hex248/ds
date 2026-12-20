@@ -8,6 +8,7 @@
 #include "clock.h"
 #include "evolution.h"
 #include "field.h"
+#include "intro.h"
 #include "menu.h"
 #include "nk_assets.h"
 #include "rng.h"
@@ -24,12 +25,12 @@ namespace
         bn::core::update();
     }
 
-    // with a save: carry on, or start again
-    void choose_game()
+    // with a save: carry on, or start again. true to carry on
+    bool choose_game()
     {
         if(! nk::save::exists())
         {
-            return;
+            return false;
         }
 
         constexpr bn::string_view options[] = { "Continue", "New game" };
@@ -49,7 +50,7 @@ namespace
                     nk::save::load();
                 }
 
-                return;
+                return chosen == 0;
             }
         }
     }
@@ -62,8 +63,24 @@ int main()
     // the fog and the lights at night blend over what's under them
     bn::blending::set_transparency_alpha(0.375);
 
-    choose_game();
-    bn::unique_ptr<nk::field> field(new nk::field());
+    bool new_game = ! choose_game();
+
+    if(new_game)
+    {
+        bn::unique_ptr<nk::intro> opening(new nk::intro());
+
+        while(! opening->done())
+        {
+            opening->update();
+            next_frame();
+        }
+
+        opening.reset();
+        next_frame();
+    }
+
+    // after the intro, out of its fade
+    bn::unique_ptr<nk::field> field(new nk::field(new_game));
     bn::unique_ptr<nk::battle> battle;
     int trainer = -1;
 

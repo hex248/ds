@@ -208,7 +208,25 @@ const map_data& field::_data() const
 
 void field::say(const bn::string_view& text)
 {
-    _text.show(text);
+    // "{name}" is the player's name
+    constexpr bn::string_view placeholder = "{name}";
+    bn::string<384> said;
+    int index = 0;
+
+    while(index < text.size())
+    {
+        if(text.substr(index, placeholder.size()) == placeholder)
+        {
+            said.append(state().name);
+            index += placeholder.size();
+        }
+        else
+        {
+            said.push_back(text[index++]);
+        }
+    }
+
+    _text.show(said);
 }
 
 void field::ask(const bn::string_view& question)

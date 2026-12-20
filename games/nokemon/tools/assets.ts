@@ -148,6 +148,8 @@ function recolour(b: Buf, turn: number) {
     const sat = d / (1 - Math.abs(2 * l - 1));
     let h = max === r ? ((g - bl) / d) % 6 : max === g ? (bl - r) / d + 2 : (r - g) / d + 4;
     h = (((h / 6 + turn) % 1) + 1) % 1;
+    // purple is the cloaks' alone: anything turned into it goes blue
+    if (h > 0.68 && h < 0.92) h = 0.6;
     const c = (1 - Math.abs(2 * l - 1)) * sat;
     const x = c * (1 - Math.abs(((h * 6) % 2) - 1));
     const [r1, g1, b1] = [
@@ -162,6 +164,26 @@ function recolour(b: Buf, turn: number) {
     out.px[i] = P.col([r1, g1, b1].map((v) => Math.round((v + m) * 255)));
   }
   return out;
+}
+
+// --- the player's portrait for the name entry: 64x80, as three 64x32 strips (sprites stop at 64) -------
+
+{
+  const { portrait } = require("./bible/portrait.cjs");
+  const strips = [0, 1, 2].map((i) => {
+    const strip = new P.Buf(64, 32);
+    for (let y = 0; y < 32; y++)
+      for (let x = 0; x < 64; x++) {
+        const v = i * 32 + y < portrait.h ? portrait.get(x, i * 32 + y) : 0;
+        if (v >>> 24) strip.pset(x, y, v);
+      }
+    return strip;
+  });
+  write("player_portrait", column(strips), palette("player_portrait", strips, 15), 4, {
+    type: "sprite",
+    height: 32,
+    bpp_mode: "bpp_4",
+  });
 }
 
 // --- the trainers' battle portraits: 64x64. until each is drawn, its character's front at 2x ----------

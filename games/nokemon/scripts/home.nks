@@ -19,3 +19,22 @@ script hearth
 script shelf
   say "Field guides, tide tables and a book about lighthouses."
   end
+
+# dad: good morning on the first step out of bed, then directions until the player has a monster
+script father_morning
+  set met_father
+  look player left
+  say "Morning, {name}. You were talking in your sleep again. Something about the tide."
+  say "Edith came by earlier, from the house at the marsh edge. She was asking after you."
+  say "She wouldn't say what for. Go and see her, would you? And mind the water."
+  end
+
+script father
+  face
+  if met_edith father_later
+  say "Edith's house is out past the pond, at the edge of the marsh. You can't miss it."
+  say "Well. You can, in this fog."
+  end
+father_later:
+  say "Out with one of Edith's monsters, are you? Mind how you go. And be home for your tea."
+  end

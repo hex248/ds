@@ -3,7 +3,8 @@
 //   script edith            a script, named for the maps' objects to run
 //     face                  the npc running it turns to the player
 //     unless met_edith new  jump to a label unless a flag is set (if: when it's set)
-//     say "Back again?"     a text box; wrapped into 2-line pages by the font's widths
+//     say "Back again?"     a text box; wrapped into 2-line pages by the font's widths ({name} is the
+//                           player's name)
 //     end
 //   new:
 //     say "Oh! You gave me a start."
@@ -72,7 +73,10 @@ export const TEXT_LINES = 2;
 const FONT_CHARACTERS = /^[\x20-\x7e\né]$/;
 
 export const glyphWidth = (ch: string) => ui.glyph(ch)[0].length + 1;
-export const textWidth = (s: string) => [...s].reduce((w, ch) => w + glyphWidth(ch), 0);
+/** a name as wide as most get: what "{name}" (the player's) is measured as */
+const NAME_WIDTH_OF = "Wwwwwwwww";
+export const textWidth = (s: string) =>
+  [...s.replaceAll("{name}", NAME_WIDTH_OF)].reduce((w, ch) => w + glyphWidth(ch), 0);
 
 /** reverses the letters of each word, leaving punctuation where it was: the cloaks' speech */
 export function cipher(sentence: string) {
