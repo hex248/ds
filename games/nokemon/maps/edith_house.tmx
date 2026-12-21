@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="11" height="10" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="17">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="11" height="10" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="27">
  <properties>
   <property name="indoor" value="true"/>
   <property name="border" value="void"/>
@@ -11,73 +11,145 @@
   <object id="1" name="room" type="room" x="16" y="0" width="144" height="160">
    <properties>
     <property name="doors" value="4"/>
+    <property name="windows" value="3"/>
+    <property name="wall" value="stone"/>
+    <property name="wall_tint" value="bone"/>
+    <property name="floor" value="flagstones"/>
+    <property name="trim" value="dark"/>
+    <property name="damp" value="0.35"/>
    </properties>
   </object>
-  <object id="2" name="furniture_1" type="furniture" x="16" y="0" width="32" height="32">
+  <object id="2" name="furniture_1" type="furniture" x="16" y="32" width="32" height="16">
    <properties>
-    <property name="item" value="shelf"/>
+    <property name="item" value="specimens"/>
    </properties>
   </object>
-  <object id="3" name="furniture_2" type="furniture" x="112" y="0" width="32" height="32">
+  <object id="3" name="furniture_2" type="furniture" x="48" y="32" width="16" height="16">
    <properties>
-    <property name="item" value="shelf"/>
+    <property name="item" value="bookcase"/>
+    <property name="wood" value="oak"/>
    </properties>
   </object>
-  <object id="4" name="furniture_3" type="furniture" x="64" y="16" width="16" height="16">
+  <object id="4" name="furniture_3" type="furniture" x="80" y="0" width="32" height="32">
    <properties>
-    <property name="item" value="window"/>
+    <property name="item" value="map"/>
    </properties>
   </object>
-  <object id="5" name="furniture_4" type="furniture" x="144" y="32" width="16" height="32">
+  <object id="5" name="furniture_4" type="furniture" x="112" y="32" width="16" height="16">
    <properties>
-    <property name="item" value="bed"/>
+    <property name="item" value="stove"/>
    </properties>
   </object>
-  <object id="6" name="furniture_5" type="furniture" x="48" y="48" width="48" height="32">
+  <object id="6" name="furniture_5" type="furniture" x="128" y="32" width="16" height="16">
    <properties>
-    <property name="item" value="table"/>
+    <property name="item" value="plant"/>
+    <property name="kind" value="palm"/>
    </properties>
   </object>
-  <object id="7" name="furniture_6" type="furniture" x="96" y="64" width="16" height="16">
+  <object id="7" name="furniture_6" type="furniture" x="144" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="fern"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_7" type="furniture" x="144" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="marks"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_8" type="furniture" x="16" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="cobweb"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_9" type="furniture" x="16" y="64" width="48" height="16">
+   <properties>
+    <property name="item" value="microscope"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_10" type="furniture" x="32" y="80" width="16" height="16">
    <properties>
     <property name="item" value="chair"/>
+    <property name="facing" value="up"/>
+    <property name="wood" value="pine"/>
    </properties>
   </object>
-  <object id="8" name="furniture_7" type="furniture" x="48" y="96" width="64" height="32">
+  <object id="12" name="furniture_11" type="furniture" x="112" y="64" width="32" height="16">
+   <properties>
+    <property name="item" value="table"/>
+    <property name="set" value="papers"/>
+    <property name="wood" value="oak"/>
+   </properties>
+  </object>
+  <object id="13" name="furniture_12" type="furniture" x="128" y="80" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="facing" value="up"/>
+   </properties>
+  </object>
+  <object id="14" name="furniture_13" type="furniture" x="64" y="96" width="48" height="32">
    <properties>
     <property name="item" value="rug"/>
+    <property name="kind" value="oriental"/>
+    <property name="tint" value="green"/>
    </properties>
   </object>
-  <object id="9" name="furniture_8" type="furniture" x="16" y="128" width="16" height="16">
+  <object id="15" name="furniture_14" type="furniture" x="16" y="96" width="16" height="16">
    <properties>
     <property name="item" value="plant"/>
+    <property name="kind" value="rubber"/>
    </properties>
   </object>
-  <object id="10" name="furniture_9" type="furniture" x="144" y="128" width="16" height="16">
+  <object id="16" name="furniture_15" type="furniture" x="144" y="64" width="16" height="16">
    <properties>
     <property name="item" value="plant"/>
+    <property name="kind" value="herb"/>
    </properties>
   </object>
-  <object id="11" name="furniture_10" type="furniture" x="80" y="128" width="16" height="16">
+  <object id="17" name="furniture_16" type="furniture" x="16" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="herb"/>
+   </properties>
+  </object>
+  <object id="18" name="furniture_17" type="furniture" x="32" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="stack" value="false"/>
+   </properties>
+  </object>
+  <object id="19" name="furniture_18" type="furniture" x="144" y="112" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="spike"/>
+   </properties>
+  </object>
+  <object id="20" name="furniture_19" type="furniture" x="144" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="ivy"/>
+   </properties>
+  </object>
+  <object id="21" name="furniture_20" type="furniture" x="80" y="128" width="16" height="16">
    <properties>
     <property name="item" value="mat"/>
    </properties>
   </object>
  </objectgroup>
  <objectgroup id="3" name="objects">
-  <object id="12" name="edith_exit" type="warp" x="80" y="144" width="16" height="16">
+  <object id="22" name="edith_exit" type="warp" x="80" y="144" width="16" height="16">
    <properties>
     <property name="to" value="hollowmere"/>
     <property name="dest" value="edith_door"/>
     <property name="exit" value="up"/>
    </properties>
   </object>
-  <object id="13" name="edith_back" type="spot" x="80" y="96" width="16" height="16">
+  <object id="23" name="edith_back" type="spot" x="80" y="96" width="16" height="16">
    <properties>
     <property name="facing" value="up"/>
    </properties>
   </object>
-  <object id="14" name="edith_home" type="npc" x="80" y="80" width="16" height="16">
+  <object id="24" name="edith_home" type="npc" x="80" y="80" width="16" height="16">
    <properties>
     <property name="sprite" value="edith"/>
     <property name="facing" value="down"/>
@@ -85,12 +157,12 @@
     <property name="show_if" value="shore_done"/>
    </properties>
   </object>
-  <object id="15" name="edith_notes" type="sign" x="48" y="48" width="16" height="16">
+  <object id="25" name="edith_notes" type="sign" x="112" y="64" width="16" height="16">
    <properties>
     <property name="script" value="edith_notes"/>
    </properties>
   </object>
-  <object id="16" name="edith_shelf" type="sign" x="16" y="16" width="16" height="16">
+  <object id="26" name="edith_shelf" type="sign" x="16" y="32" width="16" height="16">
    <properties>
     <property name="script" value="edith_shelf"/>
    </properties>

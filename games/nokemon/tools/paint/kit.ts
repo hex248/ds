@@ -64,6 +64,30 @@ export function darker(c: Colour, k: number): Colour {
   return out;
 }
 
+const lightCache = new Map<string, Colour>();
+/** a colour in light: towards the fog's pale by k, as the nearest palette colour that's lighter */
+export function lighter(c: Colour, k: number): Colour {
+  const key = `${c},${k}`;
+  let out = lightCache.get(key);
+  if (out === undefined) {
+    const lum = (x: Colour) => rgb(x).reduce((a, b) => a + b, 0);
+    const lighterOnes = MAP_COLOURS.filter((m) => lum(m) > lum(c));
+    out = lighterOnes.length ? nearest(P.mix(rgb(c), rgb(R.fog[2]), k), lighterOnes) : c;
+    lightCache.set(key, out);
+  }
+  return out;
+}
+
+/** a colour a step up its own ramp, so light keeps a surface's hue (or the nearest lighter colour) */
+export function brighten(c: Colour): Colour {
+  for (const name of MAP_RAMPS) {
+    const ramp = R[name];
+    const i = ramp.indexOf(c);
+    if (i >= 0 && i + 1 < ramp.length) return ramp[i + 1];
+  }
+  return lighter(c, 0.12);
+}
+
 /** where an object stands: its footprint's top edge splits what's drawn behind the actors from what's over them */
 export interface Pen {
   pset(x: number, y: number, c: Colour): void;

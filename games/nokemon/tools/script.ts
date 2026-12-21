@@ -69,6 +69,10 @@ export const OPS = [
   "showmon",
   "hidemon",
   "walkto",
+  "wildbattle",
+  "caught",
+  "won",
+  "wakehere",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -341,6 +345,22 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           if (cmd === "beaten") jump(args[1], where);
           return;
         }
+        case "wildbattle": {
+          const monster = Object.keys(MONSTERS).indexOf(args[0]);
+          if (monster < 0) throw new Error(`${where}: no monster "${args[0]}"`);
+          const level = Number(args[1]);
+          if (!Number.isInteger(level) || level < 1 || level > 100) throw new Error(`${where}: bad level "${args[1]}"`);
+          code.push(op("wildbattle"), monster, level);
+          return;
+        }
+        case "wakehere":
+          code.push(op("wakehere"));
+          return;
+        case "caught":
+        case "won":
+          code.push(op(cmd));
+          jump(args[0], where);
+          return;
         case "shop": {
           const shop = Object.keys(SHOPS).indexOf(args[0]);
           if (shop < 0) throw new Error(`${where}: no shop "${args[0]}"`);

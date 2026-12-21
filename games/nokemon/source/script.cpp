@@ -255,6 +255,16 @@ void script::update(field& host)
             _pc += 1;
             break;
 
+        case op::wakehere_:
+        {
+            s.wake_map = s.map;
+            s.wake_x = s.x;
+            s.wake_y = s.y;
+            s.wake_facing = s.facing;
+            _pc += 1;
+            break;
+        }
+
         case op::box_:
             host.open_box();
             _saying = true;
@@ -281,6 +291,19 @@ void script::update(field& host)
         case op::battle_:
             _pc += 2;
             host.start_battle(code[_pc - 1]);
+            break;
+
+        case op::wildbattle_:
+            _pc += 3;
+            host.start_wild_battle(code[_pc - 2], code[_pc - 1]);
+            break;
+
+        case op::caught_:
+            _pc = last_battle_caught ? u16(_pc + 1) : _pc + 3;
+            break;
+
+        case op::won_:
+            _pc = last_battle_won ? u16(_pc + 1) : _pc + 3;
             break;
 
         case op::shop_:

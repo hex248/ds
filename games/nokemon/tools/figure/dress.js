@@ -282,6 +282,382 @@ Object.assign(COSTUMES, {
   },
 });
 
+// --- milestone 6 ----------------------------------------------------------------------------------
+
+/** a cylinder from world point a to b (for shafts, rods and handles) */
+const rod = (a, b, radius, vertices = 12) => () => {
+  const from = Vector(a), to = Vector(b), dir = to.sub(from);
+  bpy.ops.mesh.primitive_cylinder_add({ vertices, radius, depth: dir.length, location: from.add(to).div(2).toArray() });
+  C.active_object.rotation_mode = 'QUATERNION';
+  C.active_object.rotation_quaternion = Vector([0, 0, 1]).rotation_difference(dir);
+};
+const pose = () => D.objects.get('Rig').pose.bones;
+/** where the posed figure's feet stand (as trainer.js frames it) */
+const ground = () => Math.min(...['shin.L', 'shin.R'].map((b) => pose().get(b).tail[2])) - 0.07;
+/** the middle of a posed hand, where it holds things */
+const grip = (side) => {
+  const b = pose().get(`hand.${side}`);
+  return Vector(b.head).add(Vector(b.tail)).div(2);
+};
+const torso = (c) => !arm(c) && c[2] > 0.9 && c[2] < 1.5;
+// rolled sleeves: the shirt down to the elbow
+const elbow = (c) => arm(c) && c[2] > 1.08;
+const legs = (c, m) => m === 'Jeans' && c[2] < 0.93;
+
+Object.assign(COSTUMES, {
+  // the peat cutter: a tweed flat cap, a cream shirt with rolled sleeves, chest waders on braces,
+  // leaning on the long turf spade
+  peat_cutter: {
+    dress() {
+      hideHair();
+      zone((c, m) => (elbow(c) && m === 'Skin') || m === 'Strap', 'shirt');
+      zone((c, m) => m === 'Band', 'skin');
+      // the waders: legs and feet, and a bib up the front of his chest
+      zone((c, m) => m === 'Jeans' || (c[2] < 0.1), 'jeans');
+      zone((c, m) => torso(c) && c[2] < 1.3 && c[1] < -0.03 && Math.abs(c[0]) < 0.13, 'jeans');
+      part('jeans', 'chest', box([0.085, -0.115, 1.39], [0.035, 0.03, 0.2], [0.12, 0, 0]), { name: 'brace_l', part: 11 });
+      part('jeans', 'chest', box([-0.085, -0.115, 1.39], [0.035, 0.03, 0.2], [0.12, 0, 0]), { name: 'brace_r', part: 11 });
+      part('hair', 'head', sphere([0, 0.04, 1.65], [0.122, 0.125, 0.12]));
+      part('hat', 'head', sphere([0, -0.01, 1.765], [0.135, 0.15, 0.06]), { part: 7 });
+      part('hat', 'head', box([0, -0.15, 1.74], [0.22, 0.12, 0.022], [0.2, 0, 0]), { name: 'peak', part: 7 });
+    },
+    pose() {
+      aim('upper_arm.L', [0.34, -0.12, 1.14]);
+      aim('forearm.L', [0.42, -0.24, 1.12]);
+      aim('upper_arm.R', [-0.36, 0.06, 1.18]);
+      aim('forearm.R', [-0.17, -0.06, 1.0]);
+      turn('head', [0, 0, 1], 8);
+    },
+    // the spade stands on its blade, his hand over the grip
+    held() {
+      const top = grip('L').add(Vector([0.03, -0.02, 0.05]));
+      const foot = Vector([top[0] + 0.04, top[1], ground()]);
+      part('gear', 'hips', rod(foot.add(Vector([0, 0, 0.3])).toArray(), top.toArray(), 0.022), { name: 'shaft', part: 8 });
+      part('gear', 'hips', box(top.add(Vector([0, 0, 0.02])).toArray(), [0.12, 0.035, 0.035]), { name: 'grip', part: 8 });
+      part('band', 'hips', box(foot.add(Vector([0, 0, 0.16])).toArray(), [0.11, 0.025, 0.32]), { name: 'blade', part: 9 });
+      part('band', 'hips', box(foot.add(Vector([0.075, -0.03, 0.26])).toArray(), [0.05, 0.06, 0.12]), { name: 'wing', part: 9 });
+    },
+  },
+
+  // the hedger: dark hair in a bun, a green jumper, work trousers, leather gauntlets, the billhook
+  // held up in one hand
+  hedger: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c) && m === 'Skin') || m === 'Strap', 'shirt');
+      // the gauntlets, over the wrist
+      zone((c) => arm(c) && c[2] < 1.0, 'band');
+      part('hair', 'head', sphere([0, 0.03, 1.685], [0.128, 0.135, 0.137]));
+      part('hair', 'head', sphere([0, -0.04, 1.745], [0.118, 0.1, 0.06]), { name: 'hairline' });
+      part('hair', 'head', sphere([0, 0.07, 1.83], [0.075, 0.07, 0.065]), { name: 'bun' });
+      part('hair', 'head', sphere([0, 0.07, 1.6], [0.12, 0.09, 0.1]), { name: 'nape' });
+    },
+    pose() {
+      aim('upper_arm.L', [0.36, 0.06, 1.18]);
+      aim('forearm.L', [0.17, -0.06, 1.0]);
+      aim('upper_arm.R', [-0.32, -0.08, 1.1]);
+      aim('forearm.R', [-0.34, -0.3, 1.2]);
+      turn('head', [0, 0, 1], -6);
+    },
+    // the billhook: a wooden handle up out of the fist, a broad flat blade facing us, its tip hooked
+    // over and down, away from her, with a light edge along the inside of the curve
+    held() {
+      const g = grip('R');
+      const at = (dx, dz) => g.add(Vector([dx, -0.04, dz])).toArray();
+      part('gear', 'hand.R', rod(g.sub(Vector([0, 0, 0.07])).toArray(), at(0, 0.14), 0.024), { name: 'haft', part: 10 });
+      part('jar', 'hand.R', box(at(0.01, 0.3), [0.12, 0.025, 0.32]), { name: 'blade', part: 11 });
+      part('jar', 'hand.R', box(at(-0.075, 0.45), [0.24, 0.025, 0.07]), { name: 'hook', part: 11 });
+      part('jar', 'hand.R', box(at(-0.17, 0.395), [0.05, 0.025, 0.13]), { name: 'tip', part: 11 });
+      part('hat', 'hand.R', box(g.add(Vector([-0.035, -0.065, 0.27])).toArray(), [0.04, 0.02, 0.28]), { name: 'edge', part: 11 });
+    },
+  },
+
+  // the acolyte: a dark bob, a pale chapel robe to the ankles with its hood down and a cord belt,
+  // the long brass candle snuffer held upright like a staff
+  acolyte: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c)) || m === 'Strap' || m === 'Band' || m === 'Shirt' || m === 'Jeans', 'coat');
+      part('coat', 'hips', cone([0, 0.0, 0.5], 0.3, 0.19, 0.9), { name: 'skirt', part: 11 });
+      part('coat', 'chest', torus([0, 0.07, 1.47], 0.12, 0.05, [0.5, 0, 0]), { name: 'hood', part: 12 });
+      part('band', 'hips', torus([0, 0, 0.98], 0.17, 0.016), { name: 'cord', part: 13 });
+      part('band', 'hips', box([0.06, -0.16, 0.8], [0.02, 0.02, 0.32]), { name: 'cord_end', part: 13 });
+      part('hair', 'head', sphere([0, 0.02, 1.66], [0.14, 0.14, 0.15]));
+      part('hair', 'head', sphere([0, -0.065, 1.735], [0.12, 0.07, 0.05]), { name: 'fringe' });
+    },
+    pose() {
+      aim('upper_arm.R', [-0.3, -0.06, 1.12]);
+      aim('forearm.R', [-0.3, -0.22, 1.2]);
+      aim('upper_arm.L', [0.27, -0.06, 1.12]);
+      aim('forearm.L', [0.12, -0.2, 1.06]);
+      turn('head', [1, 0, 0], 6);
+      turn('head', [0, 0, 1], 6);
+    },
+    held() {
+      const g = grip('R');
+      const top = Vector([g[0], g[1], g[2] + 0.62]);
+      part('gear', 'hips', rod([g[0], g[1], ground() + 0.02], top.toArray(), 0.014), { name: 'rod', part: 14 });
+      part('gear', 'hips', cone(top.add(Vector([0.05, 0, 0.0])).toArray(), 0.045, 0.012, 0.07), { name: 'cup', part: 14 });
+      part('gear', 'hips', rod(top.sub(Vector([0, 0, 0.03])).toArray(), top.add(Vector([0.05, 0, 0.02])).toArray(), 0.01), { name: 'arm', part: 14 });
+    },
+  },
+
+  // the gravedigger: a slouch hat, a gaunt face with grey stubble, a long coat to the knee, muddy
+  // boots; one hand on his planted spade, a lit lantern held low in the other
+  gravedigger: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c)) || m === 'Strap' || m === 'Band' || (m === 'Shirt' && !arm(c)), 'coat');
+      zone((c, m) => m === 'Jeans' && c[2] > 0.55, 'coat');
+      zone((c) => c[2] < 0.3, 'boot');
+      part('coat', 'hips', cone([0, 0.0, 0.72], 0.27, 0.2, 0.42), { name: 'coat_tail', part: 11 });
+      part('hair', 'head', sphere([0, 0.04, 1.65], [0.122, 0.125, 0.12]));
+      part('beard', 'head', sphere([0, -0.105, 1.51], [0.06, 0.045, 0.045]), { part: 10 });
+      part('hat', 'head', sphere([0, 0.01, 1.775], [0.138, 0.148, 0.1]), { part: 7 });
+      part('hat', 'head', cone([0, 0.0, 1.76], 0.25, 0.2, 0.03, [-0.22, 0, 0]), { name: 'brim', part: 7 });
+    },
+    pose() {
+      aim('upper_arm.R', [-0.34, -0.12, 1.12]);
+      aim('forearm.R', [-0.42, -0.22, 1.04]);
+      aim('upper_arm.L', [0.32, -0.04, 1.1]);
+      aim('forearm.L', [0.4, -0.16, 0.92]);
+      turn('head', [1, 0, 0], -6);
+      turn('head', [0, 0, 1], 6);
+    },
+    held() {
+      const top = grip('R').add(Vector([0, 0, 0.03]));
+      const foot = Vector([top[0] - 0.02, top[1], ground()]);
+      part('gear', 'hips', rod(foot.add(Vector([0, 0, 0.26])).toArray(), top.toArray(), 0.02), { name: 'shaft', part: 8 });
+      part('gear', 'hips', torus(top.add(Vector([0, 0, 0.05])).toArray(), 0.045, 0.014, [Math.PI / 2, 0, 0]), { name: 'grip', part: 8 });
+      part('strap', 'hips', box(foot.add(Vector([0, 0, 0.14])).toArray(), [0.16, 0.025, 0.24]), { name: 'blade', part: 9 });
+      // the lantern: a frame round a glowing glass, on a bail from his fingers
+      const l = grip('L').sub(Vector([0, 0, 0.17]));
+      part('jar', 'hand.L', cylinder(l.toArray(), 0.06, 0.12), { name: 'glass', part: 12 });
+      part('gear', 'hand.L', cone(l.add(Vector([0, 0, 0.085])).toArray(), 0.075, 0.02, 0.05), { name: 'cap', part: 12 });
+      part('gear', 'hand.L', cylinder(l.sub(Vector([0, 0, 0.07])).toArray(), 0.072, 0.025), { name: 'base', part: 12 });
+    },
+  },
+
+  // the climber: a helmet, a ponytail, a fleece, leggings, a coil of rope over one shoulder and
+  // across her, a chalk bag at her hip
+  climber: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c) && m === 'Skin') || m === 'Strap' || m === 'Band', 'shirt');
+      part('hair', 'head', sphere([0, 0.035, 1.655], [0.126, 0.132, 0.135]));
+      for (let i = 0; i < 4; i++)
+        part('hair', 'head', sphere([0, 0.15 + i * 0.012, 1.68 - i * 0.06], [0.04, 0.04, 0.045], 12), { name: `tail${i}` });
+      part('hat', 'head', sphere([0, 0.0, 1.735], [0.138, 0.15, 0.105]), { part: 7 });
+      part('hat', 'head', torus([0, -0.005, 1.7], 0.142, 0.018, [-0.1, 0, 0]), { name: 'rim', part: 8 });
+      // the rope: a coil worn over her left shoulder and under her right arm, its loops apart
+      for (let i = 0; i < 3; i++)
+        part('band', 'chest', torus([0.0, -0.012 * i, 1.27 - i * 0.055], 0.25 - i * 0.02, 0.017, [0.08 * i, 0.6, 0]), { name: `loop${i}`, part: 20 + i });
+      part('gear', 'hips', cylinder([-0.13, 0.12, 0.95], 0.06, 0.1), { name: 'chalk', part: 9 });
+    },
+    pose() {
+      aim('upper_arm.L', [0.36, 0.06, 1.18]);
+      aim('forearm.L', [0.17, -0.06, 1.0]);
+      aim('upper_arm.R', [-0.3, -0.12, 1.14]);
+      aim('forearm.R', [-0.12, -0.2, 1.3]);
+      turn('head', [0, 0, 1], 10);
+    },
+  },
+
+  // the fossil hunter: a pale bush hat, a white moustache, a tan gilet over a grey shirt, a satchel
+  // on its strap, the geologist's hammer held up
+  fossil_hunter: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c) && m === 'Skin') || m === 'Band', 'shirt');
+      zone((c, m) => torso(c) && (m === 'Shirt') && Math.abs(c[0]) < 0.2, 'coat');
+      part('hair', 'head', sphere([0, 0.04, 1.65], [0.124, 0.127, 0.125]));
+      part('beard', 'head', sphere([0, -0.16, 1.565], [0.05, 0.022, 0.016]), { name: 'moustache', part: 10 });
+      part('hat', 'head', sphere([0, 0.0, 1.77], [0.13, 0.14, 0.1]), { part: 7 });
+      part('hat', 'head', cylinder([0, 0.0, 1.75], 0.23, 0.02, [-0.15, 0, 0]), { name: 'brim', part: 7 });
+      // the satchel at his right hip, its strap over the other shoulder (the player's strap)
+      part('strap', 'hips', box([-0.2, -0.06, 0.9], [0.07, 0.2, 0.17]), { name: 'satchel', part: 11 });
+    },
+    pose() {
+      aim('upper_arm.R', [-0.3, -0.04, 1.08]);
+      aim('forearm.R', [-0.3, -0.24, 1.14]);
+      aim('upper_arm.L', [0.3, 0.02, 1.1]);
+      aim('forearm.L', [0.34, -0.06, 0.86]);
+      turn('head', [0, 0, 1], -4);
+      turn('head', [1, 0, 0], 6);
+    },
+    held() {
+      const g = grip('R');
+      const top = g.add(Vector([0.0, -0.02, 0.24]));
+      part('gear', 'hand.R', rod(g.sub(Vector([0, 0, 0.05])).toArray(), top.toArray(), 0.018), { name: 'haft', part: 12 });
+      part('jar', 'hand.R', box(top.toArray(), [0.2, 0.035, 0.04]), { name: 'head', part: 13 });
+    },
+  },
+
+  // the deckhand: a red docker's beanie, yellow oilskins head to foot, dark wellies, fists on hips
+  deckhand: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c)) || m === 'Strap' || m === 'Band' || m === 'Shirt', 'coat');
+      zone((c, m) => m === 'Jeans' && c[2] > 0.82, 'coat');
+      zone((c) => c[2] < 0.3, 'boot');
+      part('hair', 'head', sphere([0, 0.035, 1.65], [0.124, 0.13, 0.125]));
+      part('hat', 'head', sphere([0, 0.01, 1.76], [0.14, 0.15, 0.105]), { part: 7 });
+      part('gear', 'head', torus([0, 0.0, 1.725], 0.142, 0.04, [-0.12, 0, 0]), { name: 'roll', part: 8 });
+      part('coat', 'neck', torus([0, -0.01, 1.5], 0.085, 0.035), { name: 'collar', part: 9 });
+      part('coat', 'hips', cone([0, 0.0, 0.85], 0.25, 0.2, 0.24), { name: 'skirt', part: 11 });
+      part('coat', 'chest', sphere([0, 0.12, 1.42], [0.13, 0.07, 0.07]), { name: 'hood', part: 12 });
+    },
+    pose() {
+      aim('upper_arm.L', [0.36, 0.06, 1.18]);
+      aim('forearm.L', [0.17, -0.06, 1.0]);
+      aim('upper_arm.R', [-0.36, 0.06, 1.18]);
+      aim('forearm.R', [-0.17, -0.06, 1.0]);
+      turn('head', [0, 0, 1], 8);
+      turn('head', [1, 0, 0], -6);
+    },
+  },
+
+  // the fisher: a grey bun, a teal jumper, chest waders on braces, the rod held up, the tackle box
+  fisher: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c) && m === 'Skin') || m === 'Strap' || m === 'Band', 'shirt');
+      zone((c, m) => m === 'Jeans' || c[2] < 0.1, 'jeans');
+      zone((c, m) => torso(c) && c[2] < 1.3 && c[1] < -0.03 && Math.abs(c[0]) < 0.13, 'jeans');
+      part('jeans', 'chest', box([0.085, -0.115, 1.39], [0.035, 0.03, 0.2], [0.12, 0, 0]), { name: 'brace_l', part: 11 });
+      part('jeans', 'chest', box([-0.085, -0.115, 1.39], [0.035, 0.03, 0.2], [0.12, 0, 0]), { name: 'brace_r', part: 11 });
+      part('hair', 'head', sphere([0, 0.03, 1.685], [0.13, 0.137, 0.137]));
+      part('hair', 'head', sphere([0, -0.04, 1.745], [0.118, 0.1, 0.06]), { name: 'hairline' });
+      part('hair', 'head', sphere([0, 0.13, 1.6], [0.065, 0.06, 0.06]), { name: 'bun' });
+    },
+    pose() {
+      aim('upper_arm.R', [-0.32, -0.08, 1.1]);
+      aim('forearm.R', [-0.3, -0.3, 1.16]);
+      aim('upper_arm.L', [0.32, 0.02, 1.1]);
+      aim('forearm.L', [0.36, -0.06, 0.86]);
+      turn('head', [0, 0, 1], -8);
+    },
+    held() {
+      // the rod, up and out over her shoulder, the line hanging from its tip
+      const g = grip('R');
+      const tip = g.add(Vector([-0.2, 0.08, 0.72]));
+      part('gear', 'hand.R', rod(g.sub(Vector([-0.02, 0.01, 0.12])).toArray(), tip.toArray(), 0.012), { name: 'rod', part: 12 });
+      part('gear', 'hand.R', cylinder(g.add(Vector([0.0, 0.05, -0.04])).toArray(), 0.035, 0.03, [0, Math.PI / 2, 0]), { name: 'reel', part: 12 });
+      part('gear', 'hand.R', rod(tip.toArray(), tip.sub(Vector([0, 0, 0.35])).toArray(), 0.01, 6), { name: 'line', part: 13 });
+      // the tackle box, by its handle
+      const b = grip('L').sub(Vector([0, 0, 0.12]));
+      part('band', 'hand.L', box(b.toArray(), [0.08, 0.2, 0.13]), { name: 'box', part: 14 });
+    },
+  },
+
+  // the beachcomber: long sun-bleached hair and a beard, a long coat with bulging pockets, jeans,
+  // a bucket of finds
+  beachcomber: {
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c)) || m === 'Strap' || m === 'Band' || (m === 'Shirt' && !arm(c)), 'coat');
+      zone((c, m) => m === 'Jeans' && c[2] > 0.6, 'coat');
+      part('coat', 'hips', cone([0, 0.0, 0.76], 0.26, 0.19, 0.38), { name: 'coat_tail', part: 11 });
+      part('coat', 'hips', sphere([0.2, -0.1, 0.8], [0.07, 0.05, 0.08]), { name: 'pocket_l', part: 11 });
+      part('coat', 'hips', sphere([-0.2, -0.1, 0.8], [0.07, 0.05, 0.08]), { name: 'pocket_r', part: 11 });
+      part('jar', 'hips', sphere([0.2, -0.12, 0.88], [0.035, 0.03, 0.03]), { name: 'shell', part: 12 });
+      part('hair', 'head', sphere([0, 0.04, 1.677], [0.135, 0.14, 0.145]));
+      part('hair', 'head', sphere([0, -0.04, 1.745], [0.118, 0.1, 0.06]), { name: 'hairline' });
+      part('hair', 'head', sphere([0, 0.06, 1.53], [0.15, 0.11, 0.11]), { name: 'locks' });
+      part('beard', 'head', sphere([0, -0.11, 1.52], [0.075, 0.06, 0.07]), { part: 10 });
+    },
+    pose() {
+      aim('upper_arm.L', [0.3, 0.0, 1.1]);
+      aim('forearm.L', [0.34, -0.06, 0.86]);
+      aim('upper_arm.R', [-0.3, -0.1, 1.12]);
+      aim('forearm.R', [-0.24, -0.3, 1.12]);
+      turn('head', [0, 0, 1], 4);
+      turn('head', [1, 0, 0], 4);
+    },
+    held() {
+      // the bucket, from his lowered hand, by its bail
+      const b = grip('L').sub(Vector([0, 0, 0.2]));
+      part('gear', 'hand.L', cone(b.toArray(), 0.075, 0.1, 0.17), { name: 'bucket', part: 13 });
+      part('gear', 'hand.L', torus(b.add(Vector([0, 0, 0.1])).toArray(), 0.09, 0.008, [Math.PI / 2, 0, Math.PI / 2]), { name: 'bail', part: 13 });
+      // a shell held up, as if to show it
+      part('jar', 'hand.R', sphere(grip('R').add(Vector([0, -0.05, 0.06])).toArray(), [0.05, 0.03, 0.045]), { name: 'find', part: 14 });
+    },
+  },
+
+  // willow: tall and thin and pale, dark hair tied back, a long black cassock-like coat buttoned to
+  // its high collar, a ring of iron keys at his belt, a lit taper held before him
+  willow: {
+    proportions: {
+      'thigh.L': [1.2, 0.95, 1.2], 'thigh.R': [1.2, 0.95, 1.2], 'shin.L': [1.15, 0.95, 1.15], 'shin.R': [1.15, 0.95, 1.15],
+      hips: [1.0, 1, 1.0], spine: [1.0, 1.05, 1.0], chest: [1.05, 1.05, 1.05],
+      'upper_arm.L': [1.15, 1, 1.15], 'upper_arm.R': [1.15, 1, 1.15], 'forearm.L': [1.15, 1, 1.15], 'forearm.R': [1.15, 1, 1.15],
+    },
+    head: 1.25,
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c)) || m === 'Strap' || m === 'Band' || m === 'Shirt' || m === 'Jeans', 'coat');
+      part('coat', 'hips', cone([0, 0.0, 0.48], 0.24, 0.18, 0.92), { name: 'skirt', part: 11 });
+      part('coat', 'neck', cylinder([0, -0.01, 1.52], 0.075, 0.1), { name: 'collar', part: 12 });
+      part('hair', 'head', sphere([0, 0.035, 1.685], [0.124, 0.132, 0.137]));
+      part('hair', 'head', sphere([0, -0.04, 1.745], [0.118, 0.1, 0.06]), { name: 'hairline' });
+      part('hair', 'head', sphere([0, 0.14, 1.58], [0.035, 0.035, 0.05]), { name: 'tie' });
+      part('hair', 'neck', sphere([0, 0.12, 1.47], [0.03, 0.03, 0.07]), { name: 'tail' });
+      // the keys, on their ring at his left hip
+      part('gear', 'hips', torus([0.17, -0.1, 0.9], 0.04, 0.008, [Math.PI / 2, 0, 0.4]), { name: 'ring', part: 13 });
+      for (const [i, dx] of [-0.03, 0, 0.03].entries())
+        part('gear', 'hips', box([0.17 + dx, -0.11, 0.82], [0.012, 0.01, 0.08], [0, dx * 6, 0]), { name: `key${i}`, part: 13 });
+    },
+    pose() {
+      aim('upper_arm.R', [-0.24, -0.06, 1.12]);
+      aim('forearm.R', [-0.1, -0.24, 1.14]);
+      aim('upper_arm.L', [0.26, 0.02, 1.1]);
+      aim('forearm.L', [0.28, -0.04, 0.88]);
+      turn('head', [0, 0, 1], 12);
+      turn('head', [0, 1, 0], -6);
+    },
+    held() {
+      const g = grip('R');
+      part('jar', 'hand.R', rod(g.sub(Vector([0, 0, 0.04])).toArray(), g.add(Vector([0, 0, 0.2])).toArray(), 0.014), { name: 'taper', part: 14 });
+      part('band', 'hand.R', sphere(g.add(Vector([0, 0, 0.245])).toArray(), [0.022, 0.022, 0.04]), { name: 'flame', part: 15 });
+    },
+  },
+
+  // old gil: broad and weathered, a navy knitted cap, a big white beard round a pipe he never
+  // lights, a navy jumper with elbow patches, yellow oilskin trousers and boots
+  old_gil: {
+    proportions: {
+      hips: [1.4, 1, 1.4], spine: [1.45, 1, 1.45], chest: [1.4, 1, 1.35], neck: [1.4, 0.7, 1.4],
+      'thigh.L': [1.55, 0.8, 1.55], 'thigh.R': [1.55, 0.8, 1.55], 'shin.L': [1.5, 0.82, 1.5], 'shin.R': [1.5, 0.82, 1.5],
+      'upper_arm.L': [1.55, 0.95, 1.55], 'upper_arm.R': [1.55, 0.95, 1.55], 'forearm.L': [1.55, 0.95, 1.55], 'forearm.R': [1.55, 0.95, 1.55],
+      'hand.L': [1.45, 1.1, 1.45], 'hand.R': [1.45, 1.1, 1.45],
+    },
+    dress() {
+      hideHair();
+      zone((c, m) => (arm(c) && !hand(c)) || m === 'Strap' || m === 'Band', 'shirt');
+      zone((c, m) => m === 'Jeans', 'coat');
+      zone((c) => c[2] < 0.3, 'boot');
+      // the elbow patches
+      zone((c) => arm(c) && c[2] > 1.02 && c[2] < 1.12 && c[1] > -0.01, 'strap');
+      part('hair', 'head', sphere([0, 0.04, 1.64], [0.124, 0.127, 0.12]));
+      part('beard', 'head', sphere([0, -0.1, 1.5], [0.11, 0.08, 0.1]), { part: 10 });
+      part('beard', 'head', sphere([0, -0.155, 1.565], [0.065, 0.03, 0.025]), { name: 'moustache', part: 10 });
+      part('hat', 'head', sphere([0, 0.01, 1.765], [0.13, 0.14, 0.1]), { part: 7 });
+      part('hat', 'head', torus([0, 0.01, 1.74], 0.128, 0.028, [-0.18, 0, 0]), { name: 'roll', part: 7 });
+      // the pipe, from the corner of his mouth
+      part('gear', 'head', rod([0.05, -0.16, 1.54], [0.15, -0.24, 1.5], 0.012), { name: 'stem', part: 16 });
+      part('gear', 'head', cylinder([0.16, -0.245, 1.525], 0.03, 0.07), { name: 'bowl', part: 16 });
+    },
+    pose() {
+      aim('upper_arm.L', [0.38, 0.06, 1.16]);
+      aim('forearm.L', [0.2, -0.06, 0.98]);
+      aim('upper_arm.R', [-0.38, 0.06, 1.16]);
+      aim('forearm.R', [-0.2, -0.06, 0.98]);
+      turn('head', [1, 0, 0], -8);
+      turn('head', [0, 0, 1], 6);
+    },
+  },
+});
+
 export function dress(name) {
   const costume = COSTUMES[name];
   if (!costume) throw new Error(`no costume "${name}"`);

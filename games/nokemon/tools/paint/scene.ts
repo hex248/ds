@@ -27,12 +27,32 @@
 //   house         rectangle on the grid; properties style (home, lab, shut, shop, substation, station),
 //                 door and windows (columns)
 //   tree, dead_tree, pine, lantern, signpost, rock, stump   points: what stands in that cell
-//   room          rectangle: an interior, its back wall two tiles high; property doors (columns)
-//   furniture     rectangle; property item (bed, table, chair, shelf, hearth, rug, plant, mat, window, clock,
-//                 switch)
+//   room          rectangle: an interior, its back wall two tiles high (rooms.ts). properties: doors (columns
+//                 on its front edge), openings (columns where a doorway goes through the back wall to a room
+//                 behind; author that room first, its front row under this one's wall), windows (columns),
+//                 wall (plaster, wallpaper, panelling, stone, brick, concrete, tile), wall_tint, paper
+//                 (wallpaper's pattern: stripe, sprig, damask, trellis), dado (none, panelling, tile, paint)
+//                 and dado_tint, floor (boards, flagstones, tiles, checker, linoleum, carpet, concrete),
+//                 floor_tint (for boards a wood: oak, pine, grey, dark), trim (the skirting's wood), damp
+//                 (0 to 1: stains, rising damp, peeling). tints: bone, stone, slate, wood, earth, marsh, reed,
+//                 water, fog, night, green, blue, red, wine, cream, teal, mustard, plum
+//   furniture     rectangle: its footprint in cells; property item (furniture.ts FURNITURE), drawn upward
+//                 from it in the 3/4 view. on the floor: bed, table, chair, armchair, sofa, broken_chair,
+//                 shelf, bookcase, shop_shelf, record_shelves, specimens, hearth, range, stove, sink,
+//                 cupboard, wardrobe, dresser, desk, filing_cabinet, lamp, plant, counter, crate, barrel,
+//                 workbench, radio, radio_desk, microphone, mixing_desk, transmitter, microscope, bench,
+//                 piano, transformer, switchgear, railing, switch (a fuse box); walked over: rug, mat,
+//                 papers, cables, hazard, stairs_up, stairs_down (a warp on its cell); on the back wall,
+//                 leaving its cells as they are: window, picture, clock, notice_board, map, pegboard,
+//                 cable_tray, marks, cobweb; partition (an inner wall down a column, property doors: rows).
+//                 tables, counters, desks, the workbench, the consoles and the microscope bench are
+//                 counters. per item: wood, tint, set (what's on a table, desk or counter), facing, kind
+//                 (plant, rug, picture, crate), lit, view, curtains, crooked, stack, open, patch, cloth,
+//                 pot, corner, rise
 //   solid, walk   rectangle: overrides how the cells behave
 
 import { cliff, lighthouse, marram, pine, wreck } from "./coast.ts";
+import { FURNITURE, type Furniture, furniture, furnitureCell } from "./furniture.ts";
 import {
   Canvas,
   type Colour,
@@ -47,7 +67,7 @@ import {
   pick,
   R,
 } from "./kit.ts";
-import { FURNITURE, type Furniture, furniture, furnitureBehaviour, room, VOID } from "./rooms.ts";
+import { room, roomSpec, VOID } from "./rooms.ts";
 import {
   boardwalk,
   deadTree,
@@ -333,12 +353,12 @@ export class Scene {
             }
           break;
         case "room":
-          things.push(room({ x: s.x, y: s.y, w: s.w, h: s.h, doors: columns(s.props.doors), seed }));
+          things.push(room(roomSpec({ x: s.x, y: s.y, w: s.w, h: s.h }, s.props, seed, columns)));
           break;
         case "furniture": {
           const item = s.props.item as Furniture;
           if (!FURNITURE.includes(item)) throw new Error(`furniture "${s.name}" has an unknown item "${s.props.item}"`);
-          things.push(furniture(item, s.x, s.y, s.w, s.h, seed));
+          things.push(furniture(item, s.x, s.y, s.w, s.h, seed, s.props, columns));
           break;
         }
       }
@@ -670,12 +690,20 @@ export class Scene {
           const bottom = Math.ceil((s.y + s.h) / TILE) - 1;
           const left = Math.floor(s.x / TILE);
           const doors = columns(s.props.doors);
-          rect(s, (x, y) => (y < top + 2 || (y === bottom && !doors.includes(x - left)) ? "solid" : "walk"));
+          const openings = columns(s.props.openings);
+          rect(s, (x, y) =>
+            (y < top + 2 && !openings.includes(x - left)) || (y === bottom && !doors.includes(x - left))
+              ? "solid"
+              : "walk",
+          );
           break;
         }
-        case "furniture":
-          rect(s, () => furnitureBehaviour(s.props.item as Furniture));
+        case "furniture": {
+          const left = Math.floor(s.x / TILE);
+          const top = Math.floor(s.y / TILE);
+          rect(s, (x, y) => furnitureCell(s.props.item as Furniture, s.props, x - left, y - top));
           break;
+        }
       }
     }
     for (const s of input.shapes) if (s.kind === "solid" || s.kind === "walk") rect(s, () => s.kind as Behaviour);

@@ -16,6 +16,7 @@ script jetty
 script lantern
   say "A magic lantern. Its warm light washes over you."
   heal
+  wakehere
   say "Your monsters look rested."
   ask "Open the lantern's box?" lantern_done
   box

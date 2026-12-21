@@ -53,6 +53,11 @@ struct game_state
     int8_t x = 0;
     int8_t y = 0;
     direction facing = direction::down;
+    // where a lost battle wakes the player: the last magic lantern they used (map -1: at home)
+    int8_t wake_map = -1;
+    int8_t wake_x = 0;
+    int8_t wake_y = 0;
+    direction wake_facing = direction::down;
     bn::array<monster, party_size> party = {};
     int8_t party_count = 0;
     bn::array<monster, box_size> box = {};

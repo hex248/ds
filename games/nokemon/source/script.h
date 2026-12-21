@@ -11,6 +11,11 @@ namespace nk
 class actor;
 class field;
 
+// how the last battle a script started ended: the monster caught (for `caught`), or beaten or caught
+// (for `won`)
+inline bool last_battle_caught = false;
+inline bool last_battle_won = false;
+
 // runs the event scripts compiled by tools/script.ts. a script runs until it has to wait (for the text
 // box, a walk or a pause), then carries on from there each frame until it ends.
 class script

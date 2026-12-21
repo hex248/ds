@@ -39,6 +39,8 @@ struct warp_data
     int8_t map;
     uint8_t warp;
     direction exit;
+    // a locked door: the warp works once this flag is set (-1 when it's never locked)
+    int16_t locked;
 };
 
 struct npc_data

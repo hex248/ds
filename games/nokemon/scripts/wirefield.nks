@@ -19,12 +19,16 @@ script station_door
 # the road north: the bridge is out until the radio's fixed (milestone 5 ends here)
 script guard
   face
+  if radio_fixed guard_open
   if badge_filament guard_badge
   say "Road's shut, I'm afraid. The bridge north went in the floods."
   say "They'll not send anyone to fix it till the radio's working again. Ask Lizzy at the substation."
   end
 guard_badge:
   say "That's Lizzy's badge! Well done. I still can't let you by, mind. Not till the radio's fixed."
+  end
+guard_open:
+  say "The crew's been out to the bridge. It'll hold, they say. Mind how you go on the heath."
   end
 
 script bridge_out
@@ -170,7 +174,75 @@ script lizzy
   say "You got the Filament Badge!"
   say "It means you can find your way when the lights go. Round here, that counts for a lot."
   say "If you're heading north, the bridge is out. Nobody'll fix it till the radio's working, and I can't get near it."
+  say "Every time I go into the station, the lights die and I come out an hour later with no idea where it went."
+  say "You found your way through my dark. Maybe you'll find your way through that. Take the key."
+  set station_key
+  say "You got the radio station's key!"
+  say "The transmitter's upstairs. If you can switch it off, the radio on the desk beside it can call the bridge crew."
   end
 lizzy_done:
+  unless radio_fixed lizzy_static
+  say "The radio's clear again. First quiet night in months. Thank you."
+  end
+lizzy_static:
   say "The static's worse tonight. Can you hear it? Like breathing."
+  end
+
+# the radio station: wirefield's abandoned place. the transmitter is deadair; beaten or caught, it's quiet
+# and the radio on the studio desk can call the bridge crew. beaten but not caught, it's back in the
+# transmitter once the player has left its room and come back
+
+script transmitter
+  if deadair_caught transmitter_cold
+  if transmitter_quiet transmitter_resting
+  if deadair_off transmitter_back
+  say "The transmitter is still running. Its valves glow, though its cord lies on the floor, plugged into nothing."
+  say "From the speaker grille, very low, a voice is counting backwards."
+  say "Behind the cloth, two green eyes open."
+  goto transmitter_battle
+transmitter_back:
+  say "The valves have warmed up again. Behind the cloth, the green eyes are waiting."
+transmitter_battle:
+  wildbattle deadair 17
+  won transmitter_beaten
+  say "The valves flicker, and glow again. The counting starts over."
+  end
+transmitter_beaten:
+  set deadair_off
+  caught transmitter_caught
+  set transmitter_quiet
+  say "The valves dim one by one, and the hum stops. For the first time in months, the station is quiet."
+  end
+transmitter_caught:
+  set deadair_caught
+  say "The valves go dark and the hum stops. Whatever lived in the transmitter is in the jar now."
+  end
+transmitter_resting:
+  say "The valves are dark, but the cabinet is still warm. Something inside it is only resting."
+  end
+transmitter_cold:
+  say "The transmitter is cold and dark. Only dust on its dials now."
+  end
+
+script transmitter_wakes
+  clear transmitter_quiet
+  end
+
+script station_radio
+  unless deadair_off station_radio_static
+  if radio_fixed station_radio_done
+  say "A radio set on the studio desk. With the transmitter quiet, there's a clear channel at last."
+  say "You call the bridge crew. A crackly voice answers: they're on their way to mend the bridge."
+  set radio_fixed
+  say "The road north of Wirefield is open!"
+  end
+station_radio_static:
+  say "A radio set on the studio desk. Every channel is the same voice, counting backwards under the static."
+  end
+station_radio_done:
+  say "The bridge crew's channel. Someone is whistling while they work."
+  end
+
+script office_papers
+  say "Rotas, logs, a sandwich gone to dust. The last entry in the log stops halfway through a word."
   end

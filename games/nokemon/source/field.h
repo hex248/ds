@@ -75,6 +75,16 @@ public:
     // a script starts a trainer battle; the script stops here, and carries on afterwards
     void start_battle(int trainer);
 
+    // a script starts a battle with one wild monster (the abandoned places' rarities): the script carries
+    // on afterwards unless it was lost
+    void start_wild_battle(int species, int level);
+
+    // whether the battle about to start was started by a script
+    [[nodiscard]] bool scripted_battle() const
+    {
+        return _scripted_battle;
+    }
+
     [[nodiscard]] bool battling() const
     {
         return _transition != 0;
@@ -130,6 +140,7 @@ private:
         bag,
         item_target,
         box,
+        dex,
         shop,
         save_question,
         question
@@ -137,6 +148,7 @@ private:
 
     enum class start_entry : uint8_t
     {
+        dex,
         party,
         bag,
         save,
@@ -198,14 +210,16 @@ private:
     int _trainer = -1;
     int _wild_species = 0;
     int _wild_level = 0;
+    bool _scripted_battle = false;
     // the start menu and the screens off it
     overlay _overlay = overlay::none;
     bn::optional<menu> _start;
-    bn::vector<start_entry, 4> _start_entries;
+    bn::vector<start_entry, 5> _start_entries;
     int _start_selected = 0;
     bn::optional<yes_no> _question;
     bn::optional<party_screen> _party;
     bn::optional<bag_screen> _bag;
+    bn::optional<dex_screen> _dex;
     bn::optional<box_screen> _box;
     bn::optional<shop_screen> _shop;
     bn::optional<monster_card> _card;
@@ -228,6 +242,8 @@ private:
     void _update_transition();
     void _roll_encounter(int encounters);
     [[nodiscard]] bool _spot();
+    // a script's battle: keep where the script and everyone are, for after it
+    void _suspend_script();
     void _update_approach();
     void _open_start();
     void _update_overlay();

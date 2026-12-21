@@ -3,6 +3,7 @@
 #include "bn_keypad.h"
 #include "bn_sprite_items_cursor.h"
 
+#include "nk_maps.h"
 #include "state.h"
 #include "ui_text.h"
 
@@ -543,6 +544,251 @@ int bag_screen::update()
     }
 
     return menu::waiting;
+}
+
+// --- the dex --------------------------------------------------------------------------------------------
+
+namespace
+{
+    [[nodiscard]] bn::string<4> dex_number(int index)
+    {
+        bn::string<4> number;
+
+        if(index + 1 < 100)
+        {
+            number.append('0');
+        }
+
+        if(index + 1 < 10)
+        {
+            number.append('0');
+        }
+
+        number.append(bn::to_string<4>(index + 1));
+        return number;
+    }
+
+    [[nodiscard]] bool seen(int index)
+    {
+        return index < data::monsters_count && state().seen[index];
+    }
+
+    [[nodiscard]] bool caught(int index)
+    {
+        return index < data::monsters_count && state().caught[index];
+    }
+}
+
+dex_screen::dex_screen(ui_layer& layer) :
+    _origin(layer),
+    _layer(layer),
+    _cursor(make_cursor())
+{
+    _draw_list();
+}
+
+dex_screen::~dex_screen()
+{
+    _layer.clear();
+}
+
+void dex_screen::_draw_list()
+{
+    _layer.clear();
+    _labels.clear();
+    _text.clear();
+    _front.reset();
+    _cursor.set_visible(true);
+    _layer.panel(1, 1, 28, 18);
+    int seen_count = 0;
+    int caught_count = 0;
+
+    for(int index = 0; index < data::monsters_count; ++index)
+    {
+        seen_count += seen(index);
+        caught_count += caught(index);
+    }
+
+    bn::string<32> counts = "Seen ";
+    counts.append(bn::to_string<4>(seen_count));
+    counts.append("   Caught ");
+    counts.append(bn::to_string<4>(caught_count));
+    ui_text::print(_labels, 22, 10, "Dex");
+    ui_text::print_right(_labels, 220, 10, counts, tone::dim);
+
+    for(int row = 0; row < rows && _top + row < entries; ++row)
+    {
+        int index = _top + row;
+        int y = 28 + row * 14;
+        ui_text::print(_labels, 22, y, dex_number(index), tone::dim);
+
+        if(! seen(index))
+        {
+            ui_text::print(_labels, 50, y, "---", tone::dim);
+            continue;
+        }
+
+        ui_text::print(_labels, 50, y, data::monsters[index].name, caught(index) ? tone::bright : tone::dim);
+
+        if(caught(index))
+        {
+            ui_text::print_right(_labels, 220, y, "Caught", tone::dim);
+        }
+    }
+
+    _cursor.set_top_left_position(12, 28 + (_selected - _top) * 14 + 5);
+}
+
+void dex_screen::_draw_entry()
+{
+    const data::monster_data& data = data::monsters[_open];
+    _layer.clear();
+    _labels.clear();
+    _cursor.set_visible(false);
+    _front.reset();
+    _front.emplace(data.front, 8, 8 + (96 - data.front_bottom) / 2);
+    _front->set_bg_priority(ui_priority);
+    _frame = 0;
+    _layer.panel(14, 1, 15, 12);
+    _layer.panel(1, 13, 28, 6);
+
+    ui_text::print(_labels, 120, 11, data.name);
+    bn::string<8> number = "No. ";
+    number.append(dex_number(_open));
+    ui_text::print_right(_labels, 224, 11, number, tone::dim);
+    bn::string<24> types(type_names[int(data.types[0])]);
+
+    if(data.types_count > 1)
+    {
+        types.append(" / ");
+        types.append(type_names[int(data.types[1])]);
+    }
+
+    ui_text::print(_labels, 120, 23, types, tone::dim);
+
+    // where it lives, a line or a few under its types
+    bn::string_view places = maps::habitats[_open];
+    bn::string<160> wrapped;
+    ui_text::wrap(places.empty() ? bn::string_view("Unknown") : places, 104, wrapped);
+    ui_text::print(_labels, 120, 41, "Lives", tone::dim);
+    int line = 0;
+    int start = 0;
+
+    for(int index = 0; index <= wrapped.size() && line < 4; ++index)
+    {
+        if(index == wrapped.size() || wrapped[index] == '\n' || wrapped[index] == '\f')
+        {
+            ui_text::print(_labels, 120, 53 + line * 12, bn::string_view(wrapped.data() + start, index - start));
+            start = index + 1;
+            ++line;
+        }
+    }
+
+    _page = 0;
+    _draw_page();
+}
+
+void dex_screen::_draw_page()
+{
+    _text.clear();
+    bn::string<320> wrapped;
+    ui_text::wrap(caught(_open) ? bn::string_view(data::monsters[_open].dex) : bn::string_view("Not caught yet."), 212,
+                  wrapped);
+    _pages = 1;
+
+    for(char c : wrapped)
+    {
+        _pages += c == '\f';
+    }
+
+    // the page's two lines
+    int page = 0;
+    int line = 0;
+    int start = 0;
+
+    for(int index = 0; index <= wrapped.size(); ++index)
+    {
+        bool end = index == wrapped.size() || wrapped[index] == '\n' || wrapped[index] == '\f';
+
+        if(! end)
+        {
+            continue;
+        }
+
+        if(page == _page)
+        {
+            ui_text::print(_text, 22, 112 + line * 14, bn::string_view(wrapped.data() + start, index - start));
+        }
+
+        if(index < wrapped.size() && wrapped[index] == '\f')
+        {
+            ++page;
+            line = 0;
+        }
+        else
+        {
+            ++line;
+        }
+
+        start = index + 1;
+    }
+
+    if(_pages > 1)
+    {
+        bn::string<8> of = bn::to_string<4>(_page + 1);
+        of.append("/");
+        of.append(bn::to_string<4>(_pages));
+        ui_text::print_right(_text, 224, 136, of, tone::dim);
+    }
+}
+
+bool dex_screen::update()
+{
+    if(_open >= 0)
+    {
+        if(bn::keypad::b_pressed())
+        {
+            _open = -1;
+            _draw_list();
+        }
+        else if(bn::keypad::a_pressed() && _pages > 1)
+        {
+            _page = (_page + 1) % _pages;
+            _draw_page();
+        }
+        else if(_front)
+        {
+            // a breath now and then, as on the summary
+            _frame = (_frame + 1) % 64;
+            _front->set_frame(_frame < 32 ? 0 : 1);
+        }
+
+        return true;
+    }
+
+    if(bn::keypad::b_pressed())
+    {
+        return false;
+    }
+
+    if(bn::keypad::a_pressed() && seen(_selected))
+    {
+        _open = _selected;
+        _draw_entry();
+        return true;
+    }
+
+    int step = bn::keypad::up_pressed() ? -1 : bn::keypad::down_pressed() ? 1 : bn::keypad::left_pressed() ? -rows :
+               bn::keypad::right_pressed() ? rows : 0;
+
+    if(step)
+    {
+        _selected = bn::clamp(_selected + step, 0, entries - 1);
+        _top = bn::clamp(_top, _selected - rows + 1, _selected);
+        _draw_list();
+    }
+
+    return true;
 }
 
 // --- the shop -------------------------------------------------------------------------------------------

@@ -83,6 +83,7 @@ int main()
     bn::unique_ptr<nk::field> field(new nk::field(new_game));
     bn::unique_ptr<nk::battle> battle;
     int trainer = -1;
+    bool scripted = false;
 
     while(true)
     {
@@ -114,25 +115,35 @@ int main()
                     next_frame();
                 }
 
-                // a story battle goes on win or lose; otherwise losing sends the player home
+                // a story battle goes on win or lose; otherwise losing sends the player home. a script's
+                // battle carries the script on unless it sent the player home
                 bool story = trainer >= 0 && nk::data::trainers[trainer].story;
                 bool sent_home = result == nk::battle::outcome::lost && ! story;
+                nk::last_battle_caught = result == nk::battle::outcome::caught;
+                nk::last_battle_won = result == nk::battle::outcome::won || nk::last_battle_caught;
 
                 if(result == nk::battle::outcome::lost)
                 {
                     nk::heal_party();
                 }
 
+                // to the last lantern the player used, or home
                 if(sent_home)
                 {
-                    nk::state().map = -1;
+                    nk::game_state& s = nk::state();
+                    s.map = s.wake_map;
+                    s.x = s.wake_x;
+                    s.y = s.wake_y;
+                    s.facing = s.wake_facing;
                 }
 
-                field.reset(new nk::field(true, trainer >= 0 && ! sent_home));
+                field.reset(new nk::field(true, scripted && ! sent_home));
 
                 if(sent_home)
                 {
-                    field->say("You ran all the way home through the fog. Your monsters have had a rest.");
+                    field->say(nk::state().wake_map < 0 ?
+                                   "You ran all the way home through the fog. Your monsters have had a rest." :
+                                   "You ran back to the lantern through the fog. Your monsters have had a rest.");
                 }
             }
         }
@@ -143,6 +154,7 @@ int main()
             if(field->battle_ready())
             {
                 trainer = field->trainer();
+                scripted = field->scripted_battle();
                 int species = field->wild_species();
                 int level = field->wild_level();
                 int backdrop = field->backdrop();

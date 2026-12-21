@@ -72,7 +72,7 @@ namespace
     // a trainer's "!" shows this long before they walk up
     constexpr int emote_frames = 40;
 
-    constexpr bn::string_view start_names[] = { "Party", "Bag", "Save", "Close" };
+    constexpr bn::string_view start_names[] = { "Dex", "Party", "Bag", "Save", "Close" };
 
     // a script stopped by a trainer battle, kept while the field is freed for it: where it carries on,
     // whose it is, and where everyone on the map stood (a trainer after walking up, a story's people)
@@ -341,6 +341,20 @@ void field::start_battle(int trainer)
 {
     _trainer = trainer;
     _wild_species = -1;
+    _suspend_script();
+}
+
+void field::start_wild_battle(int species, int level)
+{
+    _trainer = -1;
+    _wild_species = species;
+    _wild_level = level;
+    _suspend_script();
+}
+
+void field::_suspend_script()
+{
+    _scripted_battle = true;
     _transition = 1;
     suspended.position = _script.position();
     suspended.self = _script.self();
@@ -613,7 +627,7 @@ const warp_data* field::_warp_at(int x, int y) const
 {
     for(const warp_data& warp : _data().warps)
     {
-        if(warp.x == x && warp.y == y && warp.map >= 0)
+        if(warp.x == x && warp.y == y && warp.map >= 0 && (warp.locked < 0 || state().flags[warp.locked]))
         {
             return &warp;
         }
@@ -1022,13 +1036,14 @@ void field::_open_start()
 
     if(state().party_count)
     {
+        _start_entries.push_back(start_entry::dex);
         _start_entries.push_back(start_entry::party);
     }
 
     _start_entries.push_back(start_entry::bag);
     _start_entries.push_back(start_entry::save);
     _start_entries.push_back(start_entry::close);
-    bn::string_view names[4];
+    bn::string_view names[5];
 
     for(int index = 0; index < _start_entries.size(); ++index)
     {
@@ -1077,6 +1092,12 @@ void field::_update_overlay()
             _overlay = overlay::party;
             break;
 
+        case start_entry::dex:
+            _hide_world();
+            _dex.emplace(_ui);
+            _overlay = overlay::dex;
+            break;
+
         case start_entry::bag:
             _hide_world();
             _bag.emplace(_ui);
@@ -1095,6 +1116,16 @@ void field::_update_overlay()
 
         break;
     }
+
+    case overlay::dex:
+        if(! _dex->update())
+        {
+            _dex.reset();
+            _close_overlay();
+            _open_start();
+        }
+
+        break;
 
     case overlay::party:
         if(_party->update() == menu::cancelled)

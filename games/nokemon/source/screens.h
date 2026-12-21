@@ -205,6 +205,42 @@ private:
     void _trade();
 };
 
+// the dex: every monster by number, seen and caught; a seen one's entry shows its front, types and
+// where it lives, and a caught one's its dex text too
+class dex_screen
+{
+
+public:
+    explicit dex_screen(ui_layer& layer);
+    ~dex_screen();
+
+    // false once closed
+    bool update();
+
+private:
+    static constexpr int rows = 8;
+    // #64 isn't in the data until the finale: it shows as unseen
+    static constexpr int entries = 64;
+
+    screen_origin _origin;
+    ui_layer& _layer;
+    int _selected = 0;
+    int _top = 0;
+    // the entry open, or -1 for the list; the page of its text
+    int _open = -1;
+    int _page = 0;
+    int _pages = 1;
+    bn::vector<bn::sprite_ptr, 72> _labels;
+    bn::sprite_ptr _cursor;
+    bn::optional<front_sprite> _front;
+    int _frame = 0;
+
+    void _draw_list();
+    void _draw_entry();
+    void _draw_page();
+    bn::vector<bn::sprite_ptr, 24> _text;
+};
+
 // moves monsters between the party and the box
 class box_screen
 {
