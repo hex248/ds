@@ -391,6 +391,26 @@ Built in this order, committing after each step: systems with stand-in monsters,
 - **Painter:** new shapes: `sand`, `surf` (animated by palette cycling), `dune_grass`, `rock_pool`, `wreck`, `lighthouse`, `cliff`, `radio_tower`, town buildings (`shop`, `gym`, a style with a hanging sign), `wire` and `pole`, `gravel`, and coastal pines; a third house size.
 - Still silent: audio is milestone 9. The dex screen is milestone 6.
 
+### Milestone 6 plan
+
+Built in this order, each place reviewed as one batch (its maps, interiors, trainers' art and encounters) with known flaws listed, and committed once approved.
+
+1. **The monsters' game data (done, on the bible's roster page):** base stats, growth, catch rate, yield and learnsets for #21 to #63, with new moves for their types, balanced to the level curve (gym 2 about 22, gym 3 about 32). Shown as one table for approval, tuned later by playtesting. Deepcaller (#64) waits for the finale.
+2. **Wirefield's radio station and the bridge:** beating Lizzy gets you the station's key. Inside (the abandoned place, two floors: a dusty reception and an office below, the studio and the transmitter room above, quiet but for the rarity) the transmitter is whispering the cloaks' words; switching it off is the one-off battle with Deadair, and its radio calls the bridge crew. Then the guard steps aside.
+3. **Route 2:** a long east-west route, about 60x24, from the mended bridge at the west end: a hedged lane, open heath with tall grass, then a peat bog on boardwalks (cut peat banks as ledges), climbing to Gravenhurst's hill at the east. Four or five trainers.
+4. **Gravenhurst** and **Willow's gym:** a dark chapel lit by candle stands. Pressing A at one lights it (a hardware window, like Lizzy's switches) and shows the pews and aisle round it; some acolytes stand only where a candle shows them. Three or four candles lead to Willow at the altar. His team: Grimpup 20, Ghowl 21, Lychhound 24 (ace); the acolytes use Pipling, Tickworm, Hushpupa and Grimpup. **The school:** before the badge a kid guards it ("nobody goes in there"); after it, the kid shows you the loose board at the back. Rollcall is inside.
+5. **Route 3:** south from Gravenhurst over the hills and cliffs to Brinemouth. Old Gil is fishing at its end: he chats and gives you a few salves.
+6. **Brinemouth** and **Old Gil's gym:** townsfolk talk about him as everyone's grandad. The gym's switches flood or drain pool sections (opening one way, closing another) and its wet planks slide you until you hit something; deckhands on the dry bits. His team: Bellhermit 31, Tidelamp 31, Lampreel 31, Sluicefang 34 (ace). **The drowned chapel:** low tide comes twice a game day for a few game hours, the sea's edge moving on Brinemouth's map, and opens its causeway; Psalmon and Hagstone are inside. The lighthouse keeper's widow gives you the lighthouse key.
+7. **Route 4 and the lighthouse:** Route 4 stays flooded until after Old Gil (the finale needs it). The lighthouse (Lensgeist) can then be reached, so it's effectively post-game.
+8. Along the way: **the dex screen**, and **every interior reworked**, the new ones distinct from the start (their own walls, floor, layout and character), Hollowmere's and Wirefield's redone to match.
+
+- **The rarities** (Deadair, Rollcall, Lensgeist, Psalmon, Hagstone) are one-off encounters: a single creature you walk up to, a scripted battle, catchable once; knocked out, it's back the next time you enter.
+- **Trainer classes:** nine new ones, plus Willow and Old Gil, each with an overworld sprite and a battle portrait: on Route 2 the peat cutter (waders, a turf spade, a flat cap) and the hedger (leather gloves, a billhook); in Willow's gym the acolyte (a pale chapel robe, a candle snuffer); in Gravenhurst and on Route 3 the gravedigger (a spade, a lantern, muddy boots); on Route 3 the climber (a rope coil, a helmet, a chalk bag) and the fossil hunter (a geologist's hammer, a satchel of finds); in Old Gil's gym the deckhand (oilskins, a knitted hat); in Brinemouth and on Route 4 the fisher (waders, a rod, a tackle box) and the beachcomber (a long coat with full pockets, a bucket).
+- **Losing a battle** wakes you at the last magic lantern you healed at.
+- **Shops:** Gravenhurst's and Brinemouth's add a stronger jar and a stronger salve.
+- **The dex screen** (start menu): a scrolling list of all 64 by number with seen and caught marks (unseen ones are ---) and the counts at the top; an entry shows the front on its backdrop, number, name, types, the dex text and where it lives (place names, a moon for night only).
+- The cloaks, the cipher and the notes are milestone 7: the abandoned places get their notes then.
+
 ## Open
 
 - The roster draft (gallery, section 9) is waiting on review.

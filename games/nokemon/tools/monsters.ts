@@ -244,23 +244,6 @@ export const ART: Record<string, () => Art> = {
 };
 
 // until a monster's art is approved, it borrows a starter's (milestone 5 replaces these one by one)
-const STAND_INS: Record<string, string> = {
-  wispwyrm: "ashling",
-  mistoad: "fogling",
-  brackmaw: "fogling",
-  magpip: "mossling",
-  tallymag: "mossling",
-  sorrowpie: "mossling",
-  palowl: "fogling",
-  ghowl: "fogling",
-  shellmit: "fogling",
-  bellhermit: "fogling",
-  sparkgrub: "mossling",
-  gloamoth: "ashling",
-  statikit: "ashling",
-  antennare: "ashling",
-};
-
 /** a monster drawn in the bible, one file each (tools/bible/<id>.cjs) exporting `<id>` (the front) and
  * `<id>Back`; null until its file exists */
 export function bibleArt(id: string): (() => Art) | null {
@@ -272,18 +255,13 @@ export function bibleArt(id: string): (() => Art) | null {
   };
 }
 
-// the rest borrow their stand-in's art until they're drawn
-for (const id of Object.keys(STAND_INS)) {
-  const drawn = ART[id] ? null : bibleArt(id);
-  if (!drawn) continue;
-  ART[id] = drawn;
-  delete STAND_INS[id];
-}
-
-/** the name of the art a monster is drawn with: its own, or its stand-in's */
+/** the name of the art a monster is drawn with: the starters' and their first evolutions' are above,
+ * the rest come from their bible files */
 export function artOf(id: string): string {
-  if (ART[id]) return id;
-  const stand = STAND_INS[id];
-  if (!stand || !ART[stand]) throw new Error(`tools/monsters.ts has no art for "${id}"`);
-  return stand;
+  if (!ART[id]) {
+    const drawn = bibleArt(id);
+    if (!drawn) throw new Error(`no art for "${id}": draw it in tools/bible/${id}.cjs`);
+    ART[id] = drawn;
+  }
+  return id;
 }
