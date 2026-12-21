@@ -6,26 +6,22 @@ const path = require("node:path");
 
 async function main() {
   const id = process.argv[2];
-  const { ART } = await import("../monsters.ts");
+  const { ART, bibleArt } = await import("../monsters.ts");
   const { backdrop } = await import("../battle.ts");
-  const { MONSTERS } = await import("../../data/monsters.ts");
-  // its line up to it: whatever evolves into it, back to the first stage
-  const line = [id];
-  for (let at = id; ; ) {
-    const from = Object.keys(MONSTERS).find((k) => MONSTERS[k].evolves?.into === at);
-    if (!from) break;
-    line.unshift(from);
-    at = from;
-  }
+  const { LINES } = require("./roster.cjs");
+  // its line up to it, first stage first
+  const whole = LINES.find((l) => l.includes(id)) ?? [id];
+  const line = whole.slice(0, whole.indexOf(id) + 1);
+  const artOf = (name) => (ART[name] ?? bibleArt(name))();
   const items = [];
   for (const name of line) {
-    const art = ART[name]();
+    const art = artOf(name);
     items.push({ buf: art.front[0], label: name.toUpperCase(), scale: 3 });
     items.push({ buf: art.front[1], label: "BREATH", scale: 3 });
     items.push({ buf: art.back, label: "BACK", scale: 3 });
   }
   // in battle: the backdrop, the foe on its pad and the back on the player's
-  const art = ART[id]();
+  const art = artOf(id);
   const bg = backdrop("marsh");
   const scene = P.crop(bg, 0, 0, 240, 160);
   const put = (img, x0, y0) => {

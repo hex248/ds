@@ -261,15 +261,22 @@ const STAND_INS: Record<string, string> = {
   antennare: "ashling",
 };
 
-// the rest are drawn in the bible, one file each (tools/bible/<id>.cjs), exporting `<id>` (the front)
-// and `<id>Back`; until a monster's file exists it borrows its stand-in's art
-for (const id of Object.keys(STAND_INS)) {
+/** a monster drawn in the bible, one file each (tools/bible/<id>.cjs) exporting `<id>` (the front) and
+ * `<id>Back`; null until its file exists */
+export function bibleArt(id: string): (() => Art) | null {
   const file = new URL(`./bible/${id}.cjs`, import.meta.url);
-  if (ART[id] || !existsSync(file)) continue;
-  ART[id] = () => {
+  if (!existsSync(file)) return null;
+  return () => {
     const drawn = require(file.pathname);
     return { front: [fit(drawn[id], FRONT), fit(breathe(drawn[id]), FRONT)], back: fit(drawn[`${id}Back`], BACK) };
   };
+}
+
+// the rest borrow their stand-in's art until they're drawn
+for (const id of Object.keys(STAND_INS)) {
+  const drawn = ART[id] ? null : bibleArt(id);
+  if (!drawn) continue;
+  ART[id] = drawn;
   delete STAND_INS[id];
 }
 
