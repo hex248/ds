@@ -30,6 +30,8 @@ export const TRAINER_CLASSES: Record<string, TrainerClass> = {
   rambler: { name: "Rambler", prize: 20, ai: "route", sprite: "rambler" },
   lineworker: { name: "Lineworker", prize: 24, ai: "gym", sprite: "lineworker" },
   leader: { name: "Leader", prize: 80, ai: "leader", sprite: "lizzy" },
+  hedger: { name: "Hedger", prize: 20, ai: "route", sprite: "hedger" },
+  peat_cutter: { name: "Peat Cutter", prize: 20, ai: "route", sprite: "peat_cutter" },
 };
 
 export const TRAINERS: Record<string, Trainer> = {
@@ -68,6 +70,52 @@ export const TRAINERS: Record<string, Trainer> = {
       ["statikit", 7],
     ],
     lose: "Forty years I've walked this road. Never lost on it till now.",
+  },
+  // route 2
+  maud: {
+    class: "hedger",
+    name: "Maud",
+    party: [
+      ["urchling", 13],
+      ["tallymag", 14],
+    ],
+    lose: "Cut and laid, that's me. Nobody gets through my gate without a word.",
+  },
+  bryony: {
+    class: "hedger",
+    name: "Bryony",
+    party: [
+      ["ringcap", 14],
+      ["urchling", 15],
+    ],
+    lose: "The hedge grows back by morning. Every morning. I've stopped asking why.",
+  },
+  fen: {
+    class: "birdwatcher",
+    name: "Fen",
+    party: [
+      ["magpip", 14],
+      ["tallymag", 16],
+    ],
+    lose: "Nothing nests near the stone. Not one bird, in all the years I've watched.",
+  },
+  amos: {
+    class: "peat_cutter",
+    name: "Amos",
+    party: [
+      ["peatlet", 14],
+      ["peatlet", 15],
+    ],
+    lose: "Ten thousand years to lay down a spade's depth. And I lose it in a minute.",
+  },
+  jed: {
+    class: "peat_cutter",
+    name: "Jed",
+    party: [
+      ["adderling", 15],
+      ["peatlet", 15],
+    ],
+    lose: "You've a lighter step than me. Light enough for the old way, maybe.",
   },
   // lizzy's gym
   pell: {

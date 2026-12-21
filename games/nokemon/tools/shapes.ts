@@ -883,7 +883,626 @@ class Map_ {
     y: 20,
     props: { sprite: "townsfolk_d", facing: "up", move: "look", script: "wirefield_walker" },
   });
-  m.write("wirefield", { display: "Wirefield", backdrop: "town", border: "forest", south: "route1 4" });
+  m.write("wirefield", {
+    display: "Wirefield",
+    backdrop: "town",
+    border: "forest",
+    south: "route1 4",
+    north: "route2 7",
+  });
+}
+
+// --- route 2: 60x24, north of wirefield. the road crosses the river by the mended bridge, runs east
+// down a hedged lane through a gate (maud keeps it), over the heath past the standing stone, above the
+// peat bog and its boardwalks, and climbs steps up gravenhurst's hill to the east edge ---------------
+{
+  const m = new Map_(60, 24);
+  // the woods round it, closed but for the road south to wirefield and east to gravenhurst; their
+  // edges wander, biting into the fields and the heath and standing back from them
+  m.poly("forest", [
+    [-1, -1],
+    [61, -1],
+    [61, 4.0],
+    [58.2, 4.0],
+    [57.7, 2.6],
+    [56.3, 2.0],
+    [53.4, 1.9],
+    [50.8, 2.3],
+    [48.6, 1.8],
+    [46.6, 2.1],
+    [44.4, 1.9],
+    [42.2, 1.6],
+    [40.4, 2.4],
+    [38.6, 2.8],
+    [37.0, 2.1],
+    [35.0, 1.8],
+    [33.4, 2.7],
+    [32.2, 3.3],
+    [31.0, 2.4],
+    [29.0, 1.8],
+    [27.4, 2.0],
+    [25.8, 1.7],
+    [24.4, 2.3],
+    [23.0, 3.1],
+    [21.0, 3.3],
+    [19.2, 2.4],
+    [17.0, 2.2],
+    [15.2, 3.1],
+    [13.0, 3.3],
+    [11.0, 2.6],
+    [9.4, 2.4],
+    [9.1, 4.0],
+    [9.5, 5.6],
+    [9.0, 7.95],
+    [6.95, 8.0],
+    [6.9, 9.0],
+    [6.6, 10.4],
+    [6.95, 12.0],
+    [6.6, 13.8],
+    [6.9, 15.5],
+    [-1, 15.6],
+  ]);
+  m.poly("forest", [
+    [-1, 18.0],
+    [3, 17.9],
+    [6.2, 18.0],
+    [6.9, 19.5],
+    [6.6, 21.5],
+    [6.95, 23.0],
+    [6.9, 25],
+    [-1, 25],
+  ]);
+  m.poly("forest", [
+    [9.25, 17.9],
+    [12, 18.3],
+    [15, 17.8],
+    [18.5, 18.4],
+    [21.5, 17.9],
+    [23.6, 18.0],
+    [24.2, 20.6],
+    [26.0, 21.8],
+    [28.5, 21.6],
+    [29.6, 20.6],
+    [31.2, 19.9],
+    [32.4, 20.8],
+    [34.2, 21.2],
+    [35.0, 22.0],
+    [37, 22.2],
+    [38.6, 21.4],
+    [40, 21.9],
+    [41.6, 21.3],
+    [43.5, 21.9],
+    [45.0, 21.4],
+    [45.2, 19.5],
+    [44.8, 18.0],
+    [44.4, 16.8],
+    [45.0, 15.9],
+    [46.4, 15.0],
+    [47.2, 14.2],
+    [50.0, 14.7],
+    [53.0, 14.2],
+    [55.5, 14.5],
+    [57.6, 13.8],
+    [57.9, 11.0],
+    [57.9, 8.0],
+    [61, 8.0],
+    [61, 25],
+    [9.25, 25],
+  ]);
+  m.at("tree", 37, 3);
+  // the river, in from the west and on into the bog
+  m.poly("water", [
+    [-1, 15.8],
+    [3.2, 15.6],
+    [6.4, 15.9],
+    [10.2, 15.6],
+    [14.6, 15.9],
+    [18.8, 15.6],
+    [22.4, 15.8],
+    [25, 15.4],
+    [25, 18.1],
+    [21.6, 18.2],
+    [17.2, 18.0],
+    [12.4, 18.3],
+    [8.6, 18.1],
+    [4.4, 18.4],
+    [-1, 18.2],
+  ]);
+  m.poly("reeds", [
+    [1.6, 15.2],
+    [4.6, 15.1],
+    [4.8, 16.4],
+    [1.8, 16.5],
+  ]);
+  m.poly("reeds", [
+    [11.2, 17.6],
+    [14.4, 17.5],
+    [14.2, 18.6],
+    [11.4, 18.7],
+  ]);
+  m.poly("reeds", [
+    [19.6, 17.5],
+    [23.2, 17.4],
+    [23.4, 18.6],
+    [19.8, 18.6],
+  ]);
+  // the heath, ragged at its edges, thinning into the grass round it
+  m.poly("heath", [
+    [26.2, 3.4],
+    [28.0, 2.6],
+    [30.0, 3.2],
+    [33.2, 2.9],
+    [36.5, 2.5],
+    [39.8, 3.0],
+    [42.2, 2.7],
+    [43.1, 4.0],
+    [42.0, 5.4],
+    [42.9, 7.0],
+    [41.0, 8.0],
+    [42.4, 9.6],
+    [41.6, 10.9],
+    [38.5, 11.5],
+    [35.0, 11.2],
+    [33.6, 10.3],
+    [31.4, 11.0],
+    [28.8, 10.4],
+    [26.8, 11.0],
+    [26.0, 9.6],
+    [27.4, 8.3],
+    [26.2, 7.2],
+    [27.2, 5.9],
+    [25.9, 4.8],
+  ]);
+  // the bog: an uneven shore, cut-over peat under the bank with pools in it, cotton grass on the wet
+  // ground, reeds at its edges, and the islet out in the south-east
+  m.poly("bog", [
+    [23.3, 15.2],
+    [23.6, 13.2],
+    [24.4, 12.1],
+    [27.0, 11.9],
+    [30.5, 12.0],
+    [34.6, 11.9],
+    [36.0, 12.6],
+    [37.4, 12.2],
+    [39.0, 12.5],
+    [40.4, 11.95],
+    [42.6, 12.0],
+    [44.4, 12.4],
+    [44.9, 13.6],
+    [45.7, 14.5],
+    [46.0, 15.3],
+    [45.0, 15.9],
+    [44.4, 16.8],
+    [44.8, 18.0],
+    [45.2, 19.5],
+    [45.0, 21.4],
+    [43.5, 21.9],
+    [41.6, 21.3],
+    [40, 21.9],
+    [38.6, 21.4],
+    [37, 22.2],
+    [35.0, 22.0],
+    [34.2, 21.2],
+    [32.4, 20.8],
+    [31.2, 19.9],
+    [29.6, 20.6],
+    [28.5, 21.6],
+    [26.0, 21.8],
+    [24.2, 20.6],
+    [23.6, 18.0],
+  ]);
+  m.poly("peat", [
+    [23.9, 11.5],
+    [34.9, 11.5],
+    [35.2, 12.4],
+    [34.6, 13.6],
+    [33.4, 14.2],
+    [31.6, 15.05],
+    [29.4, 15.1],
+    [28.0, 14.6],
+    [26.4, 15.0],
+    [24.8, 14.6],
+    [23.9, 13.8],
+  ]);
+  m.poly("cotton_grass", [
+    [24.9, 13.0],
+    [26.2, 12.6],
+    [27.3, 13.1],
+    [27.5, 14.2],
+    [26.6, 14.9],
+    [25.3, 14.6],
+  ]);
+  m.poly("cotton_grass", [
+    [31.0, 12.3],
+    [32.5, 12.0],
+    [33.6, 12.4],
+    [33.3, 13.6],
+    [31.8, 13.9],
+    [31.1, 13.4],
+  ]);
+  m.poly("cotton_grass", [
+    [30.3, 17.2],
+    [31.8, 16.95],
+    [33.4, 17.2],
+    [33.8, 18.2],
+    [32.6, 18.9],
+    [30.8, 18.6],
+  ]);
+  m.poly("cotton_grass", [
+    [35.9, 13.6],
+    [37.2, 12.9],
+    [39.2, 13.0],
+    [40.0, 13.9],
+    [39.6, 15.4],
+    [38.0, 15.95],
+    [36.2, 15.6],
+  ]);
+  m.poly("cotton_grass", [
+    [43.1, 13.4],
+    [44.0, 12.9],
+    [44.9, 13.7],
+    [44.6, 14.9],
+    [43.4, 15.0],
+  ]);
+  m.poly("cotton_grass", [
+    [25.0, 18.2],
+    [26.4, 17.6],
+    [28.2, 18.0],
+    [28.0, 19.6],
+    [26.5, 20.0],
+    [25.2, 19.5],
+  ]);
+  m.poly("cotton_grass", [
+    [24.2, 16.3],
+    [25.6, 16.0],
+    [26.2, 16.9],
+    [25.0, 17.3],
+  ]);
+  m.poly(
+    "bog",
+    [
+      [27.6, 12.4],
+      [28.9, 12.2],
+      [29.4, 13.0],
+      [28.7, 13.7],
+      [27.7, 13.5],
+    ],
+    { pool: "true" },
+  );
+  m.poly(
+    "bog",
+    [
+      [33.6, 12.9],
+      [34.4, 12.8],
+      [34.6, 13.5],
+      [33.8, 13.7],
+    ],
+    { pool: "true" },
+  );
+  m.poly(
+    "bog",
+    [
+      [25.6, 13.6],
+      [26.3, 13.5],
+      [26.4, 14.1],
+      [25.7, 14.2],
+    ],
+    { pool: "true" },
+  );
+  m.poly("land", [
+    [41.8, 19.1],
+    [42.6, 18.7],
+    [43.8, 18.8],
+    [44.3, 19.8],
+    [44.0, 21.0],
+    [42.9, 21.2],
+    [41.9, 20.6],
+  ]);
+  m.poly("reeds", [
+    [34.8, 11.9],
+    [36.4, 11.8],
+    [36.2, 12.8],
+    [34.9, 12.9],
+  ]);
+  m.poly("reeds", [
+    [24.2, 20.4],
+    [28.6, 20.6],
+    [28.4, 21.9],
+    [24.4, 21.9],
+  ]);
+  m.poly("reeds", [
+    [28.4, 15.2],
+    [29.8, 15.1],
+    [29.8, 16.4],
+    [28.6, 16.5],
+  ]);
+  m.poly("reeds", [
+    [39.5, 21.0],
+    [41.6, 20.9],
+    [41.4, 21.9],
+    [39.6, 21.9],
+  ]);
+  m.poly("reeds", [
+    [43.8, 17.2],
+    [44.8, 17.0],
+    [45.0, 19.0],
+    [44.4, 19.4],
+  ]);
+  m.poly("land", [
+    [38.2, 17.8],
+    [39.3, 17.4],
+    [40.1, 17.9],
+    [39.8, 18.7],
+    [38.6, 18.8],
+  ]);
+  // the road: north over the bridge, east down the lane, over the heath, up the steps and away east
+  m.line(
+    "path",
+    [
+      [8, 24.5],
+      [8, 11],
+      [8.4, 9.9],
+      [9.6, 9.5],
+      [11, 9.5],
+    ],
+    { width: "30" },
+  );
+  m.line(
+    "path",
+    [
+      [10, 9.5],
+      [25, 9.5],
+    ],
+    { width: "20" },
+  );
+  m.line(
+    "path",
+    [
+      [24.5, 9.5],
+      [27, 9.0],
+      [32, 8.6],
+      [38, 8.7],
+      [42.5, 9.0],
+      [44.3, 10.3],
+      [45.3, 12.2],
+      [47, 12.9],
+      [50.5, 13.0],
+      [51.6, 12.3],
+      [52, 10],
+      [52.4, 8.6],
+      [54, 7],
+      [56, 6.2],
+      [60.5, 6],
+    ],
+    { width: "26" },
+  );
+  m.rect("bridge", 7, 15, 8, 18);
+  // the hedged lane and the fields either side: maud's gate in the cross-hedge, a gap into the north
+  // field worn by sheep, a field gate shut on the south one, oaks standing in the hedges
+  m.line("hedge", [
+    [9.5, 7.5],
+    [20.5, 7.5],
+  ]);
+  m.line("hedge", [
+    [22.5, 7.5],
+    [24.5, 7.5],
+    [24.5, 2.5],
+  ]);
+  m.line("hedge", [
+    [10.5, 15.5],
+    [10.5, 11.5],
+    [12.5, 11.5],
+  ]);
+  m.line("hedge", [
+    [14.5, 11.5],
+    [23.5, 11.5],
+    [23.5, 15.5],
+  ]);
+  m.line("hedge", [
+    [16.5, 2.5],
+    [16.5, 8.5],
+  ]);
+  m.line("hedge", [
+    [16.5, 10.5],
+    [16.5, 15.5],
+  ]);
+  m.at("gate", 16, 9, { leaf: "1,-1" });
+  m.at("gate", 13, 11, { hedge: "across", shut: "true" });
+  m.at("oak", 16, 4);
+  m.at("oak", 19, 11);
+  m.poly("path", [
+    [21.0, 7.3],
+    [21.4, 6.6],
+    [22.3, 6.4],
+    [22.9, 5.7],
+    [23.6, 5.9],
+    [23.7, 6.9],
+    [23.2, 7.4],
+  ]);
+  m.rect("tall_grass", 12, 10, 14, 10);
+  m.rect("tall_grass", 19, 8, 22, 8);
+  m.at("tree", 12, 4);
+  m.at("tree", 20, 4);
+  m.at("dead_tree", 19, 13);
+  m.at("stump", 13, 13);
+  // the heath: dusky heather, gorse, a few rocks, and the stone on its rise
+  m.poly(
+    "tall_grass",
+    [
+      [25.4, 2.2],
+      [27.2, 1.9],
+      [29.6, 2.4],
+      [31.0, 3.6],
+      [30.2, 5.4],
+      [28.0, 6.0],
+      [26.2, 5.3],
+      [25.2, 3.8],
+    ],
+    { kind: "heather" },
+  );
+  m.poly(
+    "tall_grass",
+    [
+      [38.4, 2.4],
+      [40.8, 2.0],
+      [43.4, 2.6],
+      [43.9, 4.6],
+      [42.2, 5.8],
+      [39.6, 5.5],
+      [38.0, 4.2],
+    ],
+    { kind: "heather" },
+  );
+  m.poly(
+    "tall_grass",
+    [
+      [35.4, 10.0],
+      [37.6, 9.8],
+      [40.4, 10.2],
+      [41.0, 11.3],
+      [38.6, 11.8],
+      [35.8, 11.6],
+    ],
+    { kind: "heather" },
+  );
+  m.poly(
+    "tall_grass",
+    [
+      [30.5, 6.6],
+      [32.6, 6.3],
+      [33.4, 7.6],
+      [31.4, 7.9],
+    ],
+    { kind: "heather" },
+  );
+  m.at("standing_stone", 35, 4);
+  m.at("gorse", 26, 7);
+  m.at("gorse", 28, 7);
+  m.at("gorse", 33, 6);
+  m.at("gorse", 39, 7);
+  m.at("gorse", 43, 7);
+  m.at("rock", 36, 2);
+  m.at("rock", 42, 10);
+  m.at("dead_tree", 37, 7);
+  // the peat bank over the cut-over ground, turves drying on top, and the walkways over the bog
+  m.line(
+    "ledge",
+    [
+      [25, 11.5],
+      [34, 11.5],
+    ],
+    { kind: "peat" },
+  );
+  m.at("turf", 27, 10);
+  m.at("turf", 31, 10);
+  m.rect("boardwalk", 30, 15, 30, 15, { kind: "bog" });
+  m.rect("boardwalk", 30, 16, 41, 16, { kind: "bog" });
+  m.rect("boardwalk", 41, 12, 41, 15, { kind: "bog" });
+  m.rect("boardwalk", 35, 17, 35, 20, { kind: "bog" });
+  // the old way: from the end of jed's boardwalk to the islet, a hand under the water
+  m.line("sunken", [
+    [36.5, 19.5],
+    [37.5, 19.5],
+    [37.5, 20.5],
+    [40.5, 20.5],
+    [40.5, 19.5],
+    [41.5, 19.5],
+  ]);
+  m.at("dead_tree", 43, 20);
+  // gravenhurst's hill: a hedge along its west side, a rocky bank with steps set into it, and on top
+  // yews, dead trees and an old burial ground behind a dry-stone wall
+  m.line("hedge", [
+    [45.5, 2.5],
+    [45.5, 9.5],
+  ]);
+  m.rect("bank", 46, 10, 50, 11);
+  m.rect("steps", 51, 10, 52, 11);
+  m.rect("bank", 53, 10, 57, 11);
+  m.line("wall", [
+    [51.5, 2.5],
+    [51.5, 4.5],
+    [56.5, 4.5],
+  ]);
+  m.at("gravestone", 52, 3);
+  m.at("gravestone", 54, 3);
+  m.at("gravestone", 55, 3);
+  m.at("gravestone", 56, 2);
+  m.at("yew", 54, 2);
+  m.at("yew", 48, 3);
+  m.at("yew", 56, 9);
+  m.at("dead_tree", 50, 7);
+  m.at("dead_tree", 47, 5);
+  m.at("dead_tree", 55, 13);
+  m.at("rock", 49, 8);
+  m.at("stump", 56, 12);
+  m.at("signpost", 9, 14);
+  m.at("signpost", 57, 4);
+
+  m.obj({ name: "route2_sign", type: "sign", x: 9, y: 14, props: { script: "route2_sign" } });
+  m.obj({ name: "route2_bridge", type: "sign", x: 9, y: 16, props: { script: "route2_bridge" } });
+  m.obj({ name: "standing_stone", type: "sign", x: 35, y: 4, props: { script: "standing_stone" } });
+  m.obj({ name: "turf_stack_1", type: "sign", x: 27, y: 10, props: { script: "turf_stack" } });
+  m.obj({ name: "turf_stack_2", type: "sign", x: 31, y: 10, props: { script: "turf_stack" } });
+  m.obj({ name: "route2_east_sign", type: "sign", x: 57, y: 4, props: { script: "route2_east_sign" } });
+  // maud just past her gate, watching it; bryony along the hill's hedge; fen watching the stone; amos
+  // cutting beside the boardwalk, watching it; jed at the end of his
+  m.obj({
+    name: "maud",
+    type: "npc",
+    x: 19,
+    y: 9,
+    props: { sprite: "hedger", facing: "left", script: "maud", trainer: "maud" },
+  });
+  m.obj({
+    name: "bryony",
+    type: "npc",
+    x: 44,
+    y: 4,
+    props: { sprite: "hedger", facing: "down", script: "bryony", trainer: "bryony" },
+  });
+  m.obj({
+    name: "fen",
+    type: "npc",
+    x: 32,
+    y: 4,
+    props: { sprite: "birdwatcher", facing: "right", script: "fen", trainer: "fen" },
+  });
+  m.obj({
+    name: "amos",
+    type: "npc",
+    x: 37,
+    y: 15,
+    props: { sprite: "peat_cutter", facing: "down", script: "amos", trainer: "amos" },
+  });
+  m.obj({
+    name: "jed",
+    type: "npc",
+    x: 35,
+    y: 20,
+    props: { sprite: "peat_cutter", facing: "up", script: "jed", trainer: "jed" },
+  });
+  m.obj({
+    name: "route2_islet",
+    type: "npc",
+    x: 43,
+    y: 19,
+    props: { sprite: "jar", facing: "down", script: "route2_islet", hide_if: "found_route2_islet" },
+  });
+  m.obj({
+    name: "route2_heath_find",
+    type: "npc",
+    x: 25,
+    y: 2,
+    props: { sprite: "jar", facing: "down", script: "route2_heath_find", hide_if: "found_route2_heath" },
+  });
+  m.write("route2", {
+    display: "Route 2",
+    encounters: "route2",
+    pool_encounters: "route2_bog",
+    backdrop: "marsh",
+    border: "forest",
+    south: "wirefield -7",
+  });
 }
 
 // --- wirefield gym: 15x22, a substation in the dark: breeze block, concrete, cable trays, transformers
@@ -1264,11 +1883,20 @@ class Map_ {
     y: 8,
     props: { to: "wirefield_station_1f", dest: "stairs_up", exit: "down" },
   });
-  for (const x of [4, 5, 6, 7]) m.obj({ name: `transmitter_${x}`, type: "sign", x, y: 2, props: { script: "transmitter" } });
+  for (const x of [4, 5, 6, 7])
+    m.obj({ name: `transmitter_${x}`, type: "sign", x, y: 2, props: { script: "transmitter" } });
   for (const x of [2, 3, 4])
     m.obj({ name: `station_radio_${x}`, type: "sign", x, y: 9, props: { script: "station_radio" } });
   // knocked out, deadair is back in the transmitter once the player comes back through to it
-  m.obj({ name: "transmitter_wakes", type: "trigger", x: 10, y: 6, w: 1, h: 1, props: { script: "transmitter_wakes" } });
+  m.obj({
+    name: "transmitter_wakes",
+    type: "trigger",
+    x: 10,
+    y: 6,
+    w: 1,
+    h: 1,
+    props: { script: "transmitter_wakes" },
+  });
   m.write("wirefield_station_2f", { indoor: "true", backdrop: "substation", border: "void" });
 }
 

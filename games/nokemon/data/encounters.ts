@@ -32,6 +32,41 @@ export const ENCOUNTERS: Record<string, Table> = {
       { monster: "gloamoth", min: 5, max: 5, weight: 5 },
     ],
   },
+  // the lane's and the heath's grass. sorrowpie and hedgewight are the rare ones
+  route2: {
+    rate: 20,
+    day: [
+      { monster: "urchling", min: 12, max: 14, weight: 30 },
+      { monster: "tallymag", min: 13, max: 15, weight: 20 },
+      { monster: "adderling", min: 13, max: 15, weight: 20 },
+      { monster: "ringcap", min: 12, max: 14, weight: 15 },
+      { monster: "magpip", min: 12, max: 13, weight: 12 },
+      { monster: "sorrowpie", min: 17, max: 17, weight: 2 },
+      { monster: "hedgewight", min: 17, max: 17, weight: 1 },
+    ],
+    night: [
+      { monster: "pipling", min: 12, max: 14, weight: 35 },
+      { monster: "emberkit", min: 13, max: 15, weight: 20 },
+      { monster: "ringcap", min: 13, max: 15, weight: 20 },
+      { monster: "palowl", min: 13, max: 15, weight: 14 },
+      { monster: "adderling", min: 13, max: 14, weight: 10 },
+      { monster: "hedgewight", min: 17, max: 17, weight: 1 },
+    ],
+  },
+  // the bog's cotton grass
+  route2_bog: {
+    rate: 20,
+    day: [
+      { monster: "peatlet", min: 12, max: 15, weight: 70 },
+      { monster: "urchling", min: 13, max: 14, weight: 20 },
+      { monster: "ringcap", min: 13, max: 13, weight: 10 },
+    ],
+    night: [
+      { monster: "peatlet", min: 13, max: 15, weight: 60 },
+      { monster: "pipling", min: 12, max: 14, weight: 25 },
+      { monster: "ringcap", min: 13, max: 15, weight: 15 },
+    ],
+  },
   greywash_dunes: {
     rate: 20,
     day: [

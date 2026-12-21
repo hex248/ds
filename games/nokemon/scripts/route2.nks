@@ -1,0 +1,92 @@
+# route 2: over the mended bridge north of wirefield, east along the hedged lane, across the heath and
+# the peat bog, and up to gravenhurst
+
+script route2_sign
+  say "Route 2\nSouth: Wirefield. East: Gravenhurst."
+  end
+
+script route2_east_sign
+  say "Route 2\nEast: Gravenhurst. Mind the bog."
+  end
+
+script route2_bridge
+  say "The bridge has been mended with new planks. They're pale against the old ones, and still smell of sap."
+  end
+
+script standing_stone
+  say "A standing stone, taller than a man. Nobody remembers who raised it."
+  say "Someone has laid a ring of white pebbles round its foot. Each one has a face scratched on it, turned to the stone."
+  end
+
+script turf_stack
+  say "Cut peat, stacked to dry. It's warm to the touch, though the air is cold."
+  end
+
+# the trainers. maud watches the gate in the lane, so nobody passes her unseen
+
+script maud
+  face
+  beaten maud maud_done
+  say "This is my hedge, and that's my gate. You'll be wanting through, I expect."
+  say "Everyone pays the toll. A battle'll do."
+  battle maud
+  walkto self 19 9
+  look self left
+maud_done:
+  say "Laid that hedge myself, forty years back. It's never needed cutting since. It just stays."
+  end
+
+script bryony
+  face
+  beaten bryony bryony_done
+  say "I've walked this hedge end to end twice today. It was longer the second time."
+  battle bryony
+bryony_done:
+  say "If you hear something walking on the other side of the hedge, don't call out to it."
+  end
+
+script fen
+  face
+  beaten fen fen_done
+  say "Shh. I'm watching the stone. I've been watching it since spring."
+  say "I don't think it's moved. I'm nearly sure. Battle me while I keep an eye on it."
+  battle fen
+fen_done:
+  say "Not one bird lands within a stone's throw of it. Not one, in all the years I've watched."
+  end
+
+script amos
+  face
+  beaten amos amos_done
+  say "Careful on the boards. The bog keeps what it takes, and it gives it back in its own time."
+  battle amos
+amos_done:
+  say "Found a shoe in the peat last week. Buckled, old fashioned. Still warm inside."
+  end
+
+script jed
+  face
+  beaten jed jed_done
+  say "You're off the boardwalk's end. Nobody comes this far out but me."
+  battle jed
+jed_done:
+  say "My granddad laid a way across this bog before the water came up. It's still out there, a hand under."
+  say "Walk where the cotton grass won't grow. That's the old way. I'm too heavy for it now."
+  end
+
+# finds
+
+script route2_islet
+  say "Half sunk in the peat on the little island: a cutter's tin, still shut."
+  giveitem stone_jar 2
+  say "Inside are two stone jars, dry as the day they were packed."
+  set found_route2_islet
+  hide
+  end
+
+script route2_heath_find
+  giveitem thick_salve 1
+  say "You found a thick salve in the heather."
+  set found_route2_heath
+  hide
+  end

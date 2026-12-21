@@ -1073,7 +1073,8 @@ void battle::_throw_jar()
 
     // gen 3's catch formula
     int max = _enemy().max_hp();
-    int odds = ((3 * max - 2 * _enemy().hp) * _enemy().data().catch_rate * jar.amount) / (3 * max);
+    // the jar's bonus is in halves
+    int odds = ((3 * max - 2 * _enemy().hp) * _enemy().data().catch_rate * jar.amount) / (6 * max);
 
     if(_enemy().status == data::status::sleep)
     {

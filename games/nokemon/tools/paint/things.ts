@@ -710,10 +710,15 @@ export function boardwalk(X: number, Y: number, W: number, H: number, seed: numb
 /**
  * a low earth step across a row of cells, seen from above and in front: a wavy grass lip with blades
  * hanging over, an earth face lit at the top and dark at its foot, the odd stone and root, and a shadow
- * cast on the ground below. its ends curve down into the grass. you hop down it.
+ * cast on the ground below. its ends curve down into the grass. you hop down it. a peat bank is cut
+ * straighter, heather on its lip and its face banded in dark layers, marked by the spade.
  */
-export function ledge(cx0: number, cx1: number, cy: number, seed: number): Thing {
+export function ledge(cx0: number, cx1: number, cy: number, seed: number, kind: "grass" | "peat" = "grass"): Thing {
   const Y = cy * TILE;
+  const peat = kind === "peat";
+  const lit = peat ? R.reed[2] : R.marsh[3];
+  const lipColour = peat ? R.earth[3] : R.marsh[2];
+  const hang = peat ? [R.slate[1], R.slate[2]] : [R.marsh[1], R.marsh[2]];
   return {
     base: Y + 14,
     draw(canvas) {
@@ -724,14 +729,23 @@ export function ledge(cx0: number, cx1: number, cy: number, seed: number): Thing
       for (let x = x0; x <= x1; x++) {
         const fromEnd = Math.min(x - x0, x1 - x);
         const fade = fromEnd < 8 ? (8 - fromEnd) / 8 : 0;
-        const lip = Y + 5 + Math.round((P.noise(x * 0.12, Y, seed) - 0.5) * 4 + fade * fade * 8);
+        const lip = Y + 5 + Math.round((P.noise(x * 0.12, Y, seed) - 0.5) * (peat ? 2 : 4) + fade * fade * 8);
         // the plateau's lit edge, just behind the lip
-        for (let y = lip - 4; y < lip - 1; y++) if ((x + y) % 2 === 0 || y === lip - 2) pen.pset(x, y, R.marsh[3]);
+        for (let y = lip - 4; y < lip - 1; y++) if ((x + y) % 2 === 0 || y === lip - 2) pen.pset(x, y, lit);
         if (lip >= foot - 1) continue;
-        pen.pset(x, lip - 1, R.marsh[3]);
-        pen.pset(x, lip, R.marsh[2]);
+        pen.pset(x, lip - 1, lit);
+        pen.pset(x, lip, lipColour);
         for (let y = lip + 1; y < foot; y++) {
           const depth = (y - lip - 1) / Math.max(1, foot - lip - 2);
+          if (peat) {
+            // layers of peat, darker with depth, a paler seam between them; the spade's cuts down it
+            const layer = y - lip + Math.round((P.noise(x * 0.08, Y, seed + 6) - 0.5) * 3);
+            let c = depth < 0.3 ? R.earth[2] : depth < 0.65 ? R.earth[1] : R.earth[0];
+            if (layer % 4 === 0 && depth > 0.15 && (x + y) % 2 === 0) c = depth < 0.65 ? R.earth[3] : R.earth[1];
+            if ((x - x0) % 7 === 0 && depth > 0.1) c = darkerStep(c);
+            pen.pset(x, y, c);
+            continue;
+          }
           const crack = hash(x, 0, seed) < 0.14 && depth > 0.3 && depth < 0.35 + hash(x, 1, seed) * 0.4;
           const lower = depth > 0.55 || (depth > 0.35 && (x + y) % 2 === 0);
           pen.pset(x, y, crack ? R.earth[0] : lower ? R.earth[1] : R.earth[2]);
@@ -739,7 +753,7 @@ export function ledge(cx0: number, cx1: number, cy: number, seed: number): Thing
         pen.pset(x, foot, R.earth[0]);
         // turf hanging over the lip, in clumps
         const clump = Math.floor(P.noise(x * 0.5, Y, seed + 4) * 4) - 1;
-        for (let k = 1; k <= clump; k++) pen.pset(x, lip + k, k === clump ? R.marsh[1] : R.marsh[2]);
+        for (let k = 1; k <= clump; k++) pen.pset(x, lip + k, k === clump ? hang[0] : hang[1]);
         // the shadow it casts on the ground below
         const fadeShadow = 1 - fade;
         pen.shade(x, foot + 1, 0.55 * fadeShadow);
@@ -747,11 +761,11 @@ export function ledge(cx0: number, cx1: number, cy: number, seed: number): Thing
         if ((x + foot) % 2 === 0) pen.shade(x, foot + 3, 0.35 * fadeShadow);
         if ((x + foot) % 2 === 1 && fade === 0) pen.shade(x, foot + 4, 0.2);
       }
-      // stones and roots showing in the face
+      // stones and roots showing in the face (in peat, only old roots)
       const r = P.rng(seed);
       for (let i = 0; i < Math.max(1, cx1 - cx0 + 1); i++) {
         const sx = Math.round(x0 + 8 + r() * (x1 - x0 - 16));
-        if (r() < 0.55) {
+        if (r() < 0.55 && !peat) {
           pen.pset(sx, foot - 3, R.stone[3]);
           pen.pset(sx + 1, foot - 3, R.stone[2]);
           pen.pset(sx, foot - 2, R.stone[1]);
@@ -760,6 +774,15 @@ export function ledge(cx0: number, cx1: number, cy: number, seed: number): Thing
       }
     },
   };
+}
+
+/** a colour a step down its own ramp */
+function darkerStep(c: Colour): Colour {
+  for (const ramp of [R.earth, R.marsh, R.wood, R.stone]) {
+    const i = ramp.indexOf(c);
+    if (i > 0) return ramp[i - 1];
+  }
+  return c;
 }
 
 /** a low shrub at the forest's edge */

@@ -1,0 +1,410 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="60" height="24" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="104">
+ <properties>
+  <property name="display" value="Route 2"/>
+  <property name="encounters" value="route2"/>
+  <property name="pool_encounters" value="route2_bog"/>
+  <property name="backdrop" value="marsh"/>
+  <property name="border" value="forest"/>
+  <property name="south" value="wirefield -7"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/route2.png" width="960" height="384"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="forest_1" type="forest" x="-16" y="-16">
+   <polygon points="0,0 992,0 992,80 947,80 939,58 917,48 870,46 829,53 794,45 762,50 726,46 691,42 662,54 634,61 608,50 576,45 550,59 531,69 512,54 480,45 454,48 429,43 406,53 384,66 352,69 323,54 288,51 259,66 224,69 192,58 166,54 162,80 168,106 160,143 127,144 126,160 122,182 127,208 122,237 126,264 0,266"/>
+  </object>
+  <object id="2" name="forest_2" type="forest" x="-16" y="288">
+   <polygon points="0,0 64,-2 115,0 126,24 122,56 127,80 126,112 0,112"/>
+  </object>
+  <object id="3" name="forest_3" type="forest" x="148" y="286">
+   <polygon points="0,0 44,7 92,-1 148,8 196,0 230,2 239,44 268,63 308,60 326,44 351,32 370,47 399,53 412,66 444,69 470,56 492,64 518,55 548,64 572,56 575,26 569,2 562,-17 572,-32 594,-46 607,-59 652,-51 700,-59 740,-54 774,-65 778,-110 778,-158 828,-158 828,114 0,114"/>
+  </object>
+  <object id="4" name="tree_1" type="tree" x="600" y="56">
+   <point/>
+  </object>
+  <object id="5" name="water_1" type="water" x="-16" y="253">
+   <polygon points="0,0 67,-3 118,1 179,-3 250,1 317,-3 374,0 416,-7 416,37 362,38 291,35 214,40 154,37 86,41 0,38"/>
+  </object>
+  <object id="6" name="reeds_1" type="reeds" x="26" y="243">
+   <polygon points="0,0 48,-1 51,19 3,21"/>
+  </object>
+  <object id="7" name="reeds_2" type="reeds" x="179" y="282">
+   <polygon points="0,0 51,-2 48,16 3,17"/>
+  </object>
+  <object id="8" name="reeds_3" type="reeds" x="314" y="280">
+   <polygon points="0,0 57,-2 60,18 3,18"/>
+  </object>
+  <object id="9" name="heath_1" type="heath" x="419" y="54">
+   <polygon points="0,0 29,-12 61,-3 112,-8 165,-14 218,-6 256,-11 271,10 253,32 267,58 237,74 259,100 247,120 197,130 141,125 119,111 83,122 42,112 10,122 -3,100 19,79 0,61 16,40 -5,23"/>
+  </object>
+  <object id="10" name="bog_1" type="bog" x="373" y="243">
+   <polygon points="0,0 5,-32 17,-49 59,-53 115,-51 181,-53 203,-41 225,-48 251,-43 273,-52 309,-51 337,-45 345,-25 358,-11 363,2 347,11 337,26 344,45 350,69 347,99 323,107 293,98 267,107 245,99 219,112 187,109 174,96 145,90 126,75 101,87 83,103 43,106 14,87 5,45"/>
+  </object>
+  <object id="11" name="peat_1" type="peat" x="382" y="184">
+   <polygon points="0,0 176,0 181,14 172,34 152,43 124,57 88,58 66,50 40,56 15,50 0,37"/>
+  </object>
+  <object id="12" name="cotton_grass_1" type="cotton_grass" x="398" y="208">
+   <polygon points="0,0 21,-6 39,2 42,19 28,30 7,26"/>
+  </object>
+  <object id="13" name="cotton_grass_2" type="cotton_grass" x="496" y="197">
+   <polygon points="0,0 24,-5 42,1 37,21 13,25 2,17"/>
+  </object>
+  <object id="14" name="cotton_grass_3" type="cotton_grass" x="485" y="275">
+   <polygon points="0,0 24,-4 49,0 56,16 37,27 8,23"/>
+  </object>
+  <object id="15" name="cotton_grass_4" type="cotton_grass" x="574" y="218">
+   <polygon points="0,0 21,-12 53,-10 66,4 60,28 34,37 5,32"/>
+  </object>
+  <object id="16" name="cotton_grass_5" type="cotton_grass" x="690" y="214">
+   <polygon points="0,0 14,-8 28,5 24,24 4,26"/>
+  </object>
+  <object id="17" name="cotton_grass_6" type="cotton_grass" x="400" y="291">
+   <polygon points="0,0 22,-9 51,-3 48,23 24,29 3,21"/>
+  </object>
+  <object id="18" name="cotton_grass_7" type="cotton_grass" x="387" y="261">
+   <polygon points="0,0 23,-5 32,9 13,16"/>
+  </object>
+  <object id="19" name="bog_2" type="bog" x="442" y="198">
+   <properties>
+    <property name="pool" value="true"/>
+   </properties>
+   <polygon points="0,0 20,-3 28,10 17,21 1,18"/>
+  </object>
+  <object id="20" name="bog_3" type="bog" x="538" y="206">
+   <properties>
+    <property name="pool" value="true"/>
+   </properties>
+   <polygon points="0,0 12,-1 16,10 3,13"/>
+  </object>
+  <object id="21" name="bog_4" type="bog" x="410" y="218">
+   <properties>
+    <property name="pool" value="true"/>
+   </properties>
+   <polygon points="0,0 11,-2 12,8 1,9"/>
+  </object>
+  <object id="22" name="land_1" type="land" x="669" y="306">
+   <polygon points="0,0 13,-7 32,-5 40,11 35,30 17,33 1,24"/>
+  </object>
+  <object id="23" name="reeds_4" type="reeds" x="557" y="190">
+   <polygon points="0,0 25,-1 22,15 1,16"/>
+  </object>
+  <object id="24" name="reeds_5" type="reeds" x="387" y="326">
+   <polygon points="0,0 71,4 67,24 3,24"/>
+  </object>
+  <object id="25" name="reeds_6" type="reeds" x="454" y="243">
+   <polygon points="0,0 23,-1 23,19 4,21"/>
+  </object>
+  <object id="26" name="reeds_7" type="reeds" x="632" y="336">
+   <polygon points="0,0 34,-2 30,14 2,14"/>
+  </object>
+  <object id="27" name="reeds_8" type="reeds" x="701" y="275">
+   <polygon points="0,0 16,-3 19,29 9,35"/>
+  </object>
+  <object id="28" name="land_2" type="land" x="611" y="285">
+   <polygon points="0,0 18,-7 31,1 26,14 7,16"/>
+  </object>
+  <object id="29" name="path_1" type="path" x="128" y="392">
+   <properties>
+    <property name="width" value="30"/>
+   </properties>
+   <polyline points="0,0 0,-216 6,-234 26,-240 48,-240"/>
+  </object>
+  <object id="30" name="path_2" type="path" x="160" y="152">
+   <properties>
+    <property name="width" value="20"/>
+   </properties>
+   <polyline points="0,0 240,0"/>
+  </object>
+  <object id="31" name="path_3" type="path" x="392" y="152">
+   <properties>
+    <property name="width" value="26"/>
+   </properties>
+   <polyline points="0,0 40,-8 120,-14 216,-13 288,-8 317,13 333,43 360,54 416,56 434,45 440,8 446,-14 472,-40 504,-53 576,-56"/>
+  </object>
+  <object id="32" name="bridge_1" type="bridge" x="112" y="240" width="32" height="64"/>
+  <object id="33" name="hedge_1" type="hedge" x="152" y="120">
+   <polyline points="0,0 176,0"/>
+  </object>
+  <object id="34" name="hedge_2" type="hedge" x="360" y="120">
+   <polyline points="0,0 32,0 32,-80"/>
+  </object>
+  <object id="35" name="hedge_3" type="hedge" x="168" y="248">
+   <polyline points="0,0 0,-64 32,-64"/>
+  </object>
+  <object id="36" name="hedge_4" type="hedge" x="232" y="184">
+   <polyline points="0,0 144,0 144,64"/>
+  </object>
+  <object id="37" name="hedge_5" type="hedge" x="264" y="40">
+   <polyline points="0,0 0,96"/>
+  </object>
+  <object id="38" name="hedge_6" type="hedge" x="264" y="168">
+   <polyline points="0,0 0,80"/>
+  </object>
+  <object id="39" name="gate_1" type="gate" x="264" y="152">
+   <properties>
+    <property name="leaf" value="1,-1"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="40" name="gate_2" type="gate" x="216" y="184">
+   <properties>
+    <property name="hedge" value="across"/>
+    <property name="shut" value="true"/>
+   </properties>
+   <point/>
+  </object>
+  <object id="41" name="oak_1" type="oak" x="264" y="72">
+   <point/>
+  </object>
+  <object id="42" name="oak_2" type="oak" x="312" y="184">
+   <point/>
+  </object>
+  <object id="43" name="path_4" type="path" x="336" y="117">
+   <polygon points="0,0 6,-11 21,-15 30,-26 42,-23 43,-7 35,1"/>
+  </object>
+  <object id="44" name="tall_grass_1" type="tall_grass" x="192" y="160" width="48" height="16"/>
+  <object id="45" name="tall_grass_2" type="tall_grass" x="304" y="128" width="64" height="16"/>
+  <object id="46" name="tree_2" type="tree" x="200" y="72">
+   <point/>
+  </object>
+  <object id="47" name="tree_3" type="tree" x="328" y="72">
+   <point/>
+  </object>
+  <object id="48" name="dead_tree_1" type="dead_tree" x="312" y="216">
+   <point/>
+  </object>
+  <object id="49" name="stump_1" type="stump" x="216" y="216">
+   <point/>
+  </object>
+  <object id="50" name="tall_grass_3" type="tall_grass" x="406" y="35">
+   <properties>
+    <property name="kind" value="heather"/>
+   </properties>
+   <polygon points="0,0 29,-5 68,3 90,23 77,51 42,61 13,50 -3,26"/>
+  </object>
+  <object id="51" name="tall_grass_4" type="tall_grass" x="614" y="38">
+   <properties>
+    <property name="kind" value="heather"/>
+   </properties>
+   <polygon points="0,0 39,-6 80,4 88,36 61,55 20,50 -6,29"/>
+  </object>
+  <object id="52" name="tall_grass_5" type="tall_grass" x="566" y="160">
+   <properties>
+    <property name="kind" value="heather"/>
+   </properties>
+   <polygon points="0,0 36,-3 80,3 90,21 52,29 7,26"/>
+  </object>
+  <object id="53" name="tall_grass_6" type="tall_grass" x="488" y="106">
+   <properties>
+    <property name="kind" value="heather"/>
+   </properties>
+   <polygon points="0,0 34,-5 46,16 14,20"/>
+  </object>
+  <object id="54" name="standing_stone_1" type="standing_stone" x="568" y="72">
+   <point/>
+  </object>
+  <object id="55" name="gorse_1" type="gorse" x="424" y="120">
+   <point/>
+  </object>
+  <object id="56" name="gorse_2" type="gorse" x="456" y="120">
+   <point/>
+  </object>
+  <object id="57" name="gorse_3" type="gorse" x="536" y="104">
+   <point/>
+  </object>
+  <object id="58" name="gorse_4" type="gorse" x="632" y="120">
+   <point/>
+  </object>
+  <object id="59" name="gorse_5" type="gorse" x="696" y="120">
+   <point/>
+  </object>
+  <object id="60" name="rock_1" type="rock" x="584" y="40">
+   <point/>
+  </object>
+  <object id="61" name="rock_2" type="rock" x="680" y="168">
+   <point/>
+  </object>
+  <object id="62" name="dead_tree_2" type="dead_tree" x="600" y="120">
+   <point/>
+  </object>
+  <object id="63" name="ledge_1" type="ledge" x="400" y="184">
+   <properties>
+    <property name="kind" value="peat"/>
+   </properties>
+   <polyline points="0,0 144,0"/>
+  </object>
+  <object id="64" name="turf_1" type="turf" x="440" y="168">
+   <point/>
+  </object>
+  <object id="65" name="turf_2" type="turf" x="504" y="168">
+   <point/>
+  </object>
+  <object id="66" name="boardwalk_1" type="boardwalk" x="480" y="240" width="16" height="16">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="67" name="boardwalk_2" type="boardwalk" x="480" y="256" width="192" height="16">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="68" name="boardwalk_3" type="boardwalk" x="656" y="192" width="16" height="64">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="69" name="boardwalk_4" type="boardwalk" x="560" y="272" width="16" height="64">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="70" name="sunken_1" type="sunken" x="584" y="312">
+   <polyline points="0,0 16,0 16,16 64,16 64,0 80,0"/>
+  </object>
+  <object id="71" name="dead_tree_3" type="dead_tree" x="696" y="328">
+   <point/>
+  </object>
+  <object id="72" name="hedge_7" type="hedge" x="728" y="40">
+   <polyline points="0,0 0,112"/>
+  </object>
+  <object id="73" name="bank_1" type="bank" x="736" y="160" width="80" height="32"/>
+  <object id="74" name="steps_1" type="steps" x="816" y="160" width="32" height="32"/>
+  <object id="75" name="bank_2" type="bank" x="848" y="160" width="80" height="32"/>
+  <object id="76" name="wall_1" type="wall" x="824" y="40">
+   <polyline points="0,0 0,32 80,32"/>
+  </object>
+  <object id="77" name="gravestone_1" type="gravestone" x="840" y="56">
+   <point/>
+  </object>
+  <object id="78" name="gravestone_2" type="gravestone" x="872" y="56">
+   <point/>
+  </object>
+  <object id="79" name="gravestone_3" type="gravestone" x="888" y="56">
+   <point/>
+  </object>
+  <object id="80" name="gravestone_4" type="gravestone" x="904" y="40">
+   <point/>
+  </object>
+  <object id="81" name="yew_1" type="yew" x="872" y="40">
+   <point/>
+  </object>
+  <object id="82" name="yew_2" type="yew" x="776" y="56">
+   <point/>
+  </object>
+  <object id="83" name="yew_3" type="yew" x="904" y="152">
+   <point/>
+  </object>
+  <object id="84" name="dead_tree_4" type="dead_tree" x="808" y="120">
+   <point/>
+  </object>
+  <object id="85" name="dead_tree_5" type="dead_tree" x="760" y="88">
+   <point/>
+  </object>
+  <object id="86" name="dead_tree_6" type="dead_tree" x="888" y="216">
+   <point/>
+  </object>
+  <object id="87" name="rock_3" type="rock" x="792" y="136">
+   <point/>
+  </object>
+  <object id="88" name="stump_2" type="stump" x="904" y="200">
+   <point/>
+  </object>
+  <object id="89" name="signpost_1" type="signpost" x="152" y="232">
+   <point/>
+  </object>
+  <object id="90" name="signpost_2" type="signpost" x="920" y="72">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="91" name="route2_sign" type="sign" x="144" y="224" width="16" height="16">
+   <properties>
+    <property name="script" value="route2_sign"/>
+   </properties>
+  </object>
+  <object id="92" name="route2_bridge" type="sign" x="144" y="256" width="16" height="16">
+   <properties>
+    <property name="script" value="route2_bridge"/>
+   </properties>
+  </object>
+  <object id="93" name="standing_stone" type="sign" x="560" y="64" width="16" height="16">
+   <properties>
+    <property name="script" value="standing_stone"/>
+   </properties>
+  </object>
+  <object id="94" name="turf_stack_1" type="sign" x="432" y="160" width="16" height="16">
+   <properties>
+    <property name="script" value="turf_stack"/>
+   </properties>
+  </object>
+  <object id="95" name="turf_stack_2" type="sign" x="496" y="160" width="16" height="16">
+   <properties>
+    <property name="script" value="turf_stack"/>
+   </properties>
+  </object>
+  <object id="96" name="route2_east_sign" type="sign" x="912" y="64" width="16" height="16">
+   <properties>
+    <property name="script" value="route2_east_sign"/>
+   </properties>
+  </object>
+  <object id="97" name="maud" type="npc" x="304" y="144" width="16" height="16">
+   <properties>
+    <property name="sprite" value="hedger"/>
+    <property name="facing" value="left"/>
+    <property name="script" value="maud"/>
+    <property name="trainer" value="maud"/>
+   </properties>
+  </object>
+  <object id="98" name="bryony" type="npc" x="704" y="64" width="16" height="16">
+   <properties>
+    <property name="sprite" value="hedger"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="bryony"/>
+    <property name="trainer" value="bryony"/>
+   </properties>
+  </object>
+  <object id="99" name="fen" type="npc" x="512" y="64" width="16" height="16">
+   <properties>
+    <property name="sprite" value="birdwatcher"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="fen"/>
+    <property name="trainer" value="fen"/>
+   </properties>
+  </object>
+  <object id="100" name="amos" type="npc" x="592" y="240" width="16" height="16">
+   <properties>
+    <property name="sprite" value="peat_cutter"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="amos"/>
+    <property name="trainer" value="amos"/>
+   </properties>
+  </object>
+  <object id="101" name="jed" type="npc" x="560" y="320" width="16" height="16">
+   <properties>
+    <property name="sprite" value="peat_cutter"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="jed"/>
+    <property name="trainer" value="jed"/>
+   </properties>
+  </object>
+  <object id="102" name="route2_islet" type="npc" x="688" y="304" width="16" height="16">
+   <properties>
+    <property name="sprite" value="jar"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="route2_islet"/>
+    <property name="hide_if" value="found_route2_islet"/>
+   </properties>
+  </object>
+  <object id="103" name="route2_heath_find" type="npc" x="400" y="32" width="16" height="16">
+   <properties>
+    <property name="sprite" value="jar"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="route2_heath_find"/>
+    <property name="hide_if" value="found_route2_heath"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

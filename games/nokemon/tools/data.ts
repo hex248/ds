@@ -106,13 +106,15 @@ export function buildData(include: string, source: string) {
     return `{ ${str(m.name)}, ${types}, ${m.types.length}, { ${m.base.join(", ")} }, ${m.growth === "slow"}, ${m.catchRate}, ${m.yield}, bn::span<const learn>(${id}_learns), ${evolve}, ${str(m.dex)}, ${bottom}, ${glintX}, ${glintY}, bn::sprite_items::mon_${art}_front, bn::sprite_items::mon_${art}_back }`;
   });
   const items = Object.values(ITEMS).map((it) => {
+    if (it.use.kind === "capture" && !Number.isInteger(it.use.bonus * 2))
+      throw new Error(`data/items.ts: ${it.name}'s catch bonus isn't a whole number or a half`);
     const amount =
       it.use.kind === "heal"
         ? it.use.hp
         : it.use.kind === "repel"
           ? it.use.steps
           : it.use.kind === "capture"
-            ? it.use.bonus
+            ? it.use.bonus * 2
             : 0;
     return `{ ${str(it.name)}, ${it.price}, use(${USES.indexOf(it.use.kind)}), ${amount}, ${str(it.about)} }`;
   });
@@ -243,7 +245,7 @@ export function buildData(include: string, source: string) {
       "    const char* name;",
       "    uint16_t price;",
       "    use kind;",
-      "    // hp healed, steps repelled or the catch bonus",
+      "    // hp healed, steps repelled or the catch bonus (in halves)",
       "    uint8_t amount;",
       "    const char* about;",
       "};",

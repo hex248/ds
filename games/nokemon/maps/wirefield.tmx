@@ -5,6 +5,7 @@
   <property name="backdrop" value="town"/>
   <property name="border" value="forest"/>
   <property name="south" value="route1 4"/>
+  <property name="north" value="route2 7"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/wirefield.png" width="512" height="448"/>
