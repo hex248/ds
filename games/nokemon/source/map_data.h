@@ -60,6 +60,7 @@ struct npc_data
     // a trainer (data::trainers), or -1: it spots the player this many cells along where it faces
     int8_t trainer;
     int8_t sight;
+    bool night_only;
 };
 
 struct sign_data

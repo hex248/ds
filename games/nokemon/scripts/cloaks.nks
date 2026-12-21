@@ -1,0 +1,53 @@
+# voices round the shore; the compiler dresses each source line in the cloaks' speech
+
+script cloak_wire_window
+  whisper "the wire sings when the house sleeps"
+  end
+
+script cloak_wire_roof
+  whisper "from up here the wires look like lines in a hand"
+  end
+
+script cloak_hedge
+  whisper "you walk nearer in your sleep"
+  end
+
+script cloak_grave_name
+  whisper "leave a space for the name you have forgotten"
+  end
+
+script cloak_school_eaves
+  whisper "we heard the children answer from their beds"
+  end
+
+script cloak_grave_hush
+  whisper "keep quiet while it counts us"
+  end
+
+script cloak_grave_bell
+  whisper "the bell is louder once it goes under"
+  end
+
+script cloak_quay_sound
+  whisper "we hear the sea"
+  end
+
+script cloak_quay_water
+  whisper "only one of us is looking at the water"
+  end
+
+script cloak_quay_answer
+  whisper "someone is answering from the other side"
+  end
+
+script cloak_shore_count
+  whisper "there are more footsteps than feet"
+  end
+
+script cloak_shore_call
+  whisper "it has called each of us before"
+  end
+
+script cloak_shore_wait
+  whisper "one more voice and the shore will listen"
+  end

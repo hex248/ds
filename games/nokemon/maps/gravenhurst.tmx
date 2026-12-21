@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="34" height="30" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="49">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="34" height="30" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="53">
  <properties>
   <property name="display" value="Gravenhurst"/>
   <property name="border" value="forest"/>
@@ -233,6 +233,42 @@
     <property name="sprite" value="gravedigger"/>
     <property name="facing" value="left"/>
     <property name="script" value="gravenhurst_gravedigger"/>
+   </properties>
+  </object>
+  <object id="49" name="cloak_grave_name" type="npc" x="208" y="160" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_grave_name"/>
+    <property name="show_if" value="badge_vigil"/>
+    <property name="night_only" value="false"/>
+   </properties>
+  </object>
+  <object id="50" name="cloak_school_eaves" type="npc" x="480" y="128" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_school_eaves"/>
+    <property name="show_if" value="badge_vigil"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="51" name="cloak_grave_hush" type="npc" x="192" y="160" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_grave_hush"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="52" name="cloak_grave_bell" type="npc" x="304" y="160" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_grave_bell"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="night_only" value="true"/>
    </properties>
   </object>
  </objectgroup>

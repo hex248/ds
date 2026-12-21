@@ -471,7 +471,7 @@ void field::_update_dark()
     // people in the dark can't be seen (and nobody is while a screen hides the world)
     for(npc_state& npc : _npcs)
     {
-        if(! npc.gone && _player.visible())
+        if(npc.active() && _player.visible())
         {
             npc.body.set_visible(! _in_dark(npc.body.x(), npc.body.y()) && _in_light(npc.body.x(), npc.body.y()));
         }
@@ -587,7 +587,7 @@ void field::open_shop(int shop)
 
 actor* field::npc(int index)
 {
-    if(index < 0 || index >= _npcs.size() || _npcs[index].gone)
+    if(index < 0 || index >= _npcs.size() || ! _npcs[index].active())
     {
         return nullptr;
     }
@@ -608,7 +608,7 @@ int field::find_npc(int name) const
 {
     for(int index = 0; index < _npcs.size(); ++index)
     {
-        if(_npcs[index].data->name == name && ! _npcs[index].gone)
+        if(_npcs[index].data->name == name && _npcs[index].active())
         {
             return index;
         }
@@ -682,7 +682,7 @@ void field::_load(int map)
         _npcs.push_back(npc_state{
             actor(*assets::characters[npc.sprite], assets::character_nights[npc.sprite], npc.x, npc.y, npc.facing,
                   _camera),
-            &npc, idle_min + rng().get_int(idle_range), false });
+            &npc, idle_min + rng().get_int(idle_range), false, npc.night_only });
         npc_state& added = _npcs.back();
 
         if(! shown(npc))
@@ -692,6 +692,7 @@ void field::_load(int map)
         }
     }
 
+    _update_night_npcs();
     _glows.clear();
 
     for(const light_data& light : data.lights)
@@ -832,7 +833,7 @@ bool field::_free(int x, int y) const
 
     for(const npc_state& npc : _npcs)
     {
-        if(! npc.gone && npc.body.occupies(x, y))
+        if(npc.active() && npc.body.occupies(x, y))
         {
             return false;
         }
@@ -864,6 +865,7 @@ void field::update()
 
     _update_fade();
     _update_layout();
+    _update_night_npcs();
 
     if(_fade_in)
     {
@@ -1042,7 +1044,7 @@ void field::_interact()
         {
             const npc_state& npc = _npcs[index];
 
-            if(! npc.gone && ! npc.body.moving() && npc.body.occupies(x, y) && npc.data->script >= 0 &&
+            if(npc.active() && ! npc.body.moving() && npc.body.occupies(x, y) && npc.data->script >= 0 &&
                _in_light(x, y))
             {
                 _script.start(npc.data->script, index);
@@ -1181,7 +1183,7 @@ bool field::_spot()
         const npc_state& npc = _npcs[index];
         const npc_data& data = *npc.data;
 
-        if(npc.gone || data.trainer < 0 || s.has_beaten(data.trainer) || first_able() < 0 ||
+        if(! npc.active() || data.trainer < 0 || s.has_beaten(data.trainer) || first_able() < 0 ||
            _in_dark(npc.body.x(), npc.body.y()) || ! _in_light(npc.body.x(), npc.body.y()))
         {
             continue;
@@ -1559,7 +1561,7 @@ void field::_show_world()
 
     for(npc_state& npc : _npcs)
     {
-        npc.body.set_visible(! npc.gone);
+        npc.body.set_visible(npc.active());
     }
 
     for(bn::sprite_ptr& flame : _flames)
@@ -1632,7 +1634,7 @@ void field::_move_npcs()
 {
     for(npc_state& npc : _npcs)
     {
-        if(npc.gone || npc.data->move == movement::still || npc.body.moving() || --npc.timer > 0)
+        if(! npc.active() || npc.data->move == movement::still || npc.body.moving() || --npc.timer > 0)
         {
             continue;
         }
@@ -1687,6 +1689,23 @@ void field::_update_fade()
     if(++_fade > fade_frames * 2)
     {
         _fade = 0;
+    }
+}
+
+void field::_update_night_npcs()
+{
+    bool night = clock::darkness() >= clock::darkest / 2;
+    for(npc_state& npc : _npcs)
+    {
+        if(npc.data->night_only && ! npc.gone)
+        {
+            bool occupied = _player.occupies(npc.body.x(), npc.body.y());
+            npc.scheduled_out = ! night || (npc.scheduled_out && occupied);
+            if(npc.scheduled_out && npc.body.visible())
+            {
+                npc.body.set_visible(false);
+            }
+        }
     }
 }
 

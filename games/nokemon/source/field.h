@@ -163,6 +163,12 @@ private:
         const npc_data* data;
         int timer;
         bool gone;
+        bool scheduled_out;
+
+        [[nodiscard]] bool active() const
+        {
+            return ! gone && ! scheduled_out;
+        }
     };
 
     bn::camera_ptr _camera;
@@ -261,6 +267,7 @@ private:
     void _show_world();
     void _remember();
     void _update_daylight();
+    void _update_night_npcs();
     void _update_dark();
     void _find_surf();
     void _update_surf();

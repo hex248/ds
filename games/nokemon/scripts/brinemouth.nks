@@ -142,3 +142,8 @@ hagstone_felled:
 hagstone_quiet:
   say "The salt has left a ring on the sill."
   end
+
+script drowned_note
+  say "A note in a tin. At first we could only hear it at low tide. Now some of us hear it in our sleep."
+  whisper "the tide no longer waits for the moon"
+  end

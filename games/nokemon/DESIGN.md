@@ -26,6 +26,8 @@ Unlike the other carts it's a real `.gba` ROM, written in C++ on Butano. It runs
 - **Escalation:** one or two before the first gym, more after each badge, and more at night. Some stand where no one should: on a roof, behind a fence, facing a wall.
 - **Speech:** real sentences with the letters of each word reversed, e.g. "it wakes beneath the tide" becomes "ti sekaw htaeneb eht edit". Every cloaked line has a real source sentence in the script, so the whole thing is decodable. Abandoned places hold half-decoded notes.
 - **The why (never stated outright):** the sea monster calls to people in their sleep. The cloaks are its doing, which is why no one remembers anything at the end.
+- **Placements:** Greywash is the first sighting; the Hollowmere figure appears on the way home. After the Filament Badge, a figure listens at Wirefield's station. After the Vigil Badge, figures appear by Gravenhurst's graves and Brinemouth's quay, with more in the dark on the substation roof, behind the Route 2 hedge and at the school eaves. After the Tide Badge, night clusters gather by the churchyard, quay and Greywash dunes. Shopkeepers and townsfolk stay where they are until the finale.
+- **Notes:** the radio station office pairs one reversed phrase with its plain reading. An exercise book in the old school links the voices to sleep, a salt-stained note in the drowned chapel links them to the tide, and the lighthouse keeper's last entry says someone ashore began to answer. None is needed to proceed.
 
 ### The finale
 
@@ -303,6 +305,7 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 - **Trainer records:** the first sixteen trainer bits stay at their original save offsets. `NKM2` uses a trailing padding byte for eight more, and clears that byte when loading an older `NKMN` save.
 - **Two-state maps:** the `variant` property is `tide` or a script flag. Shapes with `state: "normal"` or `"alternate"` appear only in that state; unmarked shapes appear in both. Both versions share a palette. The runtime swaps the art and walk grid together, waiting until a cell is clear before flooding it.
 - **Locked edges:** `<side>_locked` holds an edge connection closed until its flag is set. When the neighbour's alternate terrain uses that same flag, the open side sees the alternate terrain across the join.
+- **Night NPCs:** `night_only: "true"` can be combined with `show_if` and `hide_if`. Their schedule changes in place at the same threshold as night encounters. They do not occupy a cell during the day, and they wait for it to be clear before appearing.
 - **Tide and wet planks:** low tide at Brinemouth runs from 05:00 to 08:00 and 17:00 to 20:00. `iflowtide label` checks the clock. An indoor `basin` is either flooded or has a drained plank lane (`lane`, zero-based from the left); on wet planks the player slides straight ahead until a dry tile or obstacle. `NKM3` stores the new story flags in a byte that was previously save padding.
 - **Intro** (`source/intro.cpp`): a new game starts in the dark, with fog rolling in and Edith (her portrait) speaking; then the name entry (`name_entry`: the player's portrait, three rows of letters and a row of marks and controls; a capital first, then lower case by itself; an empty name is Rowan), her farewell, and the field fading in at home. Text in scripts can say `{name}`; the compiler measures it as a long name and the text box rewraps it.
 - **Evolution** (`source/evolution.cpp`): after a battle that wasn't lost, each party member that levelled up in it and has reached its level evolves, before the field comes back. The monster stands in front of its own fog (a thick band, `evolution_fog`, blended), so it's a dark shape on pale fog as its palette fades to the outline colour; the glint is a small sprite at the brightest pixel of each form's front (worked out by `tools/data.ts`). The new form's moves at its level are offered, with a move to forget.
@@ -347,7 +350,7 @@ Build with `games/nokemon/build.sh`: it fetches Butano 21.11.0 (pinned by commit
 4. **Battle (done):** wild battles on Route 1 with the marsh backdrop, the trainer's throw, moves, 12 types, status, stat stages, experience and levelling, learning moves, catching with jars, running, the party, summary, bag and storage box screens, the start menu, and SRAM saves. Until content milestone 1, Edith hands over a Fogling with five jars and two salves the first time you talk to her, and Route 1's wild monsters are the three starters. Left for later milestones: evolution (with the first evolving lines), trainer battles and money (with trainers and shops), the dex screen.
 5. **Content I:** Hollowmere, Greywash Shore, Route 1, Wirefield, gym 1, the first 20 monsters. Planned in full below.
 6. **Content II:** the rest of the map, gyms 2 and 3, the abandoned places, all 64 monsters, the dex.
-7. **The cloaks:** placement and escalation, the cipher, the notes.
+7. **The cloaks (done):** placement and escalation, the cipher, the notes.
 8. **The finale:** the reveal, the empty world, the beach cutscene, the boss battle, the ending dance, the credits and the post-game catch.
 9. **Audio:** both soundtracks, compared, then the chosen one finished.
 10. **Polish:** balance, the title screen, the cart label, save testing on real hardware.
@@ -360,6 +363,8 @@ Route 3 art review: the ridge banks read as terraces from a distance. Fossils on
 Brinemouth art review: the sea switches between two shoreline positions instead of creeping continuously; the pump house reuses the substation silhouette, and the inside of each drained tank is sparsely detailed.
 
 Route 4 art review: the sea wall follows the shore in short right-angle runs, and the lens in the lantern room has painted reflections rather than a sweeping beam.
+
+Milestone 7 art review: night-only cloaks appear and disappear at the light threshold without a transition. Side-facing cloaks still use the front sprite, which makes the quay group's gaze hard to read.
 
 ### Milestone 5 plan
 
@@ -429,7 +434,10 @@ Built in this order, each place reviewed as one batch (its maps, interiors, trai
 - **Losing a battle** wakes you at the last magic lantern you healed at.
 - **Shops:** Gravenhurst's and Brinemouth's add a stronger jar and a stronger salve.
 - **The dex screen** (start menu): a scrolling list of all 64 by number with seen and caught marks (unseen ones are ---) and the counts at the top; an entry shows the front on its backdrop, number, name, types, the dex text and where it lives (place names, a moon for night only).
-- The cloaks, the cipher and the notes are milestone 7: the abandoned places get their notes then.
+
+### Milestone 7 status
+
+The cloak sightings, badge and night escalation, and four optional notes are complete and approved.
 
 ## Open
 

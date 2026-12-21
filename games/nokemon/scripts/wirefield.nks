@@ -245,4 +245,7 @@ station_radio_done:
 
 script office_papers
   say "Rotas, logs, a sandwich gone to dust. The last entry in the log stops halfway through a word."
+  say "In the margin, someone has copied down a line from the broadcast."
+  whisper "we hear the sea"
+  say "The same hand has written below it: We hear the sea. Each word is underlined on its own."
   end

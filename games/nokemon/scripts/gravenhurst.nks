@@ -61,6 +61,12 @@ script school_blackboard
   say "A list of names in chalk. The last is at the very edge, in handwriting you recognise as your own."
   end
 
+script school_note
+  say "An exercise book, open to a page marked Things I Hear at Night."
+  whisper "i hear it after the lights go out"
+  say "In the teacher's red ink: Please finish this in your own words."
+  end
+
 script rollcall
   if rollcall_caught rollcall_done
   if rollcall_resting rollcall_quiet

@@ -242,7 +242,7 @@ obj(LAN.y, (b) => {
 });
 glowSpots.push({ x: LAN.x + 1, y: LAN.y - 28, r: 40, k: 1 });
 
-// a cloaked figure in a dark, heavy cloak: pointed hood, cord at the waist, folds, a ragged hem.
+// a cloaked figure in a dark, heavy cloak: pointed hood, folds, a ragged hem.
 // back view faces away; front view has nothing but shadow inside the hood.
 const CLOAK_MASK = [
   "................",
@@ -300,9 +300,6 @@ function cloaked(front = false) {
   }
   // the cape's lower edge: a dark line across the back at the shoulders
   for (let x = 3; x <= 12; x++) b.pset(x, 13, C[0]);
-  // a frayed cord at the waist, knotted, with hanging ends
-  for (let x = 1; x <= 14; x++) if (inside(x, 18)) b.pset(x, 18, x % 3 === 0 ? R.bone[0] : R.bone[1]);
-  b.pset(6, 19, R.bone[1]); b.pset(6, 20, R.bone[0]); b.pset(7, 19, R.bone[0]); b.pset(7, 21, R.bone[0]);
   // a patched tear and a few stitches
   for (const [x, y] of [[11, 22], [12, 22], [11, 23], [12, 23]]) b.pset(x, y, R.slate[1]);
   for (const [x, y] of [[10, 21], [13, 24]]) b.pset(x, y, R.bone[0]);
@@ -312,7 +309,7 @@ function cloaked(front = false) {
     // only shadow inside the hood, and the cloak parted at the front
     for (const [x0, x1, y] of [[7, 8, 4], [6, 9, 5], [6, 9, 6], [6, 9, 7], [6, 9, 8], [7, 8, 9]]) for (let x = x0; x <= x1; x++) b.pset(x, y, R.night[0]);
     for (const x of [6, 9]) for (let y = 5; y <= 8; y++) b.pset(x, y, C[0]);
-    for (let y = 19; y <= 27; y++) if (inside(8, y)) b.pset(8, y, C[0]);
+    for (let y = 14; y <= 27; y++) if (inside(8, y)) b.pset(8, y, C[0]);
   }
   // outline
   const out = new P.Buf(16, 32);

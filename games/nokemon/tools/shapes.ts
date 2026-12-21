@@ -121,6 +121,16 @@ class Map_ {
   }
 }
 
+function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag: string, nightOnly = false) {
+  m.obj({
+    name,
+    type: "npc",
+    x,
+    y,
+    props: { sprite: "cloak", facing, script: name, show_if: flag, night_only: String(nightOnly) },
+  });
+}
+
 // --- hollowmere: 30x26 ------------------------------------------------------------------------
 {
   const m = new Map_(30, 26);
@@ -377,7 +387,13 @@ class Map_ {
     h: 1,
     props: { script: "south_gate", unless: "chose_starter" },
   });
-  m.obj({ name: "cloak", type: "npc", x: 4, y: 5, props: { sprite: "cloak", facing: "up", script: "cloak_home" } });
+  m.obj({
+    name: "cloak",
+    type: "npc",
+    x: 4,
+    y: 5,
+    props: { sprite: "cloak", facing: "up", script: "cloak_home", show_if: "shore_done" },
+  });
   m.obj({ name: "town_sign", type: "sign", x: 12, y: 2, props: { script: "town_sign" } });
   m.obj({ name: "flood_sign", type: "sign", x: 17, y: 20, props: { script: "flood_sign" } });
   m.obj({ name: "jetty", type: "sign", x: 27, y: 19, props: { script: "jetty" } });
@@ -636,6 +652,9 @@ class Map_ {
     y: 16,
     props: { sprite: "cloak", facing: "left", script: "cloak_beach", show_if: "chose_starter", hide_if: "shore_done" },
   });
+  cloak(m, "cloak_shore_count", 28, 14, "down", "badge_tide", true);
+  cloak(m, "cloak_shore_call", 30, 13, "down", "badge_tide", true);
+  cloak(m, "cloak_shore_wait", 30, 15, "down", "badge_tide", true);
   m.write("greywash_shore", {
     display: "Greywash Shore",
     encounters: "greywash_dunes",
@@ -909,6 +928,8 @@ class Map_ {
     y: 20,
     props: { sprite: "townsfolk_d", facing: "up", move: "look", script: "wirefield_walker" },
   });
+  cloak(m, "cloak_wire_window", 27, 9, "up", "badge_filament");
+  cloak(m, "cloak_wire_roof", 3, 11, "right", "badge_vigil", true);
   m.write("wirefield", {
     display: "Wirefield",
     backdrop: "town",
@@ -1521,6 +1542,7 @@ class Map_ {
     y: 2,
     props: { sprite: "jar", facing: "down", script: "route2_heath_find", hide_if: "found_route2_heath" },
   });
+  cloak(m, "cloak_hedge", 15, 6, "down", "badge_vigil", true);
   m.write("route2", {
     display: "Route 2",
     encounters: "route2",
@@ -1750,6 +1772,10 @@ class Map_ {
     y: 8,
     props: { sprite: "gravedigger", facing: "left", script: "gravenhurst_gravedigger" },
   });
+  cloak(m, "cloak_grave_name", 13, 10, "up", "badge_vigil");
+  cloak(m, "cloak_school_eaves", 30, 8, "up", "badge_vigil", true);
+  cloak(m, "cloak_grave_hush", 12, 10, "up", "badge_tide", true);
+  cloak(m, "cloak_grave_bell", 19, 10, "up", "badge_tide", true);
   m.write("gravenhurst", {
     display: "Gravenhurst",
     border: "forest",
@@ -2395,6 +2421,9 @@ class Map_ {
     h: 6,
     props: { script: "coast_road_blocked", unless: "badge_tide" },
   });
+  cloak(m, "cloak_quay_sound", 18, 18, "right", "badge_vigil");
+  cloak(m, "cloak_quay_water", 19, 19, "right", "badge_tide", true);
+  cloak(m, "cloak_quay_answer", 20, 20, "right", "badge_tide", true);
   m.write("brinemouth", {
     display: "Brinemouth",
     border: "water",
@@ -2842,6 +2871,7 @@ class Map_ {
   });
   m.obj({ name: "font", type: "sign", x: 5, y: 4, props: { script: "psalmon_chapel" } });
   m.obj({ name: "hagstone", type: "sign", x: 11, y: 5, props: { script: "hagstone_chapel" } });
+  m.obj({ name: "salt_note", type: "sign", x: 12, y: 3, props: { script: "drowned_note" } });
   m.write("brinemouth_chapel", { display: "Drowned Chapel", indoor: "true", border: "void", backdrop: "chapel" });
 }
 
@@ -3002,6 +3032,7 @@ class Map_ {
     m.obj({ name: `register_${x}`, type: "sign", x, y: 3, props: { script: "rollcall" } });
   }
   m.obj({ name: "blackboard", type: "sign", x: 7, y: 1, props: { script: "school_blackboard" } });
+  m.obj({ name: "exercise_book", type: "sign", x: 11, y: 5, props: { script: "school_note" } });
   m.write("gravenhurst_school", {
     display: "Old School",
     indoor: "true",

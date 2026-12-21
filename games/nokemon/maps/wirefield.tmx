@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="32" height="28" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="54">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="32" height="28" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="56">
  <properties>
   <property name="display" value="Wirefield"/>
   <property name="backdrop" value="town"/>
@@ -257,6 +257,24 @@
     <property name="facing" value="up"/>
     <property name="move" value="look"/>
     <property name="script" value="wirefield_walker"/>
+   </properties>
+  </object>
+  <object id="54" name="cloak_wire_window" type="npc" x="432" y="144" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_wire_window"/>
+    <property name="show_if" value="badge_filament"/>
+    <property name="night_only" value="false"/>
+   </properties>
+  </object>
+  <object id="55" name="cloak_wire_roof" type="npc" x="48" y="176" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="cloak_wire_roof"/>
+    <property name="show_if" value="badge_vigil"/>
+    <property name="night_only" value="true"/>
    </properties>
   </object>
  </objectgroup>

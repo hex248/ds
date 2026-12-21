@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="32" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="73">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="32" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="76">
  <properties>
   <property name="display" value="Brinemouth"/>
   <property name="border" value="water"/>
@@ -321,6 +321,33 @@
    <properties>
     <property name="script" value="coast_road_blocked"/>
     <property name="unless" value="badge_tide"/>
+   </properties>
+  </object>
+  <object id="73" name="cloak_quay_sound" type="npc" x="288" y="288" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="cloak_quay_sound"/>
+    <property name="show_if" value="badge_vigil"/>
+    <property name="night_only" value="false"/>
+   </properties>
+  </object>
+  <object id="74" name="cloak_quay_water" type="npc" x="304" y="304" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="cloak_quay_water"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="75" name="cloak_quay_answer" type="npc" x="320" y="320" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="cloak_quay_answer"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="night_only" value="true"/>
    </properties>
   </object>
  </objectgroup>

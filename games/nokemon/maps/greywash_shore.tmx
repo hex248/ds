@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="35">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="38">
  <properties>
   <property name="display" value="Greywash Shore"/>
   <property name="encounters" value="greywash_dunes"/>
@@ -146,6 +146,33 @@
     <property name="script" value="cloak_beach"/>
     <property name="show_if" value="chose_starter"/>
     <property name="hide_if" value="shore_done"/>
+   </properties>
+  </object>
+  <object id="35" name="cloak_shore_count" type="npc" x="448" y="224" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="cloak_shore_count"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="36" name="cloak_shore_call" type="npc" x="480" y="208" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="cloak_shore_call"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="37" name="cloak_shore_wait" type="npc" x="480" y="240" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="cloak_shore_wait"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="night_only" value="true"/>
    </properties>
   </object>
  </objectgroup>
