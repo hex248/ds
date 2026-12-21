@@ -324,6 +324,33 @@ for (const id of new Set(MONSTER_IDS.map(artOf))) {
     }
   write("glow", glow, palette("glow", [glow], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
 
+  // a candlelit map's pools of light: a disc never drawn, only used as the sprite window that keeps the
+  // dark off (scaled up round a lit candle, down round the player)
+  const light = new P.Buf(64, 64);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) if (Math.hypot(x - 31.5, (y - 31.5) * 1.15) < 31.5) light.pset(x, y, R.bone[4]);
+  write("light", light, palette("light", [light], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+
+  // a candle's flame, three flickers: a teardrop, white at its heart, lantern gold round it
+  const flames = [0, 1, 2].map((frame) => {
+    const b = new P.Buf(8, 16);
+    const lean = [0, 0.6, -0.5][frame];
+    const height = [9, 10, 8][frame];
+    for (let y = 0; y < height; y++) {
+      const t = y / (height - 1);
+      const r = Math.sin(t * Math.PI * 0.9) * 2.2;
+      const cx = 3.5 + lean * (1 - t);
+      for (let x = 0; x < 8; x++) {
+        const d = Math.abs(x - cx);
+        if (d > r) continue;
+        const heart = d < r * 0.45 && t > 0.45;
+        b.pset(x, 15 - height + y, heart ? R.bone[4] : t > 0.35 ? R.lantern[3] : R.lantern[2]);
+      }
+    }
+    return b;
+  });
+  write("flame", column(flames), palette("flame", flames, 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
+
   // an emote over someone's head: "!" (a trainer has seen you) and "?", in a bone bubble with a tail
   const marks = ["!", "?"].map((mark) => {
     const b = new P.Buf(16, 16);

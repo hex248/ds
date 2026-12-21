@@ -10,7 +10,9 @@
 #include "bn_rect_window.h"
 #include "bn_regular_bg_items_fog.h"
 #include "bn_sprite_items_emote.h"
+#include "bn_sprite_items_flame.h"
 #include "bn_sprite_items_glow.h"
+#include "bn_sprite_items_light.h"
 #include "bn_sprite_palettes.h"
 #include "bn_window.h"
 
@@ -68,6 +70,22 @@ namespace
     // a dark area's cells, and how near black they fade
     constexpr int tile_size = 16;
     constexpr bn::fixed dark_fade = 0.875;
+    // a candlelit map: how far each light reaches (the light disc is 64 px across), squared in cells, and
+    // the flame's flicker
+    constexpr bn::fixed candle_scale = 2;
+    constexpr bn::fixed player_light_scale = 0.75;
+    constexpr int candle_reach = 12;
+    constexpr int player_reach = 2;
+    constexpr int flicker_frames = 8;
+    constexpr int flame_z = -32000;
+
+    // the candles lit on the map the player is on, kept while the field is freed for a battle; another
+    // map puts them out
+    struct
+    {
+        int map = -1;
+        uint8_t lit = 0;
+    } candles;
 
     // a trainer's "!" shows this long before they walk up
     constexpr int emote_frames = 40;
@@ -210,6 +228,8 @@ field::field(bool returning, bool resuming) :
 
 field::~field()
 {
+    _show_candlelight(false);
+
     // the dark's window and fade go with it
     if(_dark_shown)
     {
@@ -264,6 +284,155 @@ bool field::_in_dark(int x, int y) const
     return x >= _dark[0] && y >= _dark[1] && x < _dark[2] && y < _dark[3];
 }
 
+bool field::candles_lit() const
+{
+    int count = _data().candles.size();
+    return count && candles.lit == (1 << count) - 1;
+}
+
+bool field::_in_light(int x, int y) const
+{
+    const map_data& data = _data();
+
+    if(! data.candlelit)
+    {
+        return true;
+    }
+
+    int dx = x - _player.x();
+    int dy = y - _player.y();
+
+    if(dx * dx + dy * dy <= player_reach)
+    {
+        return true;
+    }
+
+    for(int index = 0; index < data.candles.size(); ++index)
+    {
+        if(candles.lit & (1 << index))
+        {
+            dx = x - data.candles[index].x;
+            dy = y - data.candles[index].y;
+
+            if(dx * dx + dy * dy <= candle_reach)
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+void field::_load_candles()
+{
+    _player_light.reset();
+    _candle_lights.clear();
+    _flames.clear();
+
+    if(candles.map != _map)
+    {
+        candles.map = _map;
+        candles.lit = 0;
+    }
+
+    const map_data& data = _data();
+    _show_candlelight(data.candlelit);
+
+    if(! data.candlelit)
+    {
+        return;
+    }
+
+    bn::sprite_ptr light = bn::sprite_items::light.create_sprite(0, 0);
+    light.set_camera(_camera);
+    light.set_window_enabled(true);
+    light.set_scale(player_light_scale);
+    _player_light = bn::move(light);
+
+    for(int index = 0; index < data.candles.size(); ++index)
+    {
+        if(candles.lit & (1 << index))
+        {
+            _light_candle(index);
+        }
+    }
+}
+
+void field::_light_candle(int index)
+{
+    const candle_data& candle = _data().candles[index];
+    candles.lit |= uint8_t(1 << index);
+    int x = candle.x * tile_size + tile_size / 2;
+    int y = candle.y * tile_size + tile_size / 2;
+    x -= bn::display::width() / 2;
+    y -= bn::display::height() / 2;
+
+    bn::sprite_ptr light = bn::sprite_items::light.create_sprite(x, y);
+    light.set_camera(_camera);
+    light.set_window_enabled(true);
+    light.set_scale(candle_scale);
+    _candle_lights.push_back(bn::move(light));
+
+    // on the stand's top, which the painter draws a cell up from its foot
+    bn::sprite_ptr flame = bn::sprite_items::flame.create_sprite(x, y - tile_size - 4);
+    flame.set_camera(_camera);
+    flame.set_z_order(flame_z);
+    flame.set_visible(_player.visible());
+    _flames.push_back(bn::move(flame));
+}
+
+void field::_show_candlelight(bool show)
+{
+    if(show == _candlelight_shown)
+    {
+        return;
+    }
+
+    // everywhere but the sprite window's discs, the painted layers fade nearly to black
+    _ground->set_blending_enabled(show);
+    _over->set_blending_enabled(show);
+    bn::window::outside().set_show_blending(show);
+    bn::window::sprites().set_show_blending(! show);
+
+    if(show)
+    {
+        _saved_alpha = bn::blending::transparency_alpha();
+        bn::blending::set_transparency_alpha(1);
+        bn::blending::set_fade_alpha(dark_fade);
+    }
+    else
+    {
+        bn::window::outside().set_show_blending(true);
+        bn::window::sprites().set_show_blending(true);
+        bn::blending::set_fade_alpha(0);
+        bn::blending::set_transparency_alpha(_saved_alpha);
+    }
+
+    _candlelight_shown = show;
+}
+
+void field::_update_candles()
+{
+    if(! _player_light)
+    {
+        return;
+    }
+
+    _player_light->set_position(_player.pixel_x() + tile_size / 2 - bn::display::width() / 2,
+                                _player.pixel_y() + tile_size / 2 - bn::display::height() / 2);
+
+    if(++_flame_frame >= flicker_frames * 3)
+    {
+        _flame_frame = 0;
+    }
+
+    for(bn::sprite_ptr& flame : _flames)
+    {
+        flame.set_tiles(bn::sprite_items::flame.tiles_item(), _flame_frame / flicker_frames);
+    }
+}
+
 void field::_update_dark()
 {
     const game_state& s = state();
@@ -304,7 +473,7 @@ void field::_update_dark()
     {
         if(! npc.gone && _player.visible())
         {
-            npc.body.set_visible(! _in_dark(npc.body.x(), npc.body.y()));
+            npc.body.set_visible(! _in_dark(npc.body.x(), npc.body.y()) && _in_light(npc.body.x(), npc.body.y()));
         }
     }
 
@@ -528,6 +697,7 @@ void field::_load(int map)
 
     _fog.set_visible(! data.indoor);
     _darkness = -1;
+    _load_candles();
 
     if(data.name && data.name != _shown_name)
     {
@@ -717,6 +887,7 @@ void field::update()
     _update_daylight();
     _update_surf();
     _update_dark();
+    _update_candles();
     _follow();
     _remember();
 }
@@ -803,6 +974,18 @@ void field::_interact()
     int x = _player.x() + step.x;
     int y = _player.y() + step.y;
 
+    // an unlit candle stand lights
+    const map_data& data = _data();
+
+    for(int index = 0; index < data.candles.size(); ++index)
+    {
+        if(data.candles[index].x == x && data.candles[index].y == y && ! (candles.lit & (1 << index)))
+        {
+            _light_candle(index);
+            return;
+        }
+    }
+
     // across a counter, whoever's behind it
     for(int reach = 0; reach < 2; ++reach)
     {
@@ -810,7 +993,8 @@ void field::_interact()
         {
             const npc_state& npc = _npcs[index];
 
-            if(! npc.gone && ! npc.body.moving() && npc.body.occupies(x, y) && npc.data->script >= 0)
+            if(! npc.gone && ! npc.body.moving() && npc.body.occupies(x, y) && npc.data->script >= 0 &&
+               _in_light(x, y))
             {
                 _script.start(npc.data->script, index);
                 return;
@@ -938,7 +1122,7 @@ bool field::_spot()
         const npc_data& data = *npc.data;
 
         if(npc.gone || data.trainer < 0 || s.beaten[data.trainer] || first_able() < 0 ||
-           _in_dark(npc.body.x(), npc.body.y()))
+           _in_dark(npc.body.x(), npc.body.y()) || ! _in_light(npc.body.x(), npc.body.y()))
         {
             continue;
         }
@@ -1298,6 +1482,11 @@ void field::_hide_world()
     {
         glow.set_visible(false);
     }
+
+    for(bn::sprite_ptr& flame : _flames)
+    {
+        flame.set_visible(false);
+    }
 }
 
 void field::_show_world()
@@ -1311,6 +1500,11 @@ void field::_show_world()
     for(npc_state& npc : _npcs)
     {
         npc.body.set_visible(! npc.gone);
+    }
+
+    for(bn::sprite_ptr& flame : _flames)
+    {
+        flame.set_visible(true);
     }
 
     // the glows come back with the next daylight update

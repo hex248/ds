@@ -1502,7 +1502,372 @@ class Map_ {
     backdrop: "marsh",
     border: "forest",
     south: "wirefield -7",
+    east: "gravenhurst -1",
   });
+}
+
+// --- gravenhurst: a hilltop square below a walled churchyard, a boarded school and the cliff road ---
+{
+  const m = new Map_(34, 30);
+  m.poly("forest", [
+    [0, 0],
+    [34, 0],
+    [34, 4],
+    [30, 3],
+    [26, 3],
+    [25, 2],
+    [17, 2],
+    [14, 3],
+    [8, 2],
+    [5, 5],
+    [0, 5],
+  ]);
+  m.poly("forest", [
+    [0, 9],
+    [3, 9],
+    [4, 13],
+    [3, 16],
+    [5, 20],
+    [4, 25],
+    [7, 29],
+    [0, 30],
+  ]);
+  m.poly("forest", [
+    [32, 4],
+    [34, 4],
+    [34, 30],
+    [30, 30],
+    [31, 24],
+    [30, 19],
+    [32, 15],
+  ]);
+  m.poly("forest", [
+    [0, 28],
+    [8, 27],
+    [12, 28],
+    [16, 26],
+    [21, 27],
+    [24, 29],
+    [24, 30],
+    [0, 30],
+  ]);
+  m.line(
+    "path",
+    [
+      [-1, 7],
+      [4, 7],
+      [5.5, 9],
+      [5.5, 12],
+      [9, 13],
+      [12, 14],
+      [15, 16],
+      [19, 17],
+      [23, 20],
+      [27, 25],
+      [27, 31],
+    ],
+    {
+      width: "32",
+    },
+  );
+  m.poly("gravel", [
+    [10, 14],
+    [15, 13],
+    [20, 14],
+    [21, 18],
+    [18, 20],
+    [12, 19],
+    [10, 17],
+  ]);
+  m.line(
+    "path",
+    [
+      [8.5, 17.5],
+      [8.5, 19],
+      [10, 19.5],
+      [13, 18],
+    ],
+    { width: "16" },
+  );
+  m.line(
+    "path",
+    [
+      [16, 16],
+      [15, 13],
+      [16, 11],
+      [16.5, 8],
+      [16.5, 6],
+    ],
+    { width: "25" },
+  );
+  m.line(
+    "path",
+    [
+      [19, 17],
+      [23, 16],
+      [26, 13],
+      [27.5, 10],
+    ],
+    { width: "24" },
+  );
+  m.line(
+    "path",
+    [
+      [27, 12],
+      [30.8, 11],
+      [31.2, 8],
+      [31.1, 6],
+      [29.5, 5],
+    ],
+    { width: "14" },
+  );
+  m.line("wall", [
+    [7.5, 11.5],
+    [7.5, 3.5],
+    [24.5, 3.5],
+    [24.5, 11.5],
+    [18.5, 11.5],
+  ]);
+  m.line("wall", [
+    [7.5, 11.5],
+    [14.5, 11.5],
+  ]);
+  m.rect("house", 12, 4, 20, 7, { style: "chapel", door: "4", windows: "1,2,6,7" });
+  m.rect("house", 24, 6, 30, 10, { style: "shut", door: "3", windows: "1,5" });
+  m.rect("house", 6, 14, 10, 17, { style: "shop", door: "2", windows: "1,3" });
+  m.rect("house", 6, 21, 10, 24, { style: "home", door: "2", windows: "1,3" });
+  m.rect("house", 15, 21, 19, 24, { style: "home", door: "2", windows: "1,3" });
+  m.rect("house", 25, 17, 29, 20, { style: "home", door: "2", windows: "1,3" });
+  m.poly(
+    "tall_grass",
+    [
+      [8, 5],
+      [11, 5],
+      [11, 9],
+      [9, 10],
+      [8, 9],
+    ],
+    { kind: "heather" },
+  );
+  m.poly(
+    "tall_grass",
+    [
+      [21, 5],
+      [24, 6],
+      [24, 10],
+      [21, 10],
+    ],
+    { kind: "heather" },
+  );
+  for (const [x, y] of [
+    [9, 5],
+    [9, 8],
+    [10, 9],
+    [21, 6],
+    [22, 9],
+    [23, 7],
+  ])
+    m.at("gravestone", x, y);
+  for (const [x, y] of [
+    [8, 4],
+    [11, 6],
+    [23, 5],
+    [21, 10],
+    [5, 19],
+    [21, 24],
+  ])
+    m.at("yew", x, y);
+  m.at("lantern", 15, 17);
+  m.at("signpost", 4, 6);
+  m.at("signpost", 26, 26);
+
+  m.obj({ name: "lantern", type: "sign", x: 15, y: 17, props: { script: "lantern" } });
+  m.obj({ name: "lantern_glow", type: "light", x: 15, y: 17 });
+  m.obj({ name: "town_sign", type: "sign", x: 4, y: 6, props: { script: "gravenhurst_sign" } });
+  m.obj({ name: "route3_sign", type: "sign", x: 26, y: 26, props: { script: "gravenhurst_south" } });
+  m.obj({ name: "tea", type: "sign", x: 17, y: 24, props: { script: "gravenhurst_home" } });
+  m.obj({
+    name: "chapel_door",
+    type: "warp",
+    x: 16,
+    y: 7,
+    props: { to: "gravenhurst_chapel", dest: "chapel_exit", exit: "down" },
+  });
+  m.obj({
+    name: "shop_door",
+    type: "warp",
+    x: 8,
+    y: 17,
+    props: { to: "gravenhurst_shop", dest: "shop_exit", exit: "down" },
+  });
+  m.obj({ name: "school_front", type: "sign", x: 27, y: 10, props: { script: "school_front" } });
+  m.obj({ name: "school_board", type: "sign", x: 29, y: 6, props: { script: "school_board" } });
+  m.obj({ name: "school_return", type: "spot", x: 29, y: 5, props: { facing: "up" } });
+  m.obj({
+    name: "school_kid",
+    type: "npc",
+    x: 28,
+    y: 11,
+    props: { sprite: "school_kid", facing: "down", script: "school_kid_gravenhurst" },
+  });
+  m.obj({
+    name: "vicar",
+    type: "npc",
+    x: 14,
+    y: 9,
+    props: { sprite: "vicar", facing: "down", script: "gravenhurst_vicar" },
+  });
+  m.obj({
+    name: "gravedigger",
+    type: "npc",
+    x: 22,
+    y: 8,
+    props: { sprite: "gravedigger", facing: "left", script: "gravenhurst_gravedigger" },
+  });
+  m.write("gravenhurst", {
+    display: "Gravenhurst",
+    border: "forest",
+    backdrop: "town",
+    encounters: "gravenhurst",
+    west: "route2 1",
+  });
+}
+
+// --- gravenhurst chapel: four candles along the aisle, with willow waiting below the altar ----------
+{
+  const m = new Map_(15, 18);
+  m.rect("room", 1, 0, 13, 17, {
+    doors: "6",
+    wall: "stone",
+    wall_tint: "slate",
+    floor: "flagstones",
+    floor_tint: "stone",
+    damp: "0.3",
+  });
+  m.rect("furniture", 6, 0, 8, 1, { item: "window", view: "stained", wood: "dark" });
+  m.rect("furniture", 6, 3, 8, 3, { item: "table", wood: "dark", set: "cloth" });
+  m.rect("furniture", 6, 4, 8, 5, { item: "rug", tint: "wine" });
+  for (const [y, left, right] of [
+    [7, 3, 10],
+    [10, 5, 11],
+    [13, 2, 8],
+  ]) {
+    m.rect("furniture", left, y, left + 3, y, { item: "bench", wood: "dark" });
+    m.rect("furniture", right, y, Math.min(right + 2, 12), y, { item: "bench", wood: "dark" });
+  }
+  for (const [index, x, y] of [
+    [1, 7, 15],
+    [2, 6, 12],
+    [3, 9, 9],
+    [4, 8, 6],
+  ]) {
+    m.rect("furniture", x, y, x, y, { item: "candle_stand" });
+    m.obj({ name: `candle_${index}`, type: "candle", x, y });
+  }
+  m.obj({
+    name: "chapel_exit",
+    type: "warp",
+    x: 7,
+    y: 17,
+    props: { to: "gravenhurst", dest: "chapel_door", exit: "up" },
+  });
+  m.obj({ name: "guide", type: "sign", x: 7, y: 15, props: { script: "chapel_guide" } });
+  m.obj({
+    name: "iris",
+    type: "npc",
+    x: 10,
+    y: 12,
+    props: { sprite: "acolyte", facing: "left", script: "iris_chapel", trainer: "iris", sight: "3" },
+  });
+  m.obj({
+    name: "rowena",
+    type: "npc",
+    x: 6,
+    y: 8,
+    props: { sprite: "acolyte", facing: "right", script: "rowena_chapel", trainer: "rowena", sight: "3" },
+  });
+  m.obj({ name: "willow", type: "npc", x: 7, y: 4, props: { sprite: "willow", facing: "down", script: "willow" } });
+  m.write("gravenhurst_chapel", { indoor: "true", border: "void", backdrop: "chapel", candlelit: "true" });
+}
+
+// --- the old school: empty desks, a loose board behind the building, and rollcall's register -------
+{
+  const m = new Map_(15, 12);
+  m.rect("room", 1, 0, 13, 11, {
+    doors: "10",
+    wall: "plaster",
+    wall_tint: "stone",
+    dado: "panelling",
+    dado_tint: "wood",
+    floor: "boards",
+    floor_tint: "grey",
+    trim: "dark",
+    damp: "0.8",
+  });
+  m.rect("furniture", 2, 0, 4, 1, { item: "window", view: "fog", wood: "dark" });
+  m.rect("furniture", 6, 0, 9, 1, { item: "blackboard" });
+  m.rect("furniture", 11, 2, 12, 2, { item: "cupboard" });
+  m.rect("furniture", 6, 3, 8, 3, { item: "desk", set: "papers", wood: "dark" });
+  for (const y of [5, 8]) {
+    for (const x of [3, 7, 10]) {
+      m.rect("furniture", x, y, x + 1, y, { item: "desk", wood: "pine" });
+      m.rect("furniture", x, y + 1, x, y + 1, { item: "chair", wood: "pine" });
+    }
+  }
+  m.rect("furniture", 2, 2, 4, 2, { item: "coat_hooks" });
+  m.rect("furniture", 4, 7, 8, 7, { item: "papers" });
+  m.rect("furniture", 4, 9, 7, 10, { item: "papers" });
+  m.rect("furniture", 12, 0, 12, 1, { item: "cobweb", corner: "right" });
+  m.rect("encounter", 4, 10, 7, 10);
+  m.rect("encounter", 4, 7, 8, 7);
+  m.obj({
+    name: "classroom_exit",
+    type: "warp",
+    x: 11,
+    y: 11,
+    props: { to: "gravenhurst", dest: "school_return", exit: "up" },
+  });
+  for (const x of [6, 7, 8]) {
+    m.obj({ name: `register_${x}`, type: "sign", x, y: 3, props: { script: "rollcall" } });
+  }
+  m.obj({ name: "blackboard", type: "sign", x: 7, y: 1, props: { script: "school_blackboard" } });
+  m.write("gravenhurst_school", {
+    display: "Old School",
+    indoor: "true",
+    border: "void",
+    backdrop: "classroom",
+    encounters: "gravenhurst_school",
+  });
+}
+
+// --- gravenhurst shop: a flagstone floor and heavy stoneware behind the counter ---------------------
+{
+  const m = new Map_(11, 9);
+  m.rect("room", 0, 0, 10, 8, {
+    doors: "5",
+    wall: "stone",
+    wall_tint: "stone",
+    dado: "paint",
+    dado_tint: "green",
+    floor: "flagstones",
+    floor_tint: "cream",
+    trim: "oak",
+  });
+  m.rect("furniture", 1, 2, 5, 2, { item: "shop_shelf" });
+  m.rect("furniture", 7, 2, 9, 2, { item: "shop_shelf" });
+  m.rect("furniture", 1, 4, 4, 4, { item: "counter", wood: "dark", set: "scales" });
+  m.rect("furniture", 8, 5, 9, 5, { item: "crate", kind: "box" });
+  m.rect("furniture", 1, 6, 1, 6, { item: "barrel" });
+  m.rect("furniture", 5, 7, 5, 7, { item: "mat" });
+  m.obj({ name: "shop_exit", type: "warp", x: 5, y: 8, props: { to: "gravenhurst", dest: "shop_door", exit: "up" } });
+  m.obj({
+    name: "clerk",
+    type: "npc",
+    x: 3,
+    y: 3,
+    props: { sprite: "clerk", facing: "down", script: "gravenhurst_clerk" },
+  });
+  m.write("gravenhurst_shop", { indoor: "true", border: "void", backdrop: "substation" });
 }
 
 // --- wirefield gym: 15x22, a substation in the dark: breeze block, concrete, cable trays, transformers

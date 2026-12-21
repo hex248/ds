@@ -115,7 +115,7 @@ export function deadTree(x: number, base: number, seed: number): Thing {
 
 // --- houses ------------------------------------------------------------------------------------------
 
-export const HOUSE_STYLES = ["home", "lab", "shut", "shop", "substation", "station"] as const;
+export const HOUSE_STYLES = ["home", "lab", "shut", "shop", "substation", "station", "chapel"] as const;
 export type HouseStyle = (typeof HOUSE_STYLES)[number];
 
 export interface HouseSpec {
@@ -143,7 +143,7 @@ interface Look {
   /** slates gone from the roof, 0 to 1 */
   missing: number;
   /** what stands on the roof: a chimney, insulators (the substation) or an aerial (the station) */
-  top: "chimney" | "insulators" | "aerial";
+  top: "chimney" | "insulators" | "aerial" | "belfry";
   /** a wooden door, or a steel one */
   steel: boolean;
 }
@@ -208,6 +208,16 @@ const LOOKS: Record<HouseStyle, Look> = {
     missing: 0.04,
     top: "aerial",
     steel: true,
+  },
+  chapel: {
+    roof: R.slate,
+    walls: "blocks",
+    wall: R.stone,
+    lit: false,
+    moss: 0.28,
+    missing: 0.02,
+    top: "belfry",
+    steel: false,
   },
 };
 
@@ -372,6 +382,22 @@ export function house(spec: HouseSpec): Thing {
             pen.pset(x, y, c);
           }
       if (look.top === "chimney") for (let x = chimney - 1; x < chimney + 9; x++) pen.pset(x, Y + 2, R.stone[2]);
+      if (look.top === "belfry") {
+        const cx = Math.floor(door + DOOR_W / 2);
+        for (let y = ridge - 28; y <= ridge + 12; y++) {
+          const roof = y < ridge - 17;
+          const half = roof ? Math.floor(((y - ridge + 28) * 12) / 11) : 10;
+          for (let dx = -half; dx <= half; dx++) {
+            const arch = Math.abs(dx + 2) <= 4 && y >= ridge - 12 + Math.abs(dx + 2) && y <= ridge;
+            const joint = (y - ridge) % 5 === 0 || (dx + 20 + 4 * Math.floor(y / 5)) % 10 === 0;
+            const tone = roof ? R.slate[dx < 0 ? 3 : 1] : R.stone[dx < 4 ? (joint ? 2 : 4) : 2];
+            pen.pset(cx + dx, y, arch ? R.night[1] : tone);
+          }
+        }
+        pen.line(cx, ridge - 34, cx, ridge - 28, R.stone[3]);
+        pen.line(cx - 2, ridge - 32, cx + 2, ridge - 32, R.stone[3]);
+        pen.line(cx - 4, ridge - 3, cx, ridge - 3, R.wood[3]);
+      }
 
       // the substation's hazard band: a yellow and black stripe along the wall
       if (spec.style === "substation")
@@ -383,6 +409,14 @@ export function house(spec: HouseSpec): Thing {
         const wy = wallTop + 8;
         for (let y = wy; y < wy + 11; y++)
           for (let x = wx; x < wx + WINDOW_W; x++) {
+            if (look.top === "belfry") {
+              const dx = Math.abs(x - wx - 5);
+              const dy = y - wy;
+              if (dx > 4 || dy < dx - 1) continue;
+              const glass = dx === 4 || dx === 0 || dy === 5 || dy === 10 ? R.stone[1] : R.night[dx < 3 ? 3 : 2];
+              pen.pset(x, y, glass);
+              continue;
+            }
             const frame = x === wx || x === wx + WINDOW_W - 1 || y === wy || y === wy + 10;
             const bar = x === wx + WINDOW_W / 2 || y === wy + 5;
             const glass = look.lit

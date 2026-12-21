@@ -306,6 +306,10 @@ void script::update(field& host)
             _pc = last_battle_won ? u16(_pc + 1) : _pc + 3;
             break;
 
+        case op::ifcandles_:
+            _pc = host.candles_lit() ? u16(_pc + 1) : _pc + 3;
+            break;
+
         case op::shop_:
             host.open_shop(code[_pc + 1]);
             _saying = true;

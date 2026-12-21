@@ -120,6 +120,13 @@ struct palette_data
     const bn::color* night;
 };
 
+// a candle stand: pressing a at it lights it, until the player leaves the map
+struct candle_data
+{
+    int8_t x;
+    int8_t y;
+};
+
 struct map_data
 {
     // shown when the player arrives; nullptr for none
@@ -141,6 +148,9 @@ struct map_data
     bn::span<const trigger_data> triggers;
     bn::span<const light_data> lights;
     bn::span<const dark_data> darks;
+    // a candlelit map is dark but for the player's own small light and the candles they've lit
+    bn::span<const candle_data> candles;
+    bool candlelit;
     connection_data north;
     connection_data south;
     connection_data west;

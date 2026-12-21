@@ -73,10 +73,10 @@ export const PADS = { foe: { x: 176, y: 62 }, player: { x: 64, y: 116 } };
  * treeline, a band of fog, open water and the two pads of trodden ground the monsters stand on.
  */
 /** the battle backdrops: where a map's battles take place (its "backdrop" property) */
-export const BACKDROPS = ["marsh", "shore", "town", "substation"] as const;
+export const BACKDROPS = ["marsh", "shore", "town", "substation", "chapel", "classroom"] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 /** backdrops indoors, which the time of day doesn't tint */
-export const INDOOR_BACKDROPS: Backdrop[] = ["substation"];
+export const INDOOR_BACKDROPS: Backdrop[] = ["substation", "chapel", "classroom"];
 
 const HORIZON = 44;
 const band = (ramp: number[], v: number, x: number, y: number, strip = 0.3) =>
@@ -225,6 +225,58 @@ export function backdrop(kind: Backdrop = "marsh") {
       }
     fogBank();
     pads(R.stone[1], R.stone[4], R.stone[3], R.stone[1]);
+  } else if (kind === "chapel" || kind === "classroom") {
+    const chapel = kind === "chapel";
+    const wall = 44;
+    for (let y = 0; y < 160; y++)
+      for (let x = 0; x < 240; x++) {
+        if (y < wall) {
+          const course = Math.floor(y / 8);
+          const joint = y % 8 === 7 || (x + (course % 2) * 14) % 28 === 0;
+          const bands = P.fbm(x * 0.03, y * 0.04, 2, 73);
+          const c = chapel
+            ? joint
+              ? R.slate[0]
+              : band(R.slate.slice(1, 4), bands, x, y)
+            : y > 30
+              ? x % 10 === 0
+                ? R.wood[0]
+                : R.wood[1]
+              : band(R.stone.slice(2, 5), bands, x, y);
+          b.pset(x, y, c);
+        } else {
+          const row = Math.floor((y - wall) / 9);
+          const joint = (y - wall) % 9 === 0 || (x + row * 19) % (chapel ? 38 : 58) === 0;
+          const ramp = chapel ? R.stone : R.wood;
+          const tone = 0.58 - (y - wall) / 260 + (P.fbm(x * 0.035, y * 0.1, 2, 74) - 0.5) * 0.33;
+          b.pset(x, y, joint ? ramp[0] : band(ramp.slice(1, 4), tone, x, y));
+        }
+      }
+    if (chapel) {
+      for (const center of [22, 73, 120, 217]) {
+        for (let y = 1; y <= 28; y++) {
+          const half = Math.min(9, Math.floor(y * 1.35));
+          for (let dx = -half; dx <= half; dx++) {
+            const lead = Math.abs(dx) === half || y === 28 || dx === 0 || (y + Math.abs(dx)) % 7 === 0;
+            b.pset(center + dx, y, lead ? R.slate[0] : y < 15 ? R.night[3] : dx < 0 ? R.wood[3] : R.water[2]);
+          }
+        }
+        b.rect(center - 11, 28, 23, 2, R.stone[2]);
+      }
+      pads(R.stone[1], R.stone[4], R.stone[3], R.lantern[2]);
+    } else {
+      b.rect(76, 4, 82, 23, R.wood[0]);
+      b.rect(78, 6, 78, 18, R.marsh[0]);
+      for (const y of [10, 14, 18]) for (const x of [87, 103, 120, 136]) b.line(x, y, x + 4 + (x % 4), y, R.fog[1]);
+      b.rect(76, 25, 82, 2, R.wood[3]);
+      for (const x of [22, 202]) {
+        b.rect(x, 9, 21, 17, R.wood[0]);
+        b.rect(x + 2, 11, 17, 13, R.fog[0]);
+        b.line(x + 1, 22, x + 19, 12, R.wood[2]);
+        b.line(x + 1, 13, x + 19, 23, R.wood[1]);
+      }
+      pads(R.wood[1], R.wood[4], R.wood[3], R.bone[2]);
+    }
   } else {
     // the substation, inside: a concrete wall with a hazard stripe, cabinets and cables, a dark floor
     // and pools of lamplight where the monsters stand

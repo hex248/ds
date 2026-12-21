@@ -67,6 +67,33 @@ export const ENCOUNTERS: Record<string, Table> = {
       { monster: "ringcap", min: 13, max: 15, weight: 15 },
     ],
   },
+  gravenhurst: {
+    rate: 20,
+    day: [
+      { monster: "ringcap", min: 15, max: 18, weight: 55 },
+      { monster: "belfrey", min: 16, max: 18, weight: 9 },
+      { monster: "tallymag", min: 15, max: 17, weight: 36 },
+    ],
+    night: [
+      { monster: "grimpup", min: 16, max: 19, weight: 34 },
+      { monster: "belfrey", min: 15, max: 18, weight: 30 },
+      { monster: "pipling", min: 13, max: 14, weight: 10 },
+      { monster: "brocklet", min: 16, max: 18, weight: 16 },
+      { monster: "ringcap", min: 15, max: 18, weight: 10 },
+    ],
+  },
+  gravenhurst_school: {
+    rate: 12,
+    day: [
+      { monster: "tickworm", min: 10, max: 11, weight: 35 },
+      { monster: "hushpupa", min: 15, max: 18, weight: 65 },
+    ],
+    night: [
+      { monster: "tickworm", min: 10, max: 11, weight: 25 },
+      { monster: "hushpupa", min: 16, max: 19, weight: 70 },
+      { monster: "deathwatch", min: 22, max: 22, weight: 5 },
+    ],
+  },
   greywash_dunes: {
     rate: 20,
     day: [

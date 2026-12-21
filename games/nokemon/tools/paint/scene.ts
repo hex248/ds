@@ -39,7 +39,7 @@
 //                 property leaf ("dx,dy", a cell diagonally beside the gap, from it): the gate swung back
 //                 open there, against the hedge (solid); property hedge "across" for a hedge running across
 //                 the map, and shut "true": the gate closed across the gap (solid)
-//   house         rectangle on the grid; properties style (home, lab, shut, shop, substation, station),
+//   house         rectangle on the grid; properties style (home, lab, shut, shop, substation, station, chapel),
 //                 door and windows (columns)
 //   tree, dead_tree, pine, lantern, signpost, rock, stump, gorse, yew, standing_stone, turf, gravestone,
 //   oak           points: what stands in that cell (turf: a stack of drying peat; oak: a hedgerow oak)
@@ -65,7 +65,7 @@
 //                 counters. per item: wood, tint, set (what's on a table, desk or counter), facing, kind
 //                 (plant, rug, picture, crate), lit, view, curtains, crooked, stack, open, patch, cloth,
 //                 pot, corner, rise
-//   solid, walk   rectangle: overrides how the cells behave
+//   solid, walk, encounter   rectangle: overrides how the cells behave; encounter uses the grass table
 
 import { cliff, lighthouse, marram, pine, wreck } from "./coast.ts";
 import { FURNITURE, type Furniture, furniture, furnitureCell } from "./furniture.ts";
@@ -177,6 +177,7 @@ export const SHAPES = [
   "furniture",
   "solid",
   "walk",
+  "encounter",
 ] as const;
 
 export interface Shape {
@@ -1014,7 +1015,10 @@ export class Scene {
         }
       }
     }
-    for (const s of input.shapes) if (s.kind === "solid" || s.kind === "walk") rect(s, () => s.kind as Behaviour);
+    for (const s of input.shapes) {
+      if (s.kind === "encounter") rect(s, () => "grass");
+      if (s.kind === "solid" || s.kind === "walk") rect(s, () => s.kind as Behaviour);
+    }
     return out;
   }
 }

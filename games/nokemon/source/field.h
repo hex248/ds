@@ -124,6 +124,8 @@ public:
 
     void hide_monster();
 
+    [[nodiscard]] bool candles_lit() const;
+
     void warp(int map, int warp);
 
     [[nodiscard]] bool warping() const
@@ -179,6 +181,12 @@ private:
     actor _player;
     bn::vector<npc_state, 16> _npcs;
     bn::vector<bn::sprite_ptr, 8> _glows;
+    // a candlelit map: the sprite window's discs (the player's, then each lit candle's) and the flames
+    bn::optional<bn::sprite_ptr> _player_light;
+    bn::vector<bn::sprite_ptr, 8> _candle_lights;
+    bn::vector<bn::sprite_ptr, 8> _flames;
+    bool _candlelight_shown = false;
+    int _flame_frame = 0;
     // a trainer who's spotted the player: frames into the "!", then they walk up
     int _approacher = -1;
     int _approach_frame = 0;
@@ -257,6 +265,12 @@ private:
     void _find_surf();
     void _update_surf();
     [[nodiscard]] bool _in_dark(int x, int y) const;
+    // on a candlelit map, whether a cell is in the player's light or a lit candle's; elsewhere always
+    [[nodiscard]] bool _in_light(int x, int y) const;
+    void _load_candles();
+    void _light_candle(int index);
+    void _show_candlelight(bool show);
+    void _update_candles();
     void _follow();
 };
 

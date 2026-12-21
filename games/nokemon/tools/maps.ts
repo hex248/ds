@@ -27,7 +27,28 @@ import { type MapObject, readTmx, TILE, type TiledMap } from "./tmx.ts";
 export const MARGIN = 8;
 const MOVEMENTS = ["still", "look", "wander"];
 const SIDES = ["north", "south", "west", "east"] as const;
-const LOGIC = ["warp", "spot", "npc", "sign", "trigger", "light", "dark", "start"];
+const LOGIC = ["warp", "spot", "npc", "sign", "trigger", "light", "dark", "candle", "start"];
+
+// saved positions and lantern checkpoints use these indices; append new maps
+const MAP_ORDER = [
+  "edith_house",
+  "greywash_shore",
+  "hollowmere",
+  "home",
+  "route1",
+  "route2",
+  "wirefield",
+  "wirefield_gym",
+  "wirefield_house_a",
+  "wirefield_house_b",
+  "wirefield_shop",
+  "wirefield_station_1f",
+  "wirefield_station_2f",
+  "gravenhurst",
+  "gravenhurst_chapel",
+  "gravenhurst_school",
+  "gravenhurst_shop",
+];
 
 interface Paths {
   root: string;
@@ -224,9 +245,14 @@ export function buildWorld(paths: Paths, sprites: string[]) {
   mkdirSync(paths.source, { recursive: true });
 
   const mapDir = join(paths.root, "maps");
+  const mapRank = (file: string) => {
+    const rank = MAP_ORDER.indexOf(basename(file, ".tmx"));
+    return rank < 0 ? MAP_ORDER.length : rank;
+  };
   const world: World[] = readdirSync(mapDir)
     .filter((f) => f.endsWith(".tmx"))
     .sort()
+    .sort((a, b) => mapRank(a) - mapRank(b))
     .map((f) => {
       const map = readTmx(readFileSync(join(mapDir, f), "utf8"));
       return { name: basename(f, ".tmx"), map, indoor: map.props.indoor === "true", x: 0, y: 0 };
@@ -380,6 +406,12 @@ export function buildWorld(paths: Paths, sprites: string[]) {
     const darks = of("dark").map(
       (o) => `{ ${o.x}, ${o.y}, ${o.w}, ${o.h}, ${flag(required(o, "unless", where), where)} }`,
     );
+    const candles = of("candle").map((o) => `{ ${o.x}, ${o.y} }`);
+    const candlelit = map.props.candlelit === "true";
+    if (candlelit && (!w.indoor || darks.length))
+      throw new Error(`${where}: candlelight requires an indoor map without dark areas`);
+    if (candlelit ? candles.length < 1 || candles.length > 8 : candles.length > 0)
+      throw new Error(`${where}: place 1 to 8 candles on a candlelit map only`);
     for (const o of of("start")) start = `${world.indexOf(w)}, ${o.x}, ${o.y}`;
     const array = (type: string, name: string, items: string[]) => {
       if (!items.length) return `bn::span<const ${type}>()`;
@@ -414,6 +446,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("trigger_data", "triggers", triggers)},`,
         `      ${array("light_data", "lights", lights)},`,
         `      ${array("dark_data", "darks", darks)},`,
+        `      ${array("candle_data", "candles", candles)}, ${candlelit},`,
         `      ${SIDES.map(connection).join(", ")},`,
         `      ${w.indoor}, ${encounters}, ${pools}, ${backdrop} }`,
       ].join("\n"),

@@ -32,6 +32,8 @@ export const TRAINER_CLASSES: Record<string, TrainerClass> = {
   leader: { name: "Leader", prize: 80, ai: "leader", sprite: "lizzy" },
   hedger: { name: "Hedger", prize: 20, ai: "route", sprite: "hedger" },
   peat_cutter: { name: "Peat Cutter", prize: 20, ai: "route", sprite: "peat_cutter" },
+  acolyte: { name: "Acolyte", prize: 24, ai: "gym", sprite: "acolyte" },
+  willow: { name: "Leader", prize: 80, ai: "leader", sprite: "willow" },
 };
 
 export const TRAINERS: Record<string, Trainer> = {
@@ -151,5 +153,34 @@ export const TRAINERS: Record<string, Trainer> = {
       ["antennare", 13],
     ],
     lose: "Well! That's more spark than the whole grid's had in years.",
+  },
+  // gravenhurst chapel
+  iris: {
+    class: "acolyte",
+    name: "Iris",
+    party: [
+      ["pipling", 14],
+      ["tickworm", 16],
+    ],
+    lose: "I'd have sworn there were only two of us in here.",
+  },
+  rowena: {
+    class: "acolyte",
+    name: "Rowena",
+    party: [
+      ["hushpupa", 18],
+      ["grimpup", 18],
+    ],
+    lose: "The chapel sounds bigger when the candles are out.",
+  },
+  willow: {
+    class: "willow",
+    name: "Willow",
+    party: [
+      ["grimpup", 20],
+      ["ghowl", 21],
+      ["lychhound", 24],
+    ],
+    lose: "Ah. That's what the silence was waiting for.",
   },
 };

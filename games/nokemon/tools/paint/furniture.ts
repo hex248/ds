@@ -56,6 +56,7 @@ export const FURNITURE = [
   "desk",
   "filing_cabinet",
   "lamp",
+  "candle_stand",
   "plant",
   "rug",
   "mat",
@@ -68,6 +69,8 @@ export const FURNITURE = [
   "clock",
   "tall_clock",
   "notice_board",
+  "blackboard",
+  "coat_hooks",
   "map",
   "pegboard",
   "cable_tray",
@@ -103,6 +106,8 @@ const ON_WALL: Furniture[] = [
   "picture",
   "clock",
   "notice_board",
+  "blackboard",
+  "coat_hooks",
   "map",
   "pegboard",
   "cable_tray",
@@ -1417,9 +1422,67 @@ const cobweb: Draw = ({ g, X, Y, W, H, props }) => {
 };
 
 const windowItem: Draw = ({ g, X, Y, W, seed, props }) => {
+  if (props.view === "stained") {
+    const center = X + W / 2;
+    for (let y = 2; y < 26; y++) {
+      const half = Math.min(10, Math.floor((y - 1) * 1.4));
+      for (let dx = -half; dx <= half; dx++) {
+        const lead = Math.abs(dx) === half || y === 25 || dx === 0 || (y + Math.abs(dx)) % 7 === 0;
+        const glass = y < 13 ? R.night[3] : Math.abs(dx) < 5 ? R.wood[3] : R.water[3];
+        g.pset(center + dx, Y + y, lead ? R.stone[1] : glass);
+      }
+    }
+    return;
+  }
   const frame = mat(props.wood, "oak");
   const curtains = props.curtains ? mat(props.curtains, "wine") : undefined;
   windowPane(g, X + 3, X + W - 4, Y + 9, Y + 22, (props.view ?? "fog") as View, frame, seed, curtains);
+};
+
+const candleStand: Draw = ({ p, X, B }) => {
+  const x = X + 8;
+  p.shade(x + 4, B - 3, 0.3);
+  hline(p, x - 4, x + 4, B - 2, R.wood[0]);
+  hline(p, x - 3, x + 3, B - 3, R.wood[3]);
+  fill(p, x - 1, B - 13, x + 1, B - 4, R.wood[1]);
+  vline(p, x - 1, B - 12, B - 5, R.wood[3]);
+  hline(p, x - 3, x + 3, B - 14, R.wood[3]);
+  fill(p, x - 1, B - 19, x + 1, B - 15, R.bone[3]);
+  vline(p, x + 1, B - 19, B - 15, R.bone[1]);
+  p.pset(x, B - 20, R.night[1]);
+};
+
+const blackboard: Draw = ({ g, X, Y, W }) => {
+  fill(g, X + 3, Y + 5, X + W - 4, Y + 23, R.wood[2]);
+  fill(g, X + 5, Y + 7, X + W - 6, Y + 21, R.marsh[0]);
+  for (let row = 0; row < 3; row++) {
+    const y = Y + 10 + row * 4;
+    for (const column of [10, 24, 39]) {
+      const x = X + column;
+      hline(g, x, x + 4 + ((row + column) % 5), y, R.fog[2]);
+      g.pset(x + 2, y - 1, R.fog[1]);
+    }
+  }
+  hline(g, X + 3, X + W - 4, Y + 23, R.wood[4]);
+  hline(g, X + W - 15, X + W - 12, Y + 22, R.bone[4]);
+};
+
+const coatHooks: Draw = ({ g, X, Y }) => {
+  hline(g, X + 4, X + 40, Y - 7, R.wood[2]);
+  for (const [dx, cloth] of [
+    [10, R.slate],
+    [23, R.wood],
+    [35, R.marsh],
+  ] as const) {
+    const x = X + dx;
+    for (let dy = -5; dy < 6; dy++) {
+      const half = Math.min(4, 2 + Math.floor((dy + 5) / 3));
+      for (let col = -half; col <= half; col++) {
+        g.pset(x + col, Y + dy, col === -half || dy === 5 ? cloth[1] : col < 0 ? cloth[3] : cloth[2]);
+      }
+    }
+    g.pset(x, Y - 7, R.bone[2]);
+  }
 };
 
 const picture: Draw = ({ g, X, Y, W, props }) => {
@@ -2327,6 +2390,7 @@ const DRAW: Record<Exclude<Furniture, "partition">, Draw> = {
   desk,
   filing_cabinet: filingCabinet,
   lamp,
+  candle_stand: candleStand,
   plant,
   rug,
   mat: doormat,
@@ -2339,6 +2403,8 @@ const DRAW: Record<Exclude<Furniture, "partition">, Draw> = {
   clock,
   tall_clock: tallClock,
   notice_board: noticeBoard,
+  blackboard,
+  coat_hooks: coatHooks,
   map: chart,
   pegboard,
   cable_tray: cableTray,

@@ -406,7 +406,7 @@
 <section data-page="maps">
 <h2>Maps</h2>
 <p>No tiles: each map is painted whole from Tiled shapes, so every tree, patch of ground, reed and floorboard is its own. Shown at 2x as the GBA draws them (after the palette banks).</p>
-<p class="toc"><a href="#maps/hollowmere">Hollowmere</a><a href="#maps/route1">Route 1</a><a href="#maps/greywash">Greywash Shore</a><a href="#maps/wirefield">Wirefield</a><a href="#maps/route2">Route 2</a><a href="#maps/game">In the game</a><a href="#maps/test">The first test screen</a></p>
+<p class="toc"><a href="#maps/hollowmere">Hollowmere</a><a href="#maps/route1">Route 1</a><a href="#maps/greywash">Greywash Shore</a><a href="#maps/wirefield">Wirefield</a><a href="#maps/route2">Route 2</a><a href="#maps/gravenhurst">Gravenhurst</a><a href="#maps/game">In the game</a><a href="#maps/test">The first test screen</a></p>
 <h3 id="maps/hollowmere">Hollowmere</h3>
 <img src="map-hollowmere.png">
 <h3 id="maps/route1">Route 1</h3>
@@ -420,6 +420,9 @@
 <h3 id="maps/route2">Route 2</h3>
 <p>From Wirefield's mended bridge, the route follows a hedged lane, crosses open heath and climbs towards Gravenhurst. Maud challenges you at the gate. Look for the standing stone on the heath and a hidden way off the bog boardwalk.</p>
 <img src="map-route2.png" alt="Route 2: the bridge, hedged lane, standing stone, peat bog and steps towards Gravenhurst">
+<h3 id="maps/gravenhurst">Gravenhurst</h3>
+<p>Above Route 2, a lantern and shop sit below the walled churchyard. The chapel looks out over three cottages, the boarded-up school and the road towards the cliffs.</p>
+<img src="map-gravenhurst.png" alt="Gravenhurst's square, walled churchyard, chapel and boarded-up school">
 <h3 id="maps/game">In the game</h3>
 <p>By the lab, crossing into Route 1, in the tall grass, and night in the village:</p>
 <img src="map-game.png">
@@ -433,7 +436,7 @@
 <section data-page="interiors">
 <h2>Interiors</h2>
 <p>Each room has its own wall, floor, damp and furniture (tools/paint/rooms.ts, furniture.ts).</p>
-<p class="toc"><a href="#interiors/home">Home</a><a href="#interiors/edith">Edith's house</a><a href="#interiors/gym">Wirefield gym</a><a href="#interiors/shop">Wirefield shop</a><a href="#interiors/houses">Wirefield houses</a><a href="#interiors/station">The radio station</a></p>
+<p class="toc"><a href="#interiors/home">Home</a><a href="#interiors/edith">Edith's house</a><a href="#interiors/gym">Wirefield gym</a><a href="#interiors/shop">Wirefield shop</a><a href="#interiors/houses">Wirefield houses</a><a href="#interiors/station">The radio station</a><a href="#interiors/gravenhurst">Gravenhurst</a></p>
 <h3 id="interiors/home">The player's house</h3>
 <p>Limewash over panelling, worn oak boards, the range and sink, dad's armchair and tea table with the radio on a rag rug, the bed in an alcove.</p>
 <img src="map-home.png">
@@ -454,6 +457,14 @@
 <p>Wirefield's abandoned place, left mid-shift. Downstairs a tiled reception and the office through a doorway; upstairs the transmitter room behind the studio. Deadair lives in the transmitter.</p>
 <img src="map-wirefield_station_1f.png">
 <img src="map-wirefield_station_2f.png">
+<h3 id="interiors/gravenhurst">Gravenhurst's chapel, school and shop</h3>
+<p>Follow the pews and light four candles with A. The light reveals the aisle and the acolytes. Willow waits below the altar with the Vigil Badge.</p>
+<img src="map-gravenhurst_chapel.png" alt="The whole chapel layout, shown fully lit">
+<img src="gh-candles-reset.png" alt="The dark chapel on entry, with a small light around the player">
+<img src="gh-fourth-candle.png" alt="Four candles lit, with the acolytes and Willow visible">
+<p>After the badge, the child outside tells you about a loose board. The classroom is empty, but the register is open.</p>
+<img src="map-gravenhurst_school.png" alt="The classroom with a blackboard, empty desks and coats on hooks">
+<img src="map-gravenhurst_shop.png" alt="Gravenhurst's flagstoned shop">
 </section>
 
 <section data-page="battle">
@@ -461,8 +472,10 @@
 <p>In the game: the intro, the throw, the turn menu, the move menu, the bag and a jar's flash. Captured with tools/play.ts.</p>
 <img src="battle.png">
 <h3>Backdrops</h3>
-<p>By the map's <code>backdrop</code>: marsh, shore, substation (indoors, never tinted) and town.</p>
+<p>By the map's <code>backdrop</code>: marsh, shore and town outdoors; substation, chapel and classroom indoors.</p>
 <img src="backdrops.png">
+<img src="gh-willow.png" alt="The Grimpup battle, with the chapel's stained-glass backdrop">
+<img src="gh-rollcall-returned.png" alt="Rollcall's battle in the old classroom">
 <h3>The jar</h3>
 <p>Upright, its two wobbles, and open.</p>
 <img src="jar.png">

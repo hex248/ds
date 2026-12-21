@@ -73,12 +73,38 @@ export const OPS = [
   "caught",
   "won",
   "wakehere",
+  "ifcandles",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
 
 export const DIRECTIONS = ["down", "up", "left", "right"] as const;
 const COMPARISONS = ["==", "<", ">="];
+
+// flag indices are saved; keep released flags in place and append new ones
+const FLAG_ORDER = [
+  "badge_filament",
+  "chose_starter",
+  "deadair_caught",
+  "deadair_off",
+  "edith_explained",
+  "found_route2_heath",
+  "found_route2_islet",
+  "got_jars",
+  "gym_lit_1",
+  "gym_lit_2",
+  "gym_lit_3",
+  "met_father",
+  "radio_fixed",
+  "seen_fog",
+  "shore_done",
+  "station_key",
+  "transmitter_quiet",
+  "badge_vigil",
+  "rollcall_caught",
+  "rollcall_resting",
+  "school_board_known",
+];
 
 /** the text box's line width in pixels and its lines per page */
 export const TEXT_WIDTH = 212;
@@ -180,7 +206,7 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
       if (["set", "clear", "if", "unless"].includes(t[0])) flags.add(t[1]);
       if (["setvar", "addvar", "ifvar"].includes(t[0])) vars.add(t[1]);
     }
-  const flagList = [...flags].sort();
+  const flagList = [...FLAG_ORDER, ...[...flags].filter((flag) => !FLAG_ORDER.includes(flag)).sort()];
   const actorList = [...new Set(maps.flatMap((m) => m.actors))].sort();
   const varList = [...vars].sort();
 
@@ -356,6 +382,7 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
         case "wakehere":
           code.push(op("wakehere"));
           return;
+        case "ifcandles":
         case "caught":
         case "won":
           code.push(op(cmd));
