@@ -1,0 +1,57 @@
+# the ridge road south to brinemouth
+
+script route3_north
+  say "Route 3\nNorth: Gravenhurst. South: Brinemouth."
+  end
+
+script route3_south
+  say "Brinemouth, straight on. For the jetty, follow the path east."
+  end
+
+script route3_fossils
+  say "Lower path: fossil beds. Please leave the cliff face as you found it."
+  end
+
+script route3_fossil
+  say "A spiral in the stone. Put your ear to it and you can hear the sea, from the wrong direction."
+  end
+
+script ruth
+  face
+  beaten ruth ruth_done
+  say "The wind's always in your face on this ridge, whichever way you're walking. Fancy a battle while it lets up?"
+  battle ruth
+ruth_done:
+  say "Use the steps. Even the loose stones up here look like they're waiting for something."
+  end
+
+script silas
+  face
+  beaten silas silas_done
+  say "These cliffs have their dead sitting right out in the open. Makes my work up there seem a bit silly."
+  battle silas
+silas_done:
+  say "The yews in Gravenhurst go still when the wind gets up down here. I've watched it happen."
+  end
+
+script ewan
+  face
+  beaten ewan ewan_done
+  say "You'll see the spirals in the loose scree. Hard to tell which ones are fossils until one of them moves."
+  battle ewan
+ewan_done:
+  say "Best leave the ones in the cliff. They'll come out when they're ready."
+  end
+
+script old_gil_route3
+  face
+  if gil_gave_salves gil_route3_done
+  say "Hullo, you. Old Gil. If you're heading for Brinemouth, keep the sea on your left and you'll come right to us."
+  say "Those steps are hard on small feet. Here, take a few salves for your lot."
+  giveitem thick_salve 3
+  set gil_gave_salves
+  say "You got three Thick Salves!"
+gil_route3_done:
+  say "Funny thing. Some mornings my float goes under before I've even cast. I give it a minute, then try again."
+  look self right
+  end

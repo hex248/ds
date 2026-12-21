@@ -69,10 +69,31 @@ struct game_state
     int16_t repel = 0;
     bits<data::monsters_count> seen;
     bits<data::monsters_count> caught;
-    // the trainers who've been beaten, who never battle again
-    bits<data::trainers_count> beaten;
+    // keep the original trainer bits and name at their saved offsets
+    static constexpr int early_trainers = 16;
+    static constexpr int later_trainers = 8;
+    static_assert(data::trainers_count <= early_trainers + later_trainers);
+    bits<early_trainers> beaten;
     // the player's name, ending in a 0
     char name[name_size + 1] = {};
+    bits<later_trainers> beaten_later;
+
+    [[nodiscard]] bool has_beaten(int trainer) const
+    {
+        return trainer < early_trainers ? beaten[trainer] : beaten_later[trainer - early_trainers];
+    }
+
+    void mark_beaten(int trainer)
+    {
+        if(trainer < early_trainers)
+        {
+            beaten.set(trainer, true);
+        }
+        else
+        {
+            beaten_later.set(trainer - early_trainers, true);
+        }
+    }
 };
 
 [[nodiscard]] game_state& state();

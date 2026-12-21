@@ -1730,6 +1730,344 @@ class Map_ {
     backdrop: "town",
     encounters: "gravenhurst",
     west: "route2 1",
+    south: "route3 18",
+  });
+}
+
+// --- route 3: the ridge from gravenhurst, its lower fossil path and the coast above brinemouth ----
+{
+  const m = new Map_(34, 42);
+  m.poly("forest", [
+    [0, 0],
+    [7, 0],
+    [7.2, 3],
+    [5, 6],
+    [5.7, 9],
+    [3, 12],
+    [0, 12],
+  ]);
+  m.poly("forest", [
+    [0, 13],
+    [4, 13],
+    [4.5, 17],
+    [3.2, 21],
+    [4.4, 25],
+    [3.2, 29],
+    [6, 34],
+    [5.5, 39],
+    [8, 42],
+    [0, 42],
+  ]);
+  m.poly("forest", [
+    [12, 0],
+    [34, 0],
+    [34, 10],
+    [30, 12],
+    [28, 10],
+    [24, 11],
+    [22, 8],
+    [18, 8],
+    [15, 5],
+    [12, 4],
+  ]);
+  m.poly("forest", [
+    [29, 13],
+    [34, 12],
+    [34, 22],
+    [30, 21],
+    [27, 18],
+    [28, 15],
+  ]);
+  m.poly("forest", [
+    [0, 42],
+    [10, 38],
+    [13, 38.7],
+    [16, 42],
+  ]);
+  m.poly("forest", [
+    [26, 42],
+    [28, 38],
+    [32, 39],
+    [34, 42],
+  ]);
+  m.poly("heath", [
+    [6, 4],
+    [9, 4],
+    [11, 5],
+    [17, 7],
+    [21, 8],
+    [22, 11],
+    [26, 12],
+    [25, 16],
+    [19, 18],
+    [14, 16],
+    [11, 15],
+    [6, 15],
+    [4, 12],
+    [7, 9],
+  ]);
+  m.poly("heath", [
+    [14, 18],
+    [23, 19],
+    [25, 23],
+    [24, 28],
+    [21, 29],
+    [17, 27],
+    [14, 24],
+  ]);
+  m.poly("sand", [
+    [24, 23],
+    [29, 22],
+    [34, 22],
+    [34, 39],
+    [32, 40],
+    [27, 39],
+    [24, 37],
+    [25, 33],
+    [23, 30],
+  ]);
+  m.poly("sea", [
+    [29, 23],
+    [34, 21],
+    [34, 39],
+    [31, 38],
+    [29, 36],
+    [28, 33],
+    [30, 29],
+    [28, 26],
+  ]);
+  m.line(
+    "path",
+    [
+      [9, -1],
+      [9, 3],
+      [11, 6],
+      [14, 8],
+      [14, 10],
+      [12, 12],
+      [10, 13],
+      [10, 15],
+      [12, 16],
+      [16, 18],
+      [21, 18],
+      [24, 20],
+      [24, 23],
+      [22, 25],
+      [19, 27],
+      [19, 30],
+      [21, 33],
+      [21, 36],
+      [20, 42],
+    ],
+    { width: "30" },
+  );
+  m.line(
+    "path",
+    [
+      [12, 16],
+      [8, 16.5],
+      [7, 19],
+      [8, 22],
+      [8, 24],
+      [11, 26],
+      [15, 27],
+      [19, 28],
+    ],
+    { width: "18" },
+  );
+  m.line(
+    "path",
+    [
+      [21, 33],
+      [24, 34],
+      [27, 34.5],
+      [29, 34.5],
+    ],
+    { width: "18" },
+  );
+
+  m.rect("bank", 4, 13, 8, 14);
+  m.rect("steps", 9, 13, 10, 14);
+  m.rect("bank", 11, 13, 22, 14);
+  m.rect("bank", 23, 13, 27, 14);
+  m.rect("bank", 4, 21, 6, 22);
+  m.rect("steps", 7, 21, 8, 22);
+  m.rect("bank", 9, 21, 14, 22);
+  m.rect("bank", 17, 24, 20, 25);
+  m.rect("steps", 21, 24, 22, 25);
+  m.rect("bank", 23, 24, 26, 25);
+  m.line("ledge", [
+    [10.5, 24.5],
+    [14.5, 24.5],
+  ]);
+
+  m.poly("gravel", [
+    [4.5, 22.5],
+    [8, 22.3],
+    [10, 23.5],
+    [10.5, 25],
+    [15, 25],
+    [16.5, 27.7],
+    [14, 29],
+    [10, 28],
+    [6, 26.5],
+  ]);
+  m.rect("encounter", 6, 24, 7, 26, { table: "pool" });
+  m.rect("encounter", 11, 27, 14, 27, { table: "pool" });
+  for (const [x, y] of [
+    [6, 24],
+    [7, 26],
+    [11, 27],
+    [13, 27],
+    [14, 27],
+  ])
+    m.at("fossil", x, y);
+  m.poly(
+    "tall_grass",
+    [
+      [7, 6],
+      [10, 6],
+      [11, 8],
+      [10, 10],
+      [6, 10],
+      [5.5, 8],
+    ],
+    { kind: "heather" },
+  );
+  m.poly(
+    "tall_grass",
+    [
+      [16, 9],
+      [20, 9],
+      [23, 10],
+      [23, 12],
+      [18, 12],
+      [16, 11],
+    ],
+    { kind: "heather" },
+  );
+  m.poly(
+    "tall_grass",
+    [
+      [13, 17],
+      [15, 16],
+      [19, 16],
+      [20, 17],
+      [17, 18],
+      [14, 18],
+    ],
+    { kind: "heather" },
+  );
+  m.poly(
+    "tall_grass",
+    [
+      [17, 21],
+      [20, 20],
+      [22, 21],
+      [21, 23],
+      [18, 23],
+    ],
+    { kind: "heather" },
+  );
+  m.poly("dune_grass", [
+    [25, 27],
+    [28, 27],
+    [28, 31],
+    [26, 32],
+    [24, 31],
+  ]);
+  m.poly("dune_grass", [
+    [25, 35],
+    [27, 35],
+    [28, 37],
+    [27, 38],
+    [24, 37],
+  ]);
+  for (const [x, y] of [
+    [7, 5],
+    [12, 9],
+    [21, 10],
+    [25, 12],
+    [16, 16],
+    [22, 22],
+    [24, 29],
+    [16, 31],
+    [22, 38],
+  ])
+    m.at("gorse", x, y);
+  for (const [x, y] of [
+    [5, 24],
+    [9, 24],
+    [12, 26],
+    [14, 28],
+    [17, 30],
+    [22, 31],
+    [23, 36],
+    [26, 30],
+  ])
+    m.at("rock", x, y);
+  for (const [x, y] of [
+    [6, 14],
+    [24, 11],
+    [14, 20],
+    [7, 29],
+    [13, 34],
+    [23, 39],
+  ])
+    m.at("pine", x, y);
+  for (const [x, y] of [
+    [8, 2],
+    [16, 8],
+    [25, 18],
+    [16, 29],
+    [18, 36],
+  ])
+    m.at("dead_tree", x, y);
+
+  m.rect("boardwalk", 28, 34, 31, 34, { kind: "bog" });
+  m.at("fishing_rod", 31, 34);
+  m.at("signpost", 10, 3);
+  m.at("signpost", 19, 38);
+  m.at("signpost", 8, 17);
+  m.obj({ name: "north_sign", type: "sign", x: 10, y: 3, props: { script: "route3_north" } });
+  m.obj({ name: "south_sign", type: "sign", x: 19, y: 38, props: { script: "route3_south" } });
+  m.obj({ name: "fossil_sign", type: "sign", x: 8, y: 17, props: { script: "route3_fossils" } });
+  m.obj({ name: "fossil", type: "sign", x: 12, y: 26, props: { script: "route3_fossil" } });
+  m.obj({
+    name: "ruth",
+    type: "npc",
+    x: 12,
+    y: 12,
+    props: { sprite: "climber", facing: "up", script: "ruth", trainer: "ruth", sight: "3" },
+  });
+  m.obj({
+    name: "silas",
+    type: "npc",
+    x: 19,
+    y: 17,
+    props: { sprite: "gravedigger", facing: "down", script: "silas", trainer: "silas", sight: "3" },
+  });
+  m.obj({
+    name: "ewan",
+    type: "npc",
+    x: 10,
+    y: 25,
+    props: { sprite: "fossil_hunter", facing: "down", script: "ewan", trainer: "ewan", sight: "3" },
+  });
+  m.obj({
+    name: "old_gil",
+    type: "npc",
+    x: 31,
+    y: 34,
+    props: { sprite: "old_gil", facing: "right", script: "old_gil_route3" },
+  });
+  m.write("route3", {
+    display: "Route 3",
+    border: "water",
+    backdrop: "ridge",
+    north: "gravenhurst -18",
+    encounters: "route3",
+    pool_encounters: "route3_fossils",
   });
 }
 

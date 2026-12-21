@@ -1121,7 +1121,7 @@ bool field::_spot()
         const npc_state& npc = _npcs[index];
         const npc_data& data = *npc.data;
 
-        if(npc.gone || data.trainer < 0 || s.beaten[data.trainer] || first_able() < 0 ||
+        if(npc.gone || data.trainer < 0 || s.has_beaten(data.trainer) || first_able() < 0 ||
            _in_dark(npc.body.x(), npc.body.y()) || ! _in_light(npc.body.x(), npc.body.y()))
         {
             continue;

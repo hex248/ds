@@ -1,5 +1,7 @@
 #include "save.h"
 
+#include <stddef.h>
+
 #include "bn_sram.h"
 
 #include "state.h"
@@ -9,8 +11,13 @@ namespace nk::save
 
 namespace
 {
-    // "NKMN"; a save of another size is from another version of the game, and isn't read
-    constexpr uint32_t magic = 0x4E4D4B4E;
+    // "NKM2" uses the old trailing padding for more trainer bits. older saves leave that byte unset.
+    constexpr uint32_t magic = 0x324D4B4E;
+    constexpr uint32_t previous_magic = 0x4E4D4B4E;
+    constexpr int old_state_end = offsetof(game_state, beaten_later);
+    static_assert(old_state_end % alignof(game_state) != 0);
+    static_assert(sizeof(game_state) == (old_state_end + alignof(game_state) - 1) / alignof(game_state) *
+                                        alignof(game_state));
 
     struct slot
     {
@@ -47,7 +54,8 @@ namespace
 
     [[nodiscard]] bool valid(const slot& s)
     {
-        return s.magic == magic && s.size == sizeof(game_state) && s.checksum == checksum_of(s);
+        return (s.magic == magic || s.magic == previous_magic) && s.size == sizeof(game_state) &&
+               s.checksum == checksum_of(s);
     }
 
     // the newest valid slot, or -1
@@ -83,6 +91,11 @@ bool load()
     }
 
     state() = s.state;
+    if(s.magic == previous_magic)
+    {
+        state().beaten_later = {};
+    }
+
     return true;
 }
 

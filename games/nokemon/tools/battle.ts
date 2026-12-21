@@ -73,7 +73,7 @@ export const PADS = { foe: { x: 176, y: 62 }, player: { x: 64, y: 116 } };
  * treeline, a band of fog, open water and the two pads of trodden ground the monsters stand on.
  */
 /** the battle backdrops: where a map's battles take place (its "backdrop" property) */
-export const BACKDROPS = ["marsh", "shore", "town", "substation", "chapel", "classroom"] as const;
+export const BACKDROPS = ["marsh", "shore", "town", "substation", "chapel", "classroom", "ridge"] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 /** backdrops indoors, which the time of day doesn't tint */
 export const INDOOR_BACKDROPS: Backdrop[] = ["substation", "chapel", "classroom"];
@@ -225,6 +225,27 @@ export function backdrop(kind: Backdrop = "marsh") {
       }
     fogBank();
     pads(R.stone[1], R.stone[4], R.stone[3], R.stone[1]);
+  } else if (kind === "ridge") {
+    for (let y = 0; y < 160; y++)
+      for (let x = 0; x < 240; x++) {
+        if (y < HORIZON) fogSky(x, y);
+        else {
+          const scree = P.fbm(x * 0.045, y * 0.08, 2, 78);
+          b.pset(x, y, band([R.earth[1], R.marsh[1], R.earth[2]], scree, x, y, 0.1));
+        }
+      }
+    // distant hills, behind the broken gritstone of the nearer ridge
+    for (let x = 0; x < 240; x++) {
+      const distant = Math.floor(33 - 18 * P.fbm(x * 0.018, 0, 3, 80));
+      const near = Math.floor(45 - 22 * P.fbm(x * 0.025, 0, 2, 81));
+      for (let y = distant; y < HORIZON; y++) b.pset(x, y, R.slate[3]);
+      for (let y = near; y < HORIZON + 3; y++) {
+        const seam = Math.floor((x + y * 2) / 11) % 4 === 0;
+        b.pset(x, y, y - near < 2 ? R.marsh[2] : seam ? R.slate[1] : R.slate[2]);
+      }
+    }
+    fogBank();
+    pads(R.earth[1], R.stone[3], R.earth[3], R.stone[2]);
   } else if (kind === "chapel" || kind === "classroom") {
     const chapel = kind === "chapel";
     const wall = 44;

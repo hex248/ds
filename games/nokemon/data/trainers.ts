@@ -34,6 +34,9 @@ export const TRAINER_CLASSES: Record<string, TrainerClass> = {
   peat_cutter: { name: "Peat Cutter", prize: 20, ai: "route", sprite: "peat_cutter" },
   acolyte: { name: "Acolyte", prize: 24, ai: "gym", sprite: "acolyte" },
   willow: { name: "Leader", prize: 80, ai: "leader", sprite: "willow" },
+  gravedigger: { name: "Gravedigger", prize: 24, ai: "route", sprite: "gravedigger" },
+  climber: { name: "Climber", prize: 26, ai: "route", sprite: "climber" },
+  fossil_hunter: { name: "Fossil Hunter", prize: 24, ai: "route", sprite: "fossil_hunter" },
 };
 
 export const TRAINERS: Record<string, Trainer> = {
@@ -182,5 +185,32 @@ export const TRAINERS: Record<string, Trainer> = {
       ["lychhound", 24],
     ],
     lose: "Ah. That's what the silence was waiting for.",
+  },
+  ruth: {
+    class: "climber",
+    name: "Ruth",
+    party: [
+      ["cairnlet", 19],
+      ["cairnstack", 22],
+    ],
+    lose: "I thought I'd found my footing. Good battle.",
+  },
+  silas: {
+    class: "gravedigger",
+    name: "Silas",
+    party: [
+      ["brocklet", 21],
+      ["lychhound", 23],
+    ],
+    lose: "Some things you'd do better to leave where you found them.",
+  },
+  ewan: {
+    class: "fossil_hunter",
+    name: "Ewan",
+    party: [
+      ["coilet", 22],
+      ["cairnstack", 24],
+    ],
+    lose: "Then it's a good thing I never bet my best finds.",
   },
 };

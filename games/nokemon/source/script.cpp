@@ -354,7 +354,7 @@ void script::update(field& host)
             break;
 
         case op::beaten_:
-            _pc = s.beaten[code[_pc + 1]] ? u16(_pc + 2) : _pc + 4;
+            _pc = s.has_beaten(code[_pc + 1]) ? u16(_pc + 2) : _pc + 4;
             break;
 
         default:

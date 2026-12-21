@@ -932,7 +932,7 @@ bool battle::_check_faint(int side)
             const data::trainer_data& t = _trainer_data();
             const data::trainer_class_data& kind = data::trainer_classes[t.kind];
             game_state& s = state();
-            s.beaten.set(_trainer_id, true);
+            s.mark_beaten(_trainer_id);
             _push(event_kind::portrait_in);
             bn::string<96> beat = sentence("You beat ", kind.name, " ", t.name);
             beat.push_back('!');

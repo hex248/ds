@@ -6,6 +6,7 @@
   <property name="backdrop" value="town"/>
   <property name="encounters" value="gravenhurst"/>
   <property name="west" value="route2 1"/>
+  <property name="south" value="route3 18"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/gravenhurst.png" width="544" height="480"/>

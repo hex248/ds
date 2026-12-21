@@ -65,7 +65,7 @@
 //                 counters. per item: wood, tint, set (what's on a table, desk or counter), facing, kind
 //                 (plant, rug, picture, crate), lit, view, curtains, crooked, stack, open, patch, cloth,
 //                 pot, corner, rise
-//   solid, walk, encounter   rectangle: overrides how the cells behave; encounter uses the grass table
+//   solid, walk, encounter   rectangle: overrides how the cells behave; encounter uses grass or, with table: pool, pools
 
 import { cliff, lighthouse, marram, pine, wreck } from "./coast.ts";
 import { FURNITURE, type Furniture, furniture, furnitureCell } from "./furniture.ts";
@@ -87,6 +87,8 @@ import {
   bank,
   bridge,
   cottonGrass,
+  fishingRod,
+  fossil,
   gate,
   gorse,
   gravestone,
@@ -142,6 +144,8 @@ export const SHAPES = [
   "sea",
   "dune_grass",
   "rock_pool",
+  "fossil",
+  "fishing_rod",
   "gravel",
   "pines",
   "cliff",
@@ -412,6 +416,12 @@ export class Scene {
           break;
         case "rock":
           things.push(rock(cx, cy, seed));
+          break;
+        case "fossil":
+          things.push(fossil(cx, cy));
+          break;
+        case "fishing_rod":
+          things.push(fishingRod(cx, cy));
           break;
         case "stump":
           things.push(stump(cx, cy, seed));
@@ -1016,7 +1026,7 @@ export class Scene {
       }
     }
     for (const s of input.shapes) {
-      if (s.kind === "encounter") rect(s, () => "grass");
+      if (s.kind === "encounter") rect(s, () => (s.props.table === "pool" ? "pool" : "grass"));
       if (s.kind === "solid" || s.kind === "walk") rect(s, () => s.kind as Behaviour);
     }
     return out;

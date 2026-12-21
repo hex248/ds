@@ -104,6 +104,7 @@ const FLAG_ORDER = [
   "rollcall_caught",
   "rollcall_resting",
   "school_board_known",
+  "gil_gave_salves",
 ];
 
 /** the text box's line width in pixels and its lines per page */

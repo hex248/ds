@@ -94,6 +94,33 @@ export const ENCOUNTERS: Record<string, Table> = {
       { monster: "deathwatch", min: 22, max: 22, weight: 5 },
     ],
   },
+  route3: {
+    rate: 20,
+    day: [
+      { monster: "cairnlet", min: 18, max: 19, weight: 35 },
+      { monster: "cairnstack", min: 20, max: 23, weight: 24 },
+      { monster: "adderling", min: 19, max: 22, weight: 23 },
+      { monster: "tallymag", min: 21, max: 23, weight: 18 },
+    ],
+    night: [
+      { monster: "brocklet", min: 19, max: 21, weight: 30 },
+      { monster: "emberkit", min: 20, max: 23, weight: 30 },
+      { monster: "cairnstack", min: 20, max: 23, weight: 25 },
+      { monster: "ghowl", min: 21, max: 23, weight: 15 },
+    ],
+  },
+  route3_fossils: {
+    rate: 16,
+    day: [
+      { monster: "coilet", min: 21, max: 24, weight: 60 },
+      { monster: "cairnstack", min: 20, max: 22, weight: 40 },
+    ],
+    night: [
+      { monster: "coilet", min: 21, max: 24, weight: 40 },
+      { monster: "cairnstack", min: 21, max: 23, weight: 40 },
+      { monster: "brocklet", min: 20, max: 21, weight: 20 },
+    ],
+  },
   greywash_dunes: {
     rate: 20,
     day: [

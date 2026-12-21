@@ -10,6 +10,55 @@ const ALL_GROUND = Number.NEGATIVE_INFINITY;
 const ALL_OVER = Number.POSITIVE_INFINITY;
 const rowTop = (y: number) => Math.floor(y / TILE) * TILE;
 
+export function fossil(cx: number, cy: number): Thing {
+  const x = cx * TILE + 8;
+  const y = cy * TILE + 8;
+  return {
+    base: y,
+    draw(canvas) {
+      const p = canvas.pen(ALL_GROUND);
+      for (let dy = -4; dy <= 4; dy++)
+        for (let dx = -6; dx <= 6; dx++) {
+          const d = Math.hypot(dx / 6, dy / 4);
+          if (d <= 1) p.pset(x + dx, y + dy, R.stone[d > 0.8 || dy > 2 ? 2 : 3]);
+        }
+      const spiral = [
+        [-4, 0],
+        [-3, -2],
+        [-1, -3],
+        [2, -2],
+        [3, 0],
+        [2, 2],
+        [-1, 2],
+        [-2, 1],
+        [-1, 0],
+        [0, 0],
+      ];
+      for (let i = 1; i < spiral.length; i++) {
+        const [ax, ay] = spiral[i - 1];
+        const [bx, by] = spiral[i];
+        p.line(x + ax, y + ay, x + bx, y + by, R.earth[2]);
+      }
+    },
+  };
+}
+
+export function fishingRod(cx: number, cy: number): Thing {
+  const x = cx * TILE + 13;
+  const y = cy * TILE + 12;
+  return {
+    base: y,
+    draw(canvas) {
+      const p = canvas.pen(ALL_GROUND);
+      p.line(x, y, x + 13, y - 11, R.wood[1]);
+      p.line(x + 3, y - 3, x + 13, y - 12, R.wood[4]);
+      p.line(x + 13, y - 11, x + 16, y + 1, R.fog[1]);
+      p.pset(x + 16, y + 2, R.lantern[2]);
+      p.pset(x + 17, y + 2, R.bone[3]);
+    },
+  };
+}
+
 // --- hedges --------------------------------------------------------------------------------------------
 
 const HEDGE_TOP = [R.night[1], R.marsh[0], R.marsh[1], R.marsh[2], R.marsh[3]];

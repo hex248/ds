@@ -48,6 +48,7 @@ const MAP_ORDER = [
   "gravenhurst_chapel",
   "gravenhurst_school",
   "gravenhurst_shop",
+  "route3",
 ];
 
 interface Paths {
