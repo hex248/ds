@@ -49,6 +49,11 @@ const MAP_ORDER = [
   "gravenhurst_school",
   "gravenhurst_shop",
   "route3",
+  "brinemouth",
+  "brinemouth_gym",
+  "brinemouth_chapel",
+  "brinemouth_shop",
+  "brinemouth_widow",
 ];
 
 interface Paths {
@@ -129,39 +134,42 @@ function place(world: World[]) {
 }
 
 /** a map's shapes in world pixels */
-function shapesOf(w: World): Shape[] {
-  return w.map.shapes.map((o) => {
-    const pts = o.points
-      ? o.points.map(([x, y]) => [x + w.x, y + w.y] as [number, number])
-      : o.shape === "point"
-        ? [[o.px + w.x, o.py + w.y] as [number, number]]
-        : ([
-            [o.px, o.py],
-            [o.px + o.pw, o.py],
-            [o.px + o.pw, o.py + o.ph],
-            [o.px, o.py + o.ph],
-          ].map(([x, y]) => [x + w.x, y + w.y]) as [number, number][]);
-    const xs = pts.map((p) => p[0]);
-    const ys = pts.map((p) => p[1]);
-    const x = Math.min(...xs);
-    const y = Math.min(...ys);
-    return {
-      kind: o.type,
-      name: o.name,
-      closed: o.shape === "rect" || o.shape === "polygon",
-      pts,
-      x,
-      y,
-      w: Math.max(...xs) - x,
-      h: Math.max(...ys) - y,
-      props: o.props,
-    };
-  });
+function shapesOf(w: World, alternate = false): Shape[] {
+  const state = alternate ? "alternate" : "normal";
+  return w.map.shapes
+    .filter((o) => !o.props.state || o.props.state === state)
+    .map((o) => {
+      const pts = o.points
+        ? o.points.map(([x, y]) => [x + w.x, y + w.y] as [number, number])
+        : o.shape === "point"
+          ? [[o.px + w.x, o.py + w.y] as [number, number]]
+          : ([
+              [o.px, o.py],
+              [o.px + o.pw, o.py],
+              [o.px + o.pw, o.py + o.ph],
+              [o.px, o.py + o.ph],
+            ].map(([x, y]) => [x + w.x, y + w.y]) as [number, number][]);
+      const xs = pts.map((p) => p[0]);
+      const ys = pts.map((p) => p[1]);
+      const x = Math.min(...xs);
+      const y = Math.min(...ys);
+      return {
+        kind: o.type,
+        name: o.name,
+        closed: o.shape === "rect" || o.shape === "polygon",
+        pts,
+        x,
+        y,
+        w: Math.max(...xs) - x,
+        h: Math.max(...ys) - y,
+        props: o.props,
+      };
+    });
 }
 
 const rectOf = (w: World): Rect => ({ x: w.x, y: w.y, w: w.map.width * TILE, h: w.map.height * TILE });
 
-function paintMap(world: World[], w: World) {
+function paintMap(world: World[], w: World, alternate = false) {
   const neighbours = SIDES.map((side) => link(w, side))
     .filter((l) => l !== null)
     .map((l) => world.find((m) => m.name === l.name) as World);
@@ -172,7 +180,7 @@ function paintMap(world: World[], w: World) {
   const rect = rectOf(w);
   const scene = new Scene(
     {
-      shapes: [w, ...neighbours].flatMap(shapesOf),
+      shapes: [...shapesOf(w, alternate), ...neighbours.flatMap((n) => shapesOf(n))],
       maps: [w, ...neighbours].map(rectOf),
       border,
       indoor: w.indoor,
@@ -217,6 +225,7 @@ const WALK_TINTS: Record<string, number[]> = {
   ledge_down: [240, 140, 20, 140],
   counter: [200, 40, 200, 110],
   pool: [40, 220, 220, 90],
+  slide: [85, 155, 255, 135],
 };
 
 /** how each cell behaves, as a tint to lay over the preview in tiled */
@@ -309,11 +318,27 @@ export function buildWorld(paths: Paths, sprites: string[]) {
   };
 
   // paint, then cut each family's layers on its own palette banks
+  const painted: World[] = [];
+  const variants = new Map<string, World>();
   for (const w of world) {
     const started = performance.now();
     paintMap(world, w);
     w.family = w.indoor ? w.name : "outdoor";
+    painted.push(w);
     writeWalkPreview(join(previews, `${w.name}-walk.png`), w.behaviours as string[], w.map.width, w.map.height);
+    for (const shape of w.map.shapes) {
+      const state = shape.props.state;
+      if (state && (!w.map.props.variant || !["normal", "alternate"].includes(state))) {
+        throw new Error(`maps/${w.name}.tmx: invalid state "${state}" for "${shape.name}"`);
+      }
+    }
+    if (w.map.props.variant) {
+      const alt = { ...w, name: `${w.name}_alt` };
+      paintMap(world, alt, true);
+      variants.set(w.name, alt);
+      painted.push(alt);
+      writeWalkPreview(join(previews, `${alt.name}-walk.png`), alt.behaviours as string[], w.map.width, w.map.height);
+    }
     console.log(`  painted ${w.name}: ${w.map.width}x${w.map.height} in ${Math.round(performance.now() - started)} ms`);
   }
   const families = [...new Set(world.map((w) => w.family as string))];
@@ -323,7 +348,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
   const paletteEntries: string[] = [];
   const layerOf = new Map<string, string>();
   for (const [fi, family] of families.entries()) {
-    const members = world.filter((w) => w.family === family);
+    const members = painted.filter((w) => w.family === family);
     const layers = members.map((w) => layersOf(w.canvas as Canvas));
     const banks = planBanks(
       layers.flat().filter((l) => l !== null),
@@ -419,9 +444,19 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       cpp.push(`constexpr ${type} ${w.name}_${name}[] = { ${items.join(", ")} };`);
       return `bn::span<const ${type}>(${w.name}_${name})`;
     };
-    cpp.push(
-      `constexpr behaviour ${w.name}_behaviours[] = { ${(w.behaviours as string[]).map((b) => `behaviour(${BEHAVIOURS.indexOf(b as (typeof BEHAVIOURS)[number])})`).join(", ")} };`,
-    );
+    const writeBehaviours = (map: World) => {
+      const cells = (map.behaviours as (typeof BEHAVIOURS)[number][]).map((b) => `behaviour(${BEHAVIOURS.indexOf(b)})`);
+      cpp.push(`constexpr behaviour ${map.name}_behaviours[] = { ${cells.join(", ")} };`);
+    };
+    writeBehaviours(w);
+    const variant = variants.get(w.name);
+    if (variant) {
+      writeBehaviours(variant);
+      const condition = map.props.variant === "tide" ? -2 : flag(map.props.variant, where);
+      cpp.push(
+        `const map_variant ${w.name}_variant = { ${layerOf.get(`${variant.name}_ground`)}, ${layerOf.get(`${variant.name}_over`)}, ${variant.name}_behaviours, ${condition} };`,
+      );
+    }
     const connection = (side: string) => {
       const l = link(w, side);
       return l ? `{ ${world.findIndex((m) => m.name === l.name)}, ${l.offset} }` : "{ -1, 0 }";
@@ -449,7 +484,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("dark_data", "darks", darks)},`,
         `      ${array("candle_data", "candles", candles)}, ${candlelit},`,
         `      ${SIDES.map(connection).join(", ")},`,
-        `      ${w.indoor}, ${encounters}, ${pools}, ${backdrop} }`,
+        `      ${w.indoor}, ${encounters}, ${pools}, ${backdrop}, ${variant ? `&${w.name}_variant` : "nullptr"} }`,
       ].join("\n"),
     );
   }

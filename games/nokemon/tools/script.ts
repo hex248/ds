@@ -74,6 +74,7 @@ export const OPS = [
   "won",
   "wakehere",
   "ifcandles",
+  "iflowtide",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -105,6 +106,13 @@ const FLAG_ORDER = [
   "rollcall_resting",
   "school_board_known",
   "gil_gave_salves",
+  "brine_lower_drained",
+  "badge_tide",
+  "lighthouse_key",
+  "psalmon_caught",
+  "psalmon_resting",
+  "hagstone_caught",
+  "hagstone_resting",
 ];
 
 /** the text box's line width in pixels and its lines per page */
@@ -384,6 +392,7 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           code.push(op("wakehere"));
           return;
         case "ifcandles":
+        case "iflowtide":
         case "caught":
         case "won":
           code.push(op(cmd));

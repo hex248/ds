@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="15" height="14" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="17">
+ <properties>
+  <property name="display" value="Drowned Chapel"/>
+  <property name="indoor" value="true"/>
+  <property name="border" value="void"/>
+  <property name="backdrop" value="chapel"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/brinemouth_chapel.png" width="240" height="224"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room_1" type="room" x="16" y="0" width="208" height="224">
+   <properties>
+    <property name="doors" value="6"/>
+    <property name="wall" value="stone"/>
+    <property name="wall_tint" value="slate"/>
+    <property name="floor" value="flagstones"/>
+    <property name="floor_tint" value="teal"/>
+    <property name="damp" value="0.9"/>
+   </properties>
+  </object>
+  <object id="2" name="furniture_1" type="furniture" x="96" y="0" width="48" height="32">
+   <properties>
+    <property name="item" value="window"/>
+    <property name="view" value="stained"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_2" type="furniture" x="64" y="80" width="16" height="16">
+   <properties>
+    <property name="item" value="broken_chair"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_3" type="furniture" x="32" y="112" width="64" height="16">
+   <properties>
+    <property name="item" value="bench"/>
+    <property name="wood" value="grey"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_4" type="furniture" x="144" y="112" width="64" height="16">
+   <properties>
+    <property name="item" value="bench"/>
+    <property name="wood" value="grey"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_5" type="furniture" x="32" y="144" width="48" height="16">
+   <properties>
+    <property name="item" value="bench"/>
+    <property name="wood" value="grey"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="160" y="160" width="16" height="16">
+   <properties>
+    <property name="item" value="broken_chair"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_7" type="furniture" x="80" y="48" width="80" height="16">
+   <properties>
+    <property name="item" value="table"/>
+    <property name="wood" value="grey"/>
+    <property name="set" value="cloth"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_8" type="furniture" x="160" y="16" width="48" height="16">
+   <properties>
+    <property name="item" value="marks"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_9" type="furniture" x="32" y="96" width="32" height="64">
+   <properties>
+    <property name="item" value="cables"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_10" type="furniture" x="192" y="48" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="kind" value="box"/>
+   </properties>
+  </object>
+  <object id="12" name="furniture_11" type="furniture" x="80" y="64" width="16" height="16">
+   <properties>
+    <property name="item" value="font"/>
+   </properties>
+  </object>
+  <object id="13" name="furniture_12" type="furniture" x="176" y="80" width="16" height="16">
+   <properties>
+    <property name="item" value="hagstone"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="14" name="chapel_exit" type="warp" x="112" y="208" width="16" height="16">
+   <properties>
+    <property name="to" value="brinemouth"/>
+    <property name="dest" value="chapel_return"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="15" name="font" type="sign" x="80" y="64" width="16" height="16">
+   <properties>
+    <property name="script" value="psalmon_chapel"/>
+   </properties>
+  </object>
+  <object id="16" name="hagstone" type="sign" x="176" y="80" width="16" height="16">
+   <properties>
+    <property name="script" value="hagstone_chapel"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

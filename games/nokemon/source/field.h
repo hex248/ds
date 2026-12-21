@@ -271,6 +271,10 @@ private:
     void _light_candle(int index);
     void _show_candlelight(bool show);
     void _update_candles();
+    bool _variant_active = false;
+    [[nodiscard]] bool _wants_variant(const map_data& data) const;
+    void _set_layout(const map_data& data, bool alternate);
+    void _update_layout();
     void _follow();
 };
 

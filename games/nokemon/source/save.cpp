@@ -11,9 +11,11 @@ namespace nk::save
 
 namespace
 {
-    // "NKM2" uses the old trailing padding for more trainer bits. older saves leave that byte unset.
-    constexpr uint32_t magic = 0x324D4B4E;
-    constexpr uint32_t previous_magic = 0x4E4D4B4E;
+    // "NKM3" uses the byte before the variables for more flags. "NKM2" added the later trainer bits.
+    constexpr uint32_t magic = 0x334D4B4E;
+    constexpr uint32_t route3_magic = 0x324D4B4E;
+    constexpr uint32_t earliest_magic = 0x4E4D4B4E;
+    static_assert(offsetof(game_state, vars) == 4);
     constexpr int old_state_end = offsetof(game_state, beaten_later);
     static_assert(old_state_end % alignof(game_state) != 0);
     static_assert(sizeof(game_state) == (old_state_end + alignof(game_state) - 1) / alignof(game_state) *
@@ -54,7 +56,7 @@ namespace
 
     [[nodiscard]] bool valid(const slot& s)
     {
-        return (s.magic == magic || s.magic == previous_magic) && s.size == sizeof(game_state) &&
+        return (s.magic == magic || s.magic == route3_magic || s.magic == earliest_magic) && s.size == sizeof(game_state) &&
                s.checksum == checksum_of(s);
     }
 
@@ -91,7 +93,11 @@ bool load()
     }
 
     state() = s.state;
-    if(s.magic == previous_magic)
+    if(s.magic != magic)
+    {
+        state().flags.bytes[3] = 0;
+    }
+    if(s.magic == earliest_magic)
     {
         state().beaten_later = {};
     }

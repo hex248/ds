@@ -93,6 +93,9 @@ export const FURNITURE = [
   "transformer",
   "switchgear",
   "railing",
+  "basin",
+  "font",
+  "hagstone",
   "partition",
 ] as const;
 export type Furniture = (typeof FURNITURE)[number];
@@ -120,9 +123,13 @@ const COUNTERS: Furniture[] = ["table", "counter", "desk", "workbench", "radio_d
 export function furnitureCell(
   item: Furniture,
   props: Record<string, string>,
-  _col: number,
+  col: number,
   row: number,
-): "walk" | "solid" | "counter" | null {
+): "walk" | "solid" | "counter" | "water" | "slide" | null {
+  if (item === "basin") {
+    if (props.flooded === "true") return "water";
+    return col === Number(props.lane) ? "slide" : "solid";
+  }
   if (item === "partition") return rowsOf(props.doors).includes(row) ? "walk" : "solid";
   if (UNDERFOOT.includes(item)) return "walk";
   if (ON_WALL.includes(item)) return null;
@@ -2368,6 +2375,57 @@ function partition(c: Ctx, spec: RoomSpec) {
   }
 }
 
+const basin: Draw = ({ g, X, Y, W, H, props, seed }) => {
+  const flooded = props.flooded === "true";
+  const water = R.water;
+  fill(g, X, Y, X + W - 1, Y + H - 1, R.stone[0]);
+  fill(g, X + 2, Y + 2, X + W - 3, Y + H - 3, flooded ? water[1] : R.stone[2]);
+  for (let dy = 5; dy < H - 4; dy += 5) {
+    for (let dx = 6; dx < W - 13; dx += 17) {
+      if (noise(dx * 0.18, dy * 0.24, seed) < 0.45) continue;
+      const x = X + dx + (dy % 4);
+      hline(g, x, x + (flooded ? 8 : 3), Y + dy, flooded ? water[2] : R.stone[1]);
+    }
+  }
+  const x = X + Number(props.lane) * 16;
+  for (let y = Y + 1; y < Y + H - 1; y += 5) {
+    fill(g, x + 2, y, x + 13, y + 3, flooded ? water[1] : R.wood[2]);
+    hline(g, x + 2, x + 13, y, flooded ? water[2] : R.wood[3]);
+    if (!flooded) g.pset(x + 4, y + 2, R.water[3]);
+  }
+  hline(g, X + 1, X + W - 2, Y, R.stone[3]);
+  hline(g, X + 1, X + W - 2, Y + H - 1, R.stone[1]);
+};
+
+const font: Draw = ({ p, X, Y, B }) => {
+  const x = X + 8;
+  fill(p, x - 5, B - 3, x + 5, B - 1, R.stone[1]);
+  fill(p, x - 2, Y + 3, x + 2, B - 4, R.stone[2]);
+  vline(p, x - 2, Y + 3, B - 5, R.stone[4]);
+  for (let dy = -4; dy <= 4; dy++) {
+    for (let dx = -7; dx <= 7; dx++) {
+      const edge = Math.hypot(dx / 7, dy / 4);
+      if (edge > 1) continue;
+      const color = edge > 0.66 ? R.stone[dy < 0 ? 4 : 2] : R.water[dy < 1 ? 2 : 1];
+      p.pset(x + dx, Y + dy, color);
+    }
+  }
+  hline(p, x - 2, x + 2, Y, R.water[3]);
+};
+
+const hagstone: Draw = ({ p, X, Y, B }) => {
+  const x = X + 8;
+  fill(p, x - 5, Y + 6, x + 5, B - 2, R.stone[1]);
+  hline(p, x - 6, x + 6, Y + 5, R.stone[3]);
+  for (let dy = -5; dy <= 5; dy++) {
+    for (let dx = -5; dx <= 5; dx++) {
+      if (Math.hypot(dx, dy) > 5.5) continue;
+      const hole = Math.hypot(dx + 1, dy) < 1.8;
+      p.pset(x + dx, Y - 1 + dy, hole ? R.night[0] : R.stone[dx + dy < -2 ? 4 : 2]);
+    }
+  }
+};
+
 const DRAW: Record<Exclude<Furniture, "partition">, Draw> = {
   bed,
   table,
@@ -2427,6 +2485,9 @@ const DRAW: Record<Exclude<Furniture, "partition">, Draw> = {
   transformer,
   switchgear,
   railing,
+  basin,
+  font,
+  hagstone,
 };
 
 /** a piece of furniture on its footprint (world pixels, on the grid) */

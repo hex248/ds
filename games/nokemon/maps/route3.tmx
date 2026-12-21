@@ -5,6 +5,7 @@
   <property name="border" value="water"/>
   <property name="backdrop" value="ridge"/>
   <property name="north" value="gravenhurst -18"/>
+  <property name="south" value="brinemouth 12"/>
   <property name="encounters" value="route3"/>
   <property name="pool_encounters" value="route3_fossils"/>
  </properties>

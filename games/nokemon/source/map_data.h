@@ -20,7 +20,8 @@ enum class behaviour : uint8_t
     ledge_down,
     counter,
     // a rock pool: wild monsters from the map's pool table
-    pool
+    pool,
+    slide
 };
 
 enum class movement : uint8_t
@@ -127,6 +128,15 @@ struct candle_data
     int8_t y;
 };
 
+struct map_variant
+{
+    canvas_layer ground;
+    canvas_layer over;
+    const behaviour* behaviours;
+    // -2: low tide, otherwise a script flag
+    int16_t condition;
+};
+
 struct map_data
 {
     // shown when the player arrives; nullptr for none
@@ -162,6 +172,7 @@ struct map_data
     int8_t pool_encounters;
     // where its battles are fought: assets::backdrops
     uint8_t backdrop;
+    const map_variant* variant;
 };
 
 }

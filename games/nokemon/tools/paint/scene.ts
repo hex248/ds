@@ -126,7 +126,7 @@ import {
 import { pole, radioTower, wires } from "./town.ts";
 
 /** how a cell behaves underfoot; the order is the game's (nk::behaviour) */
-export const BEHAVIOURS = ["walk", "solid", "water", "grass", "ledge_down", "counter", "pool"] as const;
+export const BEHAVIOURS = ["walk", "solid", "water", "grass", "ledge_down", "counter", "pool", "slide"] as const;
 export type Behaviour = (typeof BEHAVIOURS)[number];
 
 export const SHAPES = [
@@ -343,18 +343,21 @@ export class Scene {
     // the sea's edge wanders more, and long, like a tide line
     area("sea", this.sea, 5, 37, 0.05);
     area("sea", this.water, 5, 37, 0.05);
-    for (const s of input.shapes.filter((s) => s.kind === "land"))
-      this.water.fill(
-        s.x - 4,
-        s.y - 4,
-        s.x + s.w + 4,
-        s.y + s.h + 4,
-        (x, y) => {
-          const [jx, jy] = jitter(x, y, 4, 31);
-          return insidePolygon(x + 0.5 + jx, y + 0.5 + jy, s.pts);
-        },
-        0,
-      );
+    for (const s of input.shapes.filter((s) => s.kind === "land")) {
+      for (const mask of [this.water, this.sea]) {
+        mask.fill(
+          s.x - 4,
+          s.y - 4,
+          s.x + s.w + 4,
+          s.y + s.h + 4,
+          (x, y) => {
+            const [jx, jy] = jitter(x, y, 4, 31);
+            return insidePolygon(x + 0.5 + jx, y + 0.5 + jy, s.pts);
+          },
+          0,
+        );
+      }
+    }
     area("path", this.path, 4, 23, 0.05);
     area("tall_grass", this.tall, 9, 41, 0.06);
     area("tall_grass", this.heather, 9, 41, 0.06, 1, (s) => s.props.kind === "heather");

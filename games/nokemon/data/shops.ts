@@ -4,4 +4,5 @@
 export const SHOPS: Record<string, string[]> = {
   wirefield: ["jar", "salve", "remedy", "repellent"],
   gravenhurst: ["jar", "stone_jar", "salve", "thick_salve", "remedy", "repellent"],
+  brinemouth: ["jar", "stone_jar", "salve", "thick_salve", "remedy", "repellent"],
 };

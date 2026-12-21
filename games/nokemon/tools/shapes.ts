@@ -2066,9 +2066,467 @@ class Map_ {
     border: "water",
     backdrop: "ridge",
     north: "gravenhurst -18",
+    south: "brinemouth 12",
     encounters: "route3",
     pool_encounters: "route3_fossils",
   });
+}
+
+// --- brinemouth: the quay, pump house, market and a chapel across the tidal shoal ------------------
+{
+  const m = new Map_(40, 32);
+  m.poly("forest", [
+    [0, 0],
+    [6, 0],
+    [6, 4],
+    [5, 6],
+    [3, 8],
+    [0, 8],
+  ]);
+  m.poly("forest", [
+    [12, 0],
+    [40, 0],
+    [40, 5],
+    [34, 6],
+    [30, 5],
+    [24, 6],
+    [18, 5],
+    [14, 4],
+  ]);
+  m.poly("forest", [
+    [0, 9],
+    [3, 9],
+    [4, 13],
+    [3, 17],
+    [2, 21],
+    [0, 22],
+  ]);
+  m.poly("forest", [
+    [0, 29],
+    [5, 27],
+    [9, 28],
+    [12, 30],
+    [19, 31],
+    [24, 32],
+    [0, 32],
+  ]);
+  m.poly("sand", [
+    [21, 7],
+    [27, 6],
+    [33, 6],
+    [40, 5],
+    [40, 32],
+    [19, 32],
+    [18, 28],
+    [21, 24],
+    [20, 19],
+    [22, 15],
+    [21, 11],
+  ]);
+  m.poly("sea", [
+    [23, 8],
+    [27, 7.5],
+    [34, 7],
+    [40, 5],
+    [42, 5],
+    [42, 34],
+    [20, 34],
+    [20, 30],
+    [23, 27],
+    [24, 22],
+    [24, 18],
+    [23, 14],
+  ]);
+  m.poly("land", [
+    [27, 9],
+    [33, 8.5],
+    [36, 10],
+    [35, 13],
+    [35, 16],
+    [30, 16],
+    [27, 14],
+    [26, 11],
+  ]);
+  m.poly("land", [
+    [30, 21],
+    [35, 20],
+    [39, 22],
+    [39, 26],
+    [38, 29],
+    [33, 29],
+    [30, 27],
+    [28, 25],
+  ]);
+  m.poly("land", [
+    [19, 27],
+    [21, 27.5],
+    [22.8, 28.8],
+    [22.9, 30],
+    [20, 30],
+    [19, 29],
+  ]);
+  m.poly(
+    "land",
+    [
+      [21.7, 24.9],
+      [25, 24.2],
+      [29, 24],
+      [32, 25],
+      [30, 26.3],
+      [26, 26],
+      [22, 26.7],
+    ],
+    { state: "alternate" },
+  );
+  m.poly(
+    "gravel",
+    [
+      [22, 25.5],
+      [26, 24.9],
+      [29, 24.5],
+      [31, 25],
+      [30, 25.8],
+      [25, 25.7],
+      [22, 26],
+    ],
+    { state: "alternate" },
+  );
+  m.poly("gravel", [
+    [10, 15],
+    [16, 14],
+    [22, 13],
+    [23, 16],
+    [22, 21],
+    [18, 23],
+    [12, 22],
+    [9, 20],
+  ]);
+  m.line(
+    "path",
+    [
+      [8, -1],
+      [8, 4],
+      [9, 7],
+      [12, 10],
+      [12, 13],
+      [14, 16],
+      [17, 18],
+      [18, 21],
+      [16, 24],
+      [11, 25],
+      [6, 25],
+      [-1, 25],
+    ],
+    { width: "29" },
+  );
+  m.line(
+    "path",
+    [
+      [13, 17],
+      [9, 18],
+      [7, 16],
+    ],
+    { width: "16" },
+  );
+  m.line(
+    "path",
+    [
+      [16, 18],
+      [20, 19],
+      [22, 17],
+      [22, 15],
+      [27, 15],
+      [30, 15],
+      [30, 13],
+    ],
+    { width: "19" },
+  );
+  m.line(
+    "path",
+    [
+      [17, 21],
+      [19, 23],
+      [21, 25],
+      [23, 26],
+    ],
+    { width: "17" },
+  );
+  m.line(
+    "path",
+    [
+      [35, 27],
+      [34, 25],
+      [32, 25],
+    ],
+    { width: "19" },
+  );
+  m.line("wall", [
+    [16.5, 8.5],
+    [21.5, 8.5],
+    [21.5, 13.5],
+  ]);
+  m.rect("bank", 3, 8, 9, 9);
+  m.rect("steps", 10, 8, 11, 9);
+  m.rect("bank", 12, 8, 16, 9);
+
+  m.rect("house", 5, 12, 9, 15, { style: "home", door: "2", windows: "1,3" });
+  m.rect("house", 15, 10, 20, 13, { style: "shop", door: "2", windows: "1,4" });
+  m.rect("house", 5, 20, 9, 23, { style: "home", door: "2", windows: "1,3" });
+  m.rect("house", 11, 25, 15, 28, { style: "home", door: "2", windows: "1,3" });
+  m.rect("house", 27, 9, 34, 13, { style: "substation", door: "3", windows: "1,6" });
+  m.rect("house", 32, 22, 37, 25, { style: "chapel", door: "2", windows: "1,4" });
+  m.rect("boardwalk", 21, 14, 29, 15, { kind: "bog" });
+  m.rect("boardwalk", 21, 16, 22, 21, { kind: "bog" });
+  m.rect("boardwalk", 21, 21, 26, 22, { kind: "bog" });
+  m.line("wall", [
+    [23.5, 28.5],
+    [31.5, 28.5],
+  ]);
+  m.rect("boardwalk", 22, 27, 31, 27);
+  // the west end of the raised walk drops to the shore; it cannot be climbed from town
+  m.rect("ledge", 22, 28, 22, 28);
+  m.rect("solid", 21, 27, 21, 27);
+  m.rect("solid", 22, 26, 22, 26, { state: "normal" });
+  m.rect("walk", 22, 29, 22, 29);
+  m.rect("walk", 22, 25, 28, 25, { state: "alternate" });
+  m.rect("encounter", 25, 25, 26, 25, { table: "pool", state: "alternate" });
+  m.rect("furniture", 16, 15, 18, 15, { item: "bench", wood: "dark" });
+  m.rect("furniture", 17, 16, 19, 16, { item: "counter", wood: "grey", set: "scales" });
+  m.rect("furniture", 19, 17, 20, 17, { item: "crate", kind: "box" });
+  m.rect("furniture", 21, 20, 21, 20, { item: "barrel" });
+  m.rect("furniture", 23, 21, 23, 21, { item: "crate" });
+  for (const [x, y] of [
+    [4, 15],
+    [11, 14],
+    [14, 20],
+    [18, 28],
+    [13, 29],
+    [25, 11],
+  ])
+    m.at("pine", x, y);
+  for (const [x, y] of [
+    [19, 25],
+    [23, 30],
+    [35, 27],
+    [37, 26],
+    [31, 21],
+  ])
+    m.at("rock", x, y);
+  m.at("lantern", 11, 18);
+  m.at("signpost", 9, 4);
+  m.at("signpost", 3, 24);
+  m.at("signpost", 21, 24);
+  m.at("fishing_rod", 26, 22);
+
+  m.obj({ name: "lantern", type: "sign", x: 11, y: 18, props: { script: "lantern" } });
+  m.obj({ name: "lantern_glow", type: "light", x: 11, y: 18 });
+  m.obj({ name: "harbour_sign", type: "sign", x: 9, y: 4, props: { script: "brinemouth_sign" } });
+  m.obj({ name: "route4_sign", type: "sign", x: 3, y: 24, props: { script: "brinemouth_route4" } });
+  m.obj({ name: "tide_sign", type: "sign", x: 21, y: 24, props: { script: "brinemouth_tide" } });
+  m.obj({
+    name: "widow_door",
+    type: "warp",
+    x: 7,
+    y: 15,
+    props: { to: "brinemouth_widow", dest: "widow_exit", exit: "down" },
+  });
+  m.obj({
+    name: "shop_door",
+    type: "warp",
+    x: 17,
+    y: 13,
+    props: { to: "brinemouth_shop", dest: "shop_exit", exit: "down" },
+  });
+  m.obj({
+    name: "gym_door",
+    type: "warp",
+    x: 30,
+    y: 13,
+    props: { to: "brinemouth_gym", dest: "gym_exit", exit: "down" },
+  });
+  m.obj({ name: "chapel_door", type: "sign", x: 34, y: 25, props: { script: "drowned_door" } });
+  m.obj({ name: "chapel_return", type: "spot", x: 34, y: 26, props: { facing: "down" } });
+  m.obj({
+    name: "fishwife",
+    type: "npc",
+    x: 18,
+    y: 14,
+    props: { sprite: "fishwife", facing: "down", script: "brinemouth_fishwife" },
+  });
+  m.obj({
+    name: "fisher",
+    type: "npc",
+    x: 26,
+    y: 22,
+    props: { sprite: "fisher", facing: "right", script: "brinemouth_fisher" },
+  });
+  m.write("brinemouth", {
+    display: "Brinemouth",
+    border: "water",
+    backdrop: "shore",
+    variant: "tide",
+    north: "route3 -12",
+    pool_encounters: "brinemouth_shallows",
+  });
+}
+
+// --- the pump house: the lower and upper basins share a pump; dry landings link the wet planks -----
+{
+  const m = new Map_(17, 19);
+  m.rect("room", 0, 0, 16, 18, {
+    doors: "8",
+    wall: "concrete",
+    wall_tint: "slate",
+    dado: "tile",
+    dado_tint: "teal",
+    floor: "concrete",
+    floor_tint: "slate",
+    damp: "0.55",
+  });
+  m.rect("furniture", 1, 0, 15, 1, { item: "cable_tray" });
+  m.rect("furniture", 1, 2, 3, 2, { item: "switchgear" });
+  m.rect("furniture", 13, 2, 15, 2, { item: "switchgear" });
+  for (const state of ["normal", "alternate"]) {
+    m.rect("furniture", 2, 11, 7, 13, { item: "basin", lane: "3", flooded: String(state === "normal"), state });
+    m.rect("furniture", 9, 5, 14, 8, { item: "basin", lane: "3", flooded: String(state === "alternate"), state });
+  }
+  m.rect("solid", 0, 5, 8, 8);
+  m.rect("solid", 15, 5, 16, 8);
+  m.rect("solid", 0, 11, 1, 13);
+  m.rect("solid", 8, 11, 16, 13);
+  m.rect("furniture", 0, 5, 8, 5, { item: "railing" });
+  m.rect("furniture", 0, 8, 8, 8, { item: "railing" });
+  m.rect("furniture", 15, 5, 16, 5, { item: "railing" });
+  m.rect("furniture", 15, 8, 16, 8, { item: "railing" });
+  m.rect("furniture", 0, 11, 1, 11, { item: "railing" });
+  m.rect("furniture", 8, 11, 16, 11, { item: "railing" });
+  m.rect("furniture", 8, 13, 16, 13, { item: "railing" });
+  for (const y of [4, 10, 14]) m.rect("furniture", 1, y, 15, y, { item: "hazard" });
+  m.rect("furniture", 7, 15, 7, 15, { item: "switch" });
+  m.rect("furniture", 8, 9, 8, 9, { item: "switch" });
+  m.rect("furniture", 8, 17, 8, 17, { item: "mat" });
+  m.rect("furniture", 2, 16, 2, 16, { item: "crate" });
+  m.rect("furniture", 14, 16, 15, 16, { item: "crate" });
+  m.obj({ name: "gym_exit", type: "warp", x: 8, y: 18, props: { to: "brinemouth", dest: "gym_door", exit: "up" } });
+  m.obj({ name: "guide", type: "sign", x: 9, y: 17, props: { script: "brine_gym_sign" } });
+  m.obj({ name: "pump_lower", type: "sign", x: 7, y: 15, props: { script: "brine_pump" } });
+  m.obj({ name: "pump_middle", type: "sign", x: 8, y: 9, props: { script: "brine_pump" } });
+  m.obj({
+    name: "nellie",
+    type: "npc",
+    x: 4,
+    y: 16,
+    props: { sprite: "deckhand", facing: "right", script: "nellie_gym", trainer: "nellie", sight: "2" },
+  });
+  m.obj({
+    name: "kit",
+    type: "npc",
+    x: 10,
+    y: 9,
+    props: { sprite: "deckhand", facing: "down", script: "kit_gym", trainer: "kit", sight: "1" },
+  });
+  m.obj({
+    name: "old_gil",
+    type: "npc",
+    x: 11,
+    y: 3,
+    props: { sprite: "old_gil", facing: "down", script: "old_gil_gym" },
+  });
+  m.write("brinemouth_gym", { indoor: "true", border: "void", backdrop: "substation", variant: "brine_lower_drained" });
+}
+
+// --- drowned chapel: the font and the stone beneath the window -------------------------------------
+{
+  const m = new Map_(15, 14);
+  m.rect("room", 1, 0, 13, 13, {
+    doors: "6",
+    wall: "stone",
+    wall_tint: "slate",
+    floor: "flagstones",
+    floor_tint: "teal",
+    damp: "0.9",
+  });
+  m.rect("furniture", 6, 0, 8, 1, { item: "window", view: "stained" });
+  m.rect("furniture", 4, 5, 4, 5, { item: "broken_chair" });
+  m.rect("furniture", 2, 7, 5, 7, { item: "bench", wood: "grey" });
+  m.rect("furniture", 9, 7, 12, 7, { item: "bench", wood: "grey" });
+  m.rect("furniture", 2, 9, 4, 9, { item: "bench", wood: "grey" });
+  m.rect("furniture", 10, 10, 10, 10, { item: "broken_chair" });
+  m.rect("furniture", 5, 3, 9, 3, { item: "table", wood: "grey", set: "cloth" });
+  m.rect("furniture", 10, 1, 12, 1, { item: "marks" });
+  m.rect("furniture", 2, 6, 3, 9, { item: "cables" });
+  m.rect("furniture", 12, 3, 12, 3, { item: "crate", kind: "box" });
+  m.rect("furniture", 5, 4, 5, 4, { item: "font" });
+  m.rect("furniture", 11, 5, 11, 5, { item: "hagstone" });
+  m.obj({
+    name: "chapel_exit",
+    type: "warp",
+    x: 7,
+    y: 13,
+    props: { to: "brinemouth", dest: "chapel_return", exit: "up" },
+  });
+  m.obj({ name: "font", type: "sign", x: 5, y: 4, props: { script: "psalmon_chapel" } });
+  m.obj({ name: "hagstone", type: "sign", x: 11, y: 5, props: { script: "hagstone_chapel" } });
+  m.write("brinemouth_chapel", { display: "Drowned Chapel", indoor: "true", border: "void", backdrop: "chapel" });
+}
+
+// --- keeper's cottage and fish market shop --------------------------------------------------------
+{
+  const m = new Map_(11, 9);
+  m.rect("room", 1, 0, 9, 8, {
+    doors: "4",
+    wall: "wallpaper",
+    paper: "stripe",
+    wall_tint: "blue",
+    floor: "boards",
+    floor_tint: "grey",
+    damp: "0.4",
+  });
+  m.rect("furniture", 2, 0, 4, 1, { item: "window", view: "fog", curtains: "wine" });
+  m.rect("furniture", 6, 0, 8, 1, { item: "map" });
+  m.rect("furniture", 6, 2, 8, 2, { item: "dresser" });
+  m.rect("furniture", 2, 2, 2, 2, { item: "stove" });
+  m.rect("furniture", 3, 5, 7, 6, { item: "rug", tint: "wine" });
+  m.rect("furniture", 4, 5, 6, 5, { item: "table", wood: "dark", set: "tea" });
+  m.rect("furniture", 7, 4, 7, 4, { item: "armchair" });
+  m.obj({
+    name: "widow",
+    type: "npc",
+    x: 7,
+    y: 5,
+    props: { sprite: "widow", facing: "down", script: "brinemouth_widow" },
+  });
+  m.obj({ name: "widow_exit", type: "warp", x: 5, y: 8, props: { to: "brinemouth", dest: "widow_door", exit: "up" } });
+  m.write("brinemouth_widow", { indoor: "true", border: "void", backdrop: "town" });
+}
+
+{
+  const m = new Map_(12, 10);
+  m.rect("room", 1, 0, 10, 9, {
+    doors: "5",
+    wall: "tile",
+    wall_tint: "teal",
+    dado: "panelling",
+    dado_tint: "wood",
+    floor: "boards",
+    floor_tint: "grey",
+    damp: "0.55",
+  });
+  m.rect("furniture", 2, 2, 5, 2, { item: "shop_shelf" });
+  m.rect("furniture", 7, 2, 9, 2, { item: "shop_shelf" });
+  m.rect("furniture", 2, 4, 5, 4, { item: "counter", wood: "grey", set: "scales" });
+  m.rect("furniture", 7, 4, 9, 4, { item: "bench", wood: "grey" });
+  m.rect("furniture", 2, 6, 2, 6, { item: "barrel" });
+  m.rect("furniture", 8, 6, 9, 6, { item: "crate", kind: "box" });
+  m.obj({
+    name: "clerk",
+    type: "npc",
+    x: 4,
+    y: 3,
+    props: { sprite: "clerk", facing: "down", script: "brinemouth_market" },
+  });
+  m.obj({ name: "shop_exit", type: "warp", x: 6, y: 9, props: { to: "brinemouth", dest: "shop_door", exit: "up" } });
+  m.write("brinemouth_shop", { indoor: "true", border: "void", backdrop: "town" });
 }
 
 // --- gravenhurst chapel: four candles along the aisle, with willow waiting below the altar ----------

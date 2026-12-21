@@ -37,6 +37,8 @@ export const TRAINER_CLASSES: Record<string, TrainerClass> = {
   gravedigger: { name: "Gravedigger", prize: 24, ai: "route", sprite: "gravedigger" },
   climber: { name: "Climber", prize: 26, ai: "route", sprite: "climber" },
   fossil_hunter: { name: "Fossil Hunter", prize: 24, ai: "route", sprite: "fossil_hunter" },
+  deckhand: { name: "Deckhand", prize: 28, ai: "gym", sprite: "deckhand" },
+  old_gil: { name: "Leader", prize: 80, ai: "leader", sprite: "old_gil" },
 };
 
 export const TRAINERS: Record<string, Trainer> = {
@@ -212,5 +214,34 @@ export const TRAINERS: Record<string, Trainer> = {
       ["cairnstack", 24],
     ],
     lose: "Then it's a good thing I never bet my best finds.",
+  },
+  nellie: {
+    class: "deckhand",
+    name: "Nellie",
+    party: [
+      ["glasseel", 27],
+      ["sealskin", 28],
+    ],
+    lose: "Steady on. You've got better sea legs than me.",
+  },
+  kit: {
+    class: "deckhand",
+    name: "Kit",
+    party: [
+      ["glowjel", 27],
+      ["lampreel", 29],
+    ],
+    lose: "Should've stuck to keeping the gauges.",
+  },
+  old_gil: {
+    class: "old_gil",
+    name: "Old Gil",
+    party: [
+      ["bellhermit", 31],
+      ["tidelamp", 31],
+      ["lampreel", 31],
+      ["sluicefang", 34],
+    ],
+    lose: "Hah! I'd take you out in a rough sea any day.",
   },
 };

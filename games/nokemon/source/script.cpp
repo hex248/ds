@@ -1,5 +1,7 @@
 #include "script.h"
 
+#include "clock.h"
+
 #include "bn_math.h"
 
 #include "actor.h"
@@ -308,6 +310,10 @@ void script::update(field& host)
 
         case op::ifcandles_:
             _pc = host.candles_lit() ? u16(_pc + 1) : _pc + 3;
+            break;
+
+        case op::iflowtide_:
+            _pc = clock::low_tide() ? u16(_pc + 1) : _pc + 3;
             break;
 
         case op::shop_:

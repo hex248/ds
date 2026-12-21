@@ -168,7 +168,7 @@ namespace
 
     [[nodiscard]] bool walkable(behaviour b)
     {
-        return b == behaviour::walk || b == behaviour::grass || b == behaviour::pool;
+        return b == behaviour::walk || b == behaviour::grass || b == behaviour::pool || b == behaviour::slide;
     }
 
     [[nodiscard]] bool shown(const npc_data& data)
@@ -661,8 +661,19 @@ void field::_load(int map)
         _find_surf();
     }
 
-    _ground->load(data.ground, data);
-    _over->load(data.over, data);
+    bool alternate = _wants_variant(data);
+    if(data.variant && data.variant->condition == -2)
+    {
+        int x = _player.x();
+        int y = _player.y();
+        if(x >= 0 && y >= 0 && x < data.width && y < data.height)
+        {
+            int index = y * data.width + x;
+            // resume a save that was made while standing on the exposed causeway
+            alternate |= ! walkable(data.behaviours[index]) && walkable(data.variant->behaviours[index]);
+        }
+    }
+    _set_layout(data, alternate);
 
     _npcs.clear();
 
@@ -709,13 +720,48 @@ void field::_load(int map)
 
 void field::_arrive(int map, int x, int y, direction facing)
 {
+    _player.place(x, y);
+    _player.face(facing);
+
     if(map != _map)
     {
         _load(map);
     }
+}
 
-    _player.place(x, y);
-    _player.face(facing);
+bool field::_wants_variant(const map_data& data) const
+{
+    if(const map_variant* variant = data.variant)
+    {
+        return variant->condition == -2 ? clock::low_tide() : state().flags[variant->condition];
+    }
+    return false;
+}
+
+void field::_set_layout(const map_data& data, bool alternate)
+{
+    _ground->load(alternate ? data.variant->ground : data.ground, data);
+    _over->load(alternate ? data.variant->over : data.over, data);
+    _variant_active = alternate;
+}
+
+void field::_update_layout()
+{
+    const map_data& data = _data();
+    bool alternate = _wants_variant(data);
+    if(alternate == _variant_active || _player.moving())
+    {
+        return;
+    }
+
+    const behaviour* cells = alternate ? data.variant->behaviours : data.behaviours;
+    int x = _player.x();
+    int y = _player.y();
+    if(x >= 0 && y >= 0 && x < data.width && y < data.height && walkable(cells[y * data.width + x]))
+    {
+        // wait for the player to clear a cell before flooding it
+        _set_layout(data, alternate);
+    }
 }
 
 behaviour field::_behaviour_at(int x, int y) const
@@ -724,7 +770,8 @@ behaviour field::_behaviour_at(int x, int y) const
 
     if(x >= 0 && y >= 0 && x < data.width && y < data.height)
     {
-        return data.behaviours[y * data.width + x];
+        const behaviour* cells = _variant_active ? data.variant->behaviours : data.behaviours;
+        return cells[y * data.width + x];
     }
 
     // past an edge: the connected map's tile, if it joins there
@@ -772,7 +819,8 @@ behaviour field::_behaviour_at(int x, int y) const
         return behaviour::solid;
     }
 
-    return other.behaviours[ny * other.width + nx];
+    const behaviour* cells = _wants_variant(other) ? other.variant->behaviours : other.behaviours;
+    return cells[ny * other.width + nx];
 }
 
 bool field::_free(int x, int y) const
@@ -815,6 +863,7 @@ void field::update()
     }
 
     _update_fade();
+    _update_layout();
 
     if(_fade_in)
     {
@@ -1037,6 +1086,18 @@ void field::_stepped()
         return;
     }
 
+    behaviour underfoot = _behaviour_at(x, y);
+    if(underfoot == behaviour::slide)
+    {
+        direction facing = _player.facing();
+        offset step = step_of(facing);
+        if(_free(x + step.x, y + step.y))
+        {
+            _player.step(facing, run_speed);
+        }
+        return;
+    }
+
     for(const trigger_data& trigger : data.triggers)
     {
         if(x >= trigger.x && y >= trigger.y && x < trigger.x + trigger.width && y < trigger.y + trigger.height &&
@@ -1060,7 +1121,6 @@ void field::_stepped()
         return;
     }
 
-    behaviour underfoot = _behaviour_at(x, y);
     int table = underfoot == behaviour::grass ? data.encounters : underfoot == behaviour::pool ? data.pool_encounters : -1;
 
     if(table >= 0 && first_able() >= 0)

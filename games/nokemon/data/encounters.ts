@@ -121,6 +121,19 @@ export const ENCOUNTERS: Record<string, Table> = {
       { monster: "brocklet", min: 20, max: 21, weight: 20 },
     ],
   },
+  brinemouth_shallows: {
+    rate: 16,
+    day: [
+      { monster: "sealskin", min: 23, max: 27, weight: 40 },
+      { monster: "shriekgull", min: 23, max: 27, weight: 35 },
+      { monster: "lampreel", min: 24, max: 27, weight: 25 },
+    ],
+    night: [
+      { monster: "sealskin", min: 24, max: 27, weight: 35 },
+      { monster: "lampreel", min: 25, max: 28, weight: 45 },
+      { monster: "shriekgull", min: 23, max: 26, weight: 20 },
+    ],
+  },
   greywash_dunes: {
     rate: 20,
     day: [
