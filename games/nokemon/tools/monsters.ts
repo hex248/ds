@@ -2,6 +2,7 @@
 // player's side, seen from behind: each shows its defining feature). by the names data/monsters.ts
 // uses for art.
 
+import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -259,6 +260,18 @@ const STAND_INS: Record<string, string> = {
   statikit: "ashling",
   antennare: "ashling",
 };
+
+// the rest are drawn in the bible, one file each (tools/bible/<id>.cjs), exporting `<id>` (the front)
+// and `<id>Back`; until a monster's file exists it borrows its stand-in's art
+for (const id of Object.keys(STAND_INS)) {
+  const file = new URL(`./bible/${id}.cjs`, import.meta.url);
+  if (ART[id] || !existsSync(file)) continue;
+  ART[id] = () => {
+    const drawn = require(file.pathname);
+    return { front: [fit(drawn[id], FRONT), fit(breathe(drawn[id]), FRONT)], back: fit(drawn[`${id}Back`], BACK) };
+  };
+  delete STAND_INS[id];
+}
 
 /** the name of the art a monster is drawn with: its own, or its stand-in's */
 export function artOf(id: string): string {
