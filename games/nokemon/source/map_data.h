@@ -104,6 +104,8 @@ struct connection_data
     int8_t map;
     // where the other map's first column (north, south) or row (west, east) is in this one
     int8_t offset;
+    // -1 for an open connection; otherwise the flag that opens it
+    int16_t locked;
 };
 
 // a painted layer (tools/canvas.ts): its 8x8 4bpp tiles, and its cells row by row, each a tile index

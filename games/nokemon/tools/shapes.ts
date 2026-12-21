@@ -577,6 +577,28 @@ class Map_ {
     [41, 27],
     [-1, 27],
   ]);
+  m.poly(
+    "land",
+    [
+      [34.8, 12.3],
+      [37.6, 10],
+      [42.5, 9.8],
+      [43, 13.8],
+      [41, 14.9],
+      [37.2, 14.8],
+      [35.1, 14],
+    ],
+    { state: "alternate" },
+  );
+  m.line(
+    "path",
+    [
+      [35, 13],
+      [37.2, 12.3],
+      [40.5, 11.4],
+    ],
+    { width: "25", state: "alternate" },
+  );
   m.poly("rock_pool", [
     [1.4, 15.6],
     [6.8, 15.2],
@@ -596,6 +618,7 @@ class Map_ {
   m.obj({ name: "beach_sign", type: "sign", x: 21, y: 5, props: { script: "beach_sign" } });
   m.at("signpost", 21, 5);
   m.obj({ name: "lighthouse_door", type: "sign", x: 35, y: 11, props: { script: "lighthouse_door" } });
+  m.obj({ name: "lighthouse_return", type: "spot", x: 35, y: 12, props: { facing: "down" } });
   m.obj({ name: "wreck_bow", type: "sign", x: 11, y: 17, props: { script: "wreck" } });
   m.obj({ name: "wreck_stern", type: "sign", x: 13, y: 17, props: { script: "wreck" } });
   // edith, a step ahead of the player as they come off the boardwalk; the cloak down the beach
@@ -620,6 +643,9 @@ class Map_ {
     backdrop: "shore",
     border: "forest",
     north: "hollowmere 4",
+    east: "route4 -26",
+    east_locked: "badge_tide",
+    variant: "badge_tide",
   });
 }
 
@@ -2360,13 +2386,362 @@ class Map_ {
     y: 22,
     props: { sprite: "fisher", facing: "right", script: "brinemouth_fisher" },
   });
+  m.obj({
+    name: "coast_gate",
+    type: "trigger",
+    x: 1,
+    y: 22,
+    w: 1,
+    h: 6,
+    props: { script: "coast_road_blocked", unless: "badge_tide" },
+  });
   m.write("brinemouth", {
     display: "Brinemouth",
     border: "water",
     backdrop: "shore",
     variant: "tide",
     north: "route3 -12",
+    west: "route4 21",
+    west_locked: "badge_tide",
     pool_encounters: "brinemouth_shallows",
+  });
+}
+
+// --- route 4: the exposed sea wall, salt pools and the old lifeboat slip ---------------------------
+{
+  const m = new Map_(60, 44);
+  m.poly("forest", [
+    [0, 0],
+    [56, 0],
+    [55, 3],
+    [50, 4],
+    [47, 6],
+    [44, 6],
+    [41, 10],
+    [36, 12],
+    [32, 15],
+    [27, 17],
+    [25, 21],
+    [20, 22],
+    [17, 25],
+    [13, 27],
+    [9, 29],
+    [5, 30],
+    [0, 32],
+  ]);
+  m.poly("forest", [
+    [57, 0],
+    [60, 0],
+    [60, 2],
+    [57, 2],
+  ]);
+  m.poly("sand", [
+    [0, 33],
+    [7, 32],
+    [12, 29],
+    [17, 27],
+    [22, 25],
+    [27, 21],
+    [33, 17],
+    [39, 15],
+    [45, 10],
+    [52, 8],
+    [57, 4],
+    [60, 4],
+    [60, 44],
+    [0, 44],
+  ]);
+  m.poly("sea", [
+    [0, 41],
+    [5, 41],
+    [10, 39],
+    [14, 39],
+    [19, 35],
+    [23, 34],
+    [27, 30],
+    [31, 29],
+    [35, 26],
+    [40, 26],
+    [43, 23],
+    [47, 20],
+    [50, 18],
+    [53, 13],
+    [56, 11],
+    [60, 9],
+    [62, 9],
+    [62, 46],
+    [-2, 46],
+    [-2, 41],
+  ]);
+  m.line(
+    "path",
+    [
+      [-1, 37],
+      [4, 37],
+      [8, 35],
+      [12, 35],
+      [16, 33],
+      [20, 32],
+      [24, 28],
+      [29, 24],
+      [33, 23],
+      [37, 20],
+      [42, 18],
+      [47, 14],
+      [50, 11],
+      [54, 7],
+      [58, 4],
+      [61, 4],
+    ],
+    { width: "25" },
+  );
+  m.line(
+    "path",
+    [
+      [24, 28],
+      [20, 27],
+      [15, 30],
+      [13, 33],
+    ],
+    { width: "14" },
+  );
+  m.line(
+    "path",
+    [
+      [39, 19],
+      [42, 20],
+      [42, 23],
+      [41, 25],
+      [40, 27],
+    ],
+    { width: "15" },
+  );
+  m.line("wall", [
+    [2.5, 39.5],
+    [9.5, 39.5],
+    [9.5, 38.5],
+    [14.5, 38.5],
+    [14.5, 37.5],
+    [17.5, 37.5],
+  ]);
+  m.line("wall", [
+    [19.5, 35.5],
+    [22.5, 35.5],
+    [22.5, 33.5],
+    [25.5, 33.5],
+    [25.5, 31.5],
+    [27.5, 31.5],
+  ]);
+  m.line("wall", [
+    [28.5, 29.5],
+    [31.5, 29.5],
+    [31.5, 27.5],
+    [36.5, 27.5],
+  ]);
+  m.line("wall", [
+    [46.5, 19.5],
+    [48.5, 19.5],
+    [48.5, 17.5],
+    [50.5, 17.5],
+  ]);
+  m.poly("rock_pool", [
+    [11, 30],
+    [15, 28],
+    [19, 26.5],
+    [22, 27],
+    [22, 29],
+    [18, 31],
+    [16, 33],
+    [12, 33],
+    [10.5, 32],
+  ]);
+  m.poly("rock_pool", [
+    [29, 19],
+    [33, 17.5],
+    [37, 16],
+    [40, 16.5],
+    [40, 18],
+    [36, 20],
+    [33, 21],
+    [30, 21.5],
+  ]);
+  m.poly("rock_pool", [
+    [44, 19],
+    [46, 18.5],
+    [48, 16],
+    [49, 15.5],
+    [50, 16],
+    [48, 19],
+    [45, 21],
+  ]);
+  m.poly("dune_grass", [
+    [1, 33],
+    [6, 31.5],
+    [9, 31],
+    [9, 33.5],
+    [6, 35],
+    [2, 35],
+  ]);
+  m.poly("dune_grass", [
+    [24, 23],
+    [28, 20],
+    [31, 20],
+    [31, 22],
+    [27, 24],
+    [25, 26],
+  ]);
+  m.poly("dune_grass", [
+    [36, 23],
+    [38, 21],
+    [40, 21],
+    [40, 24],
+    [39, 25],
+    [36, 25],
+  ]);
+  m.poly("dune_grass", [
+    [50, 8],
+    [54, 5.5],
+    [56, 6],
+    [55, 8],
+    [52, 10],
+    [50, 10],
+  ]);
+  m.poly("dune_grass", [
+    [52, 13],
+    [54, 11],
+    [56, 11],
+    [55, 13],
+    [53, 15],
+    [51, 15],
+  ]);
+  for (const [x, y] of [
+    [5, 33],
+    [10, 33],
+    [23, 25],
+    [27, 24],
+    [36, 22],
+    [44, 13],
+    [52, 6],
+    [58, 7],
+  ])
+    m.at("pine", x, y);
+  for (const [x, y] of [
+    [3, 38],
+    [10, 37],
+    [23, 32],
+    [32, 26],
+    [35, 25],
+    [45, 17],
+    [54, 11],
+    [58, 8],
+  ])
+    m.at("rock", x, y);
+  m.rect("house", 41, 13, 45, 16, { style: "shut", door: "2", windows: "1,3" });
+  m.rect("steps", 40, 24, 42, 25);
+  m.rect("boardwalk", 40, 26, 42, 28, { kind: "bog" });
+  m.at("signpost", 3, 36);
+  m.at("signpost", 56, 5);
+  m.at("signpost", 43, 23);
+  m.obj({ name: "greywash_sign", type: "sign", x: 3, y: 36, props: { script: "route4_west" } });
+  m.obj({ name: "brinemouth_sign", type: "sign", x: 56, y: 5, props: { script: "route4_east" } });
+  m.obj({ name: "lifeboat_slip", type: "sign", x: 43, y: 23, props: { script: "route4_slip" } });
+  m.obj({ name: "boathouse", type: "sign", x: 43, y: 16, props: { script: "route4_boathouse" } });
+  m.obj({
+    name: "ossie",
+    type: "npc",
+    x: 8,
+    y: 34,
+    props: { sprite: "beachcomber", facing: "down", script: "ossie", trainer: "ossie", sight: "3" },
+  });
+  m.obj({
+    name: "netta",
+    type: "npc",
+    x: 33,
+    y: 24,
+    props: { sprite: "fisher", facing: "up", script: "netta", trainer: "netta", sight: "3" },
+  });
+  m.write("route4", {
+    display: "Route 4",
+    border: "water",
+    backdrop: "shore",
+    encounters: "route4_dunes",
+    pool_encounters: "route4_salt_pools",
+    west: "greywash_shore 26",
+    west_locked: "badge_tide",
+    east: "brinemouth -21",
+    east_locked: "badge_tide",
+  });
+}
+
+// --- the lighthouse on greywash shore: a keeper's room below the old lens --------------------------
+{
+  const m = new Map_(11, 10);
+  m.rect("room", 1, 0, 9, 9, {
+    doors: "4",
+    wall: "stone",
+    wall_tint: "slate",
+    floor: "flagstones",
+    floor_tint: "stone",
+    damp: "0.75",
+  });
+  m.rect("furniture", 2, 0, 4, 1, { item: "window", view: "fog", wood: "dark" });
+  m.rect("furniture", 5, 0, 7, 1, { item: "map" });
+  m.rect("furniture", 8, 2, 8, 2, { item: "stairs_up" });
+  m.rect("furniture", 2, 3, 4, 3, { item: "desk", wood: "dark", set: "papers" });
+  m.rect("furniture", 2, 2, 2, 2, { item: "stove" });
+  m.rect("furniture", 2, 6, 2, 6, { item: "crate", kind: "box" });
+  m.rect("furniture", 7, 5, 9, 5, { item: "bench", wood: "grey" });
+  m.rect("furniture", 3, 6, 7, 7, { item: "papers" });
+  m.obj({
+    name: "landing_exit",
+    type: "warp",
+    x: 5,
+    y: 9,
+    props: { to: "greywash_shore", dest: "lighthouse_return", exit: "up" },
+  });
+  m.obj({
+    name: "lantern_stairs",
+    type: "warp",
+    x: 8,
+    y: 2,
+    props: { to: "lighthouse_lantern", dest: "landing_stairs", exit: "down" },
+  });
+  m.obj({ name: "keeper_log", type: "sign", x: 3, y: 3, props: { script: "keeper_log" } });
+  m.write("lighthouse_landing", { display: "Greywash Lighthouse", indoor: "true", border: "void", backdrop: "chapel" });
+}
+
+{
+  const m = new Map_(11, 10);
+  m.rect("room", 1, 0, 9, 9, {
+    wall: "panelling",
+    wall_tint: "slate",
+    floor: "boards",
+    floor_tint: "grey",
+    damp: "0.55",
+  });
+  m.rect("furniture", 2, 0, 4, 1, { item: "window", view: "fog", wood: "dark" });
+  m.rect("furniture", 6, 0, 8, 1, { item: "window", view: "fog", wood: "dark" });
+  m.rect("furniture", 4, 3, 6, 3, { item: "fresnel" });
+  m.rect("furniture", 3, 4, 7, 4, { item: "hazard" });
+  m.rect("furniture", 2, 6, 3, 6, { item: "railing" });
+  m.rect("furniture", 7, 6, 8, 6, { item: "railing" });
+  m.rect("furniture", 5, 8, 5, 8, { item: "stairs_down" });
+  m.rect("furniture", 5, 5, 7, 5, { item: "cables" });
+  m.obj({
+    name: "landing_stairs",
+    type: "warp",
+    x: 5,
+    y: 8,
+    props: { to: "lighthouse_landing", dest: "lantern_stairs", exit: "up" },
+  });
+  for (const x of [4, 5, 6])
+    m.obj({ name: `lens_${x}`, type: "sign", x, y: 3, props: { script: "lensgeist_lantern" } });
+  m.write("lighthouse_lantern", {
+    display: "Greywash Lighthouse",
+    indoor: "true",
+    border: "void",
+    backdrop: "lantern_room",
+    rare: "lensgeist",
   });
 }
 

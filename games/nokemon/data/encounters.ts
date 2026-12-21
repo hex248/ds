@@ -134,6 +134,34 @@ export const ENCOUNTERS: Record<string, Table> = {
       { monster: "shriekgull", min: 23, max: 26, weight: 20 },
     ],
   },
+  route4_dunes: {
+    rate: 20,
+    day: [
+      { monster: "shriekgull", min: 28, max: 32, weight: 50 },
+      { monster: "sealskin", min: 27, max: 31, weight: 32 },
+      { monster: "heathadder", min: 28, max: 31, weight: 18 },
+    ],
+    night: [
+      { monster: "sealskin", min: 28, max: 32, weight: 38 },
+      { monster: "pyrevixen", min: 28, max: 32, weight: 36 },
+      { monster: "shriekgull", min: 28, max: 30, weight: 26 },
+    ],
+  },
+  route4_salt_pools: {
+    rate: 18,
+    day: [
+      { monster: "lampreel", min: 28, max: 32, weight: 42 },
+      { monster: "coilet", min: 25, max: 27, weight: 24 },
+      { monster: "sealskin", min: 29, max: 32, weight: 24 },
+      { monster: "bellhermit", min: 30, max: 32, weight: 10 },
+    ],
+    night: [
+      { monster: "glowjel", min: 23, max: 25, weight: 32 },
+      { monster: "lampreel", min: 29, max: 32, weight: 30 },
+      { monster: "tidelamp", min: 29, max: 32, weight: 23 },
+      { monster: "ammonarch", min: 30, max: 33, weight: 15 },
+    ],
+  },
   greywash_dunes: {
     rate: 20,
     day: [

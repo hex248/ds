@@ -39,6 +39,8 @@ export const TRAINER_CLASSES: Record<string, TrainerClass> = {
   fossil_hunter: { name: "Fossil Hunter", prize: 24, ai: "route", sprite: "fossil_hunter" },
   deckhand: { name: "Deckhand", prize: 28, ai: "gym", sprite: "deckhand" },
   old_gil: { name: "Leader", prize: 80, ai: "leader", sprite: "old_gil" },
+  beachcomber: { name: "Beachcomber", prize: 24, ai: "route", sprite: "beachcomber" },
+  fisher: { name: "Fisher", prize: 26, ai: "route", sprite: "fisher" },
 };
 
 export const TRAINERS: Record<string, Trainer> = {
@@ -243,5 +245,23 @@ export const TRAINERS: Record<string, Trainer> = {
       ["sluicefang", 34],
     ],
     lose: "Hah! I'd take you out in a rough sea any day.",
+  },
+  ossie: {
+    class: "beachcomber",
+    name: "Ossie",
+    party: [
+      ["coilet", 31],
+      ["shriekgull", 32],
+    ],
+    lose: "Fair enough. You can have first pick of whatever washes up.",
+  },
+  netta: {
+    class: "fisher",
+    name: "Netta",
+    party: [
+      ["lampreel", 31],
+      ["bellhermit", 33],
+    ],
+    lose: "There goes the best catch I've had all week.",
   },
 };

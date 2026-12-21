@@ -796,7 +796,7 @@ behaviour field::_behaviour_at(int x, int y) const
         link = &data.east;
     }
 
-    if(! link || link->map < 0)
+    if(! link || link->map < 0 || (link->locked >= 0 && ! state().flags[link->locked]))
     {
         return behaviour::solid;
     }

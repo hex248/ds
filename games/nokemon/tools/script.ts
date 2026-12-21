@@ -113,6 +113,8 @@ const FLAG_ORDER = [
   "psalmon_resting",
   "hagstone_caught",
   "hagstone_resting",
+  "lensgeist_caught",
+  "lensgeist_resting",
 ];
 
 /** the text box's line width in pixels and its lines per page */

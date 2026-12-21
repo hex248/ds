@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="32">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="35">
  <properties>
   <property name="display" value="Greywash Shore"/>
   <property name="encounters" value="greywash_dunes"/>
@@ -7,6 +7,9 @@
   <property name="backdrop" value="shore"/>
   <property name="border" value="forest"/>
   <property name="north" value="hollowmere 4"/>
+  <property name="east" value="route4 -26"/>
+  <property name="east_locked" value="badge_tide"/>
+  <property name="variant" value="badge_tide"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/greywash_shore.png" width="640" height="416"/>
@@ -59,57 +62,75 @@
   <object id="16" name="sea_1" type="sea" x="-16" y="330">
    <polygon points="0,0 67,-7 154,-16 230,-8 317,-18 403,-7 490,-20 557,-39 598,-80 611,-132 621,-192 672,-199 672,102 0,102"/>
   </object>
-  <object id="17" name="rock_pool_1" type="rock_pool" x="22" y="250">
+  <object id="17" name="land_1" type="land" x="557" y="197">
+   <properties>
+    <property name="state" value="alternate"/>
+   </properties>
+   <polygon points="0,0 45,-37 123,-40 131,24 99,41 38,40 5,27"/>
+  </object>
+  <object id="18" name="path_2" type="path" x="560" y="208">
+   <properties>
+    <property name="width" value="25"/>
+    <property name="state" value="alternate"/>
+   </properties>
+   <polyline points="0,0 35,-11 88,-26"/>
+  </object>
+  <object id="19" name="rock_pool_1" type="rock_pool" x="22" y="250">
    <polygon points="0,0 87,-7 109,28 100,96 -3,99 -12,41"/>
   </object>
-  <object id="18" name="wreck_1" type="wreck" x="144" y="240" width="96" height="48"/>
-  <object id="19" name="lighthouse_1" type="lighthouse" x="544" y="144" width="48" height="48">
+  <object id="20" name="wreck_1" type="wreck" x="144" y="240" width="96" height="48"/>
+  <object id="21" name="lighthouse_1" type="lighthouse" x="544" y="144" width="48" height="48">
    <properties>
     <property name="door" value="1"/>
     <property name="height" value="120"/>
    </properties>
   </object>
-  <object id="20" name="rock_1" type="rock" x="264" y="280">
+  <object id="22" name="rock_1" type="rock" x="264" y="280">
    <point/>
   </object>
-  <object id="21" name="rock_2" type="rock" x="488" y="280">
+  <object id="23" name="rock_2" type="rock" x="488" y="280">
    <point/>
   </object>
-  <object id="22" name="rock_3" type="rock" x="360" y="296">
+  <object id="24" name="rock_3" type="rock" x="360" y="296">
    <point/>
   </object>
-  <object id="23" name="pine_1" type="pine" x="72" y="88">
+  <object id="25" name="pine_1" type="pine" x="72" y="88">
    <point/>
   </object>
-  <object id="24" name="pine_2" type="pine" x="536" y="88">
+  <object id="26" name="pine_2" type="pine" x="536" y="88">
    <point/>
   </object>
-  <object id="25" name="signpost_1" type="signpost" x="344" y="88">
+  <object id="27" name="signpost_1" type="signpost" x="344" y="88">
    <point/>
   </object>
  </objectgroup>
  <objectgroup id="3" name="objects">
-  <object id="26" name="beach_sign" type="sign" x="336" y="80" width="16" height="16">
+  <object id="28" name="beach_sign" type="sign" x="336" y="80" width="16" height="16">
    <properties>
     <property name="script" value="beach_sign"/>
    </properties>
   </object>
-  <object id="27" name="lighthouse_door" type="sign" x="560" y="176" width="16" height="16">
+  <object id="29" name="lighthouse_door" type="sign" x="560" y="176" width="16" height="16">
    <properties>
     <property name="script" value="lighthouse_door"/>
    </properties>
   </object>
-  <object id="28" name="wreck_bow" type="sign" x="176" y="272" width="16" height="16">
+  <object id="30" name="lighthouse_return" type="spot" x="560" y="192" width="16" height="16">
+   <properties>
+    <property name="facing" value="down"/>
+   </properties>
+  </object>
+  <object id="31" name="wreck_bow" type="sign" x="176" y="272" width="16" height="16">
    <properties>
     <property name="script" value="wreck"/>
    </properties>
   </object>
-  <object id="29" name="wreck_stern" type="sign" x="208" y="272" width="16" height="16">
+  <object id="32" name="wreck_stern" type="sign" x="208" y="272" width="16" height="16">
    <properties>
     <property name="script" value="wreck"/>
    </properties>
   </object>
-  <object id="30" name="edith" type="npc" x="304" y="16" width="16" height="16">
+  <object id="33" name="edith" type="npc" x="304" y="16" width="16" height="16">
    <properties>
     <property name="sprite" value="edith"/>
     <property name="facing" value="down"/>
@@ -118,7 +139,7 @@
     <property name="hide_if" value="shore_done"/>
    </properties>
   </object>
-  <object id="31" name="cloak_beach" type="npc" x="384" y="256" width="16" height="16">
+  <object id="34" name="cloak_beach" type="npc" x="384" y="256" width="16" height="16">
    <properties>
     <property name="sprite" value="cloak"/>
     <property name="facing" value="left"/>

@@ -96,6 +96,7 @@ export const FURNITURE = [
   "basin",
   "font",
   "hagstone",
+  "fresnel",
   "partition",
 ] as const;
 export type Furniture = (typeof FURNITURE)[number];
@@ -2426,6 +2427,28 @@ const hagstone: Draw = ({ p, X, Y, B }) => {
   }
 };
 
+const fresnel: Draw = ({ p, X, Y, W, B }) => {
+  const x = X + Math.floor(W / 2);
+  const center = Y - 5;
+  fill(p, x - 13, B - 9, x + 13, B - 2, R.stone[1]);
+  hline(p, x - 14, x + 14, B - 10, R.wood[4]);
+  hline(p, x - 14, x + 14, B - 1, R.stone[0]);
+  for (let dy = -17; dy <= 17; dy++) {
+    for (let dx = -15; dx <= 15; dx++) {
+      const radius = Math.hypot(dx / 15, dy / 17);
+      if (radius > 1) continue;
+      const ring = Math.floor(radius * 7);
+      const lit = dx + dy < 0;
+      const glass = ring % 2 === 0 ? R.water[lit ? 4 : 2] : R.fog[lit ? 2 : 0];
+      const brass = radius > 0.92 || ((dx === -12 || dx === 12) && Math.abs(dy) < 12);
+      const heart = radius < 0.17;
+      const color = brass ? R.wood[lit ? 4 : 1] : heart ? R.lantern[3] : glass;
+      p.pset(x + dx, center + dy, color);
+    }
+  }
+  p.pset(x - 1, center - 1, R.bone[4]);
+};
+
 const DRAW: Record<Exclude<Furniture, "partition">, Draw> = {
   bed,
   table,
@@ -2488,6 +2511,7 @@ const DRAW: Record<Exclude<Furniture, "partition">, Draw> = {
   basin,
   font,
   hagstone,
+  fresnel,
 };
 
 /** a piece of furniture on its footprint (world pixels, on the grid) */

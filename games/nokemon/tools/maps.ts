@@ -54,6 +54,9 @@ const MAP_ORDER = [
   "brinemouth_chapel",
   "brinemouth_shop",
   "brinemouth_widow",
+  "route4",
+  "lighthouse_landing",
+  "lighthouse_lantern",
 ];
 
 interface Paths {
@@ -170,9 +173,14 @@ function shapesOf(w: World, alternate = false): Shape[] {
 const rectOf = (w: World): Rect => ({ x: w.x, y: w.y, w: w.map.width * TILE, h: w.map.height * TILE });
 
 function paintMap(world: World[], w: World, alternate = false) {
-  const neighbours = SIDES.map((side) => link(w, side))
-    .filter((l) => l !== null)
-    .map((l) => world.find((m) => m.name === l.name) as World);
+  const neighbours = SIDES.flatMap((side) => {
+    const l = link(w, side);
+    if (!l) return [];
+    const map = world.find((m) => m.name === l.name) as World;
+    const gate = w.map.props[`${side}_locked`];
+    // when a connection itself requires a flag, the neighbour is seen with that flag set
+    return [{ map, alternate: Boolean(gate && map.map.props.variant === gate) }];
+  });
   const border = (w.map.props.border ?? (w.indoor ? "void" : "forest")) as "forest" | "water" | "void";
   if (!["forest", "water", "void"].includes(border))
     throw new Error(`maps/${w.name}.tmx: the border "${border}" isn't forest, water or void`);
@@ -180,8 +188,8 @@ function paintMap(world: World[], w: World, alternate = false) {
   const rect = rectOf(w);
   const scene = new Scene(
     {
-      shapes: [...shapesOf(w, alternate), ...neighbours.flatMap((n) => shapesOf(n))],
-      maps: [w, ...neighbours].map(rectOf),
+      shapes: [...shapesOf(w, alternate), ...neighbours.flatMap((n) => shapesOf(n.map, n.alternate))],
+      maps: [w, ...neighbours.map((n) => n.map)].map(rectOf),
       border,
       indoor: w.indoor,
     },
@@ -459,7 +467,9 @@ export function buildWorld(paths: Paths, sprites: string[]) {
     }
     const connection = (side: string) => {
       const l = link(w, side);
-      return l ? `{ ${world.findIndex((m) => m.name === l.name)}, ${l.offset} }` : "{ -1, 0 }";
+      const gate = flag(map.props[`${side}_locked`], where);
+      if (!l && gate >= 0) throw new Error(`${where}: ${side}_locked has no connection`);
+      return l ? `{ ${world.findIndex((m) => m.name === l.name)}, ${l.offset}, ${gate} }` : "{ -1, 0, -1 }";
     };
     const display = map.props.display ? `"${map.props.display}"` : "nullptr";
     const encounters = map.props.encounters ? Object.keys(ENCOUNTERS).indexOf(map.props.encounters) : -1;
@@ -490,13 +500,13 @@ export function buildWorld(paths: Paths, sprites: string[]) {
   }
   if (!start) throw new Error("no map has a start object");
 
-  // where each monster lives, for the dex: the places whose grass or pools have it, "(night)" where it
-  // only comes out at night. the abandoned places' rarities, met by scripts, have none
+  // the dex's habitats come from encounter tables, or a map's rare list for scripted encounters
   const habitats = Object.keys(MONSTERS).map((monster) => {
     const places: string[] = [];
     for (const w of world) {
       const { props } = w.map;
       if (!props.display) continue;
+      if (props.rare?.split(/\s+/).includes(monster)) places.push(props.display);
       for (const table of [props.encounters, props.pool_encounters]) {
         if (!table) continue;
         const { day, night } = ENCOUNTERS[table];

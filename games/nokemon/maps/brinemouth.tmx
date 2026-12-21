@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="32" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="72">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="32" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="73">
  <properties>
   <property name="display" value="Brinemouth"/>
   <property name="border" value="water"/>
   <property name="backdrop" value="shore"/>
   <property name="variant" value="tide"/>
   <property name="north" value="route3 -12"/>
+  <property name="west" value="route4 21"/>
+  <property name="west_locked" value="badge_tide"/>
   <property name="pool_encounters" value="brinemouth_shallows"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
@@ -313,6 +315,12 @@
     <property name="sprite" value="fisher"/>
     <property name="facing" value="right"/>
     <property name="script" value="brinemouth_fisher"/>
+   </properties>
+  </object>
+  <object id="72" name="coast_gate" type="trigger" x="16" y="352" width="16" height="96">
+   <properties>
+    <property name="script" value="coast_road_blocked"/>
+    <property name="unless" value="badge_tide"/>
    </properties>
   </object>
  </objectgroup>

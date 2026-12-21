@@ -73,10 +73,19 @@ export const PADS = { foe: { x: 176, y: 62 }, player: { x: 64, y: 116 } };
  * treeline, a band of fog, open water and the two pads of trodden ground the monsters stand on.
  */
 /** the battle backdrops: where a map's battles take place (its "backdrop" property) */
-export const BACKDROPS = ["marsh", "shore", "town", "substation", "chapel", "classroom", "ridge"] as const;
+export const BACKDROPS = [
+  "marsh",
+  "shore",
+  "town",
+  "substation",
+  "chapel",
+  "classroom",
+  "ridge",
+  "lantern_room",
+] as const;
 export type Backdrop = (typeof BACKDROPS)[number];
 /** backdrops indoors, which the time of day doesn't tint */
-export const INDOOR_BACKDROPS: Backdrop[] = ["substation", "chapel", "classroom"];
+export const INDOOR_BACKDROPS: Backdrop[] = ["substation", "chapel", "classroom", "lantern_room"];
 
 const HORIZON = 44;
 const band = (ramp: number[], v: number, x: number, y: number, strip = 0.3) =>
@@ -246,6 +255,30 @@ export function backdrop(kind: Backdrop = "marsh") {
     }
     fogBank();
     pads(R.earth[1], R.stone[3], R.earth[3], R.stone[2]);
+  } else if (kind === "lantern_room") {
+    for (let y = 0; y < 160; y++)
+      for (let x = 0; x < 240; x++) {
+        const bay = Math.floor(x / 40);
+        const arch = Math.round(Math.abs(bay - 2.5) * 2);
+        const pane = y >= 5 + arch && y < 33 + arch && x % 40 >= 3;
+        if (pane) {
+          if (y < 19) fogSky(x, y);
+          else {
+            const foam = Math.sin(x * 0.08 + y * 0.68) > 0.65;
+            b.pset(x, y, foam ? R.water[3] : R.water[1]);
+          }
+        } else if (y < 38) {
+          b.pset(x, y, x % 40 === 3 || y === 37 ? R.stone[2] : R.slate[0]);
+        } else if (y < 46) {
+          b.pset(x, y, y === 39 ? R.stone[2] : R.stone[1]);
+        } else {
+          const row = Math.floor((y - 46) / 10);
+          const seam = (y - 46) % 10 === 0 || (x + row * 31) % 68 === 0;
+          const tone = 0.7 - (y - 46) / 260 + (P.fbm(x * 0.08, y * 0.06, 2, 86) - 0.5) * 0.35;
+          b.pset(x, y, seam ? R.slate[0] : band(R.slate.slice(1, 4), tone, x, y, 0.16));
+        }
+      }
+    pads(R.slate[1], R.stone[4], R.stone[3], R.lantern[2]);
   } else if (kind === "chapel" || kind === "classroom") {
     const chapel = kind === "chapel";
     const wall = 44;

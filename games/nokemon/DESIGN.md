@@ -302,6 +302,7 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 - **Save indices:** maps and script flags are stored by number. Append new entries to `MAP_ORDER` and `FLAG_ORDER` so existing saves keep their positions, lantern checkpoints and story progress.
 - **Trainer records:** the first sixteen trainer bits stay at their original save offsets. `NKM2` uses a trailing padding byte for eight more, and clears that byte when loading an older `NKMN` save.
 - **Two-state maps:** the `variant` property is `tide` or a script flag. Shapes with `state: "normal"` or `"alternate"` appear only in that state; unmarked shapes appear in both. Both versions share a palette. The runtime swaps the art and walk grid together, waiting until a cell is clear before flooding it.
+- **Locked edges:** `<side>_locked` holds an edge connection closed until its flag is set. When the neighbour's alternate terrain uses that same flag, the open side sees the alternate terrain across the join.
 - **Tide and wet planks:** low tide at Brinemouth runs from 05:00 to 08:00 and 17:00 to 20:00. `iflowtide label` checks the clock. An indoor `basin` is either flooded or has a drained plank lane (`lane`, zero-based from the left); on wet planks the player slides straight ahead until a dry tile or obstacle. `NKM3` stores the new story flags in a byte that was previously save padding.
 - **Intro** (`source/intro.cpp`): a new game starts in the dark, with fog rolling in and Edith (her portrait) speaking; then the name entry (`name_entry`: the player's portrait, three rows of letters and a row of marks and controls; a capital first, then lower case by itself; an empty name is Rowan), her farewell, and the field fading in at home. Text in scripts can say `{name}`; the compiler measures it as a long name and the text box rewraps it.
 - **Evolution** (`source/evolution.cpp`): after a battle that wasn't lost, each party member that levelled up in it and has reached its level evolves, before the field comes back. The monster stands in front of its own fog (a thick band, `evolution_fog`, blended), so it's a dark shape on pale fog as its palette fades to the outline colour; the glint is a small sprite at the brightest pixel of each form's front (worked out by `tools/data.ts`). The new form's moves at its level are offered, with a move to forget.
@@ -358,6 +359,8 @@ Route 3 art review: the ridge banks read as terraces from a distance. Fossils on
 
 Brinemouth art review: the sea switches between two shoreline positions instead of creeping continuously; the pump house reuses the substation silhouette, and the inside of each drained tank is sparsely detailed.
 
+Route 4 art review: the sea wall follows the shore in short right-angle runs, and the lens in the lantern room has painted reflections rather than a sweeping beam.
+
 ### Milestone 5 plan
 
 Built in this order, committing after each step: systems with stand-in monsters, then the places, then the monsters as each is approved.
@@ -406,6 +409,8 @@ Built in this order, committing after each step: systems with stand-in monsters,
 
 ### Milestone 6 plan
 
+Milestone 6 is complete: all six content batches are approved. Deepcaller (#64) remains part of the finale.
+
 Built in this order, each place reviewed as one batch (its maps, interiors, trainers' art and encounters) with known flaws listed, and committed once approved.
 
 1. **The monsters' game data (done, on the bible's roster page):** base stats, growth, catch rate, yield and learnsets for #21 to #63, with new moves for their types, balanced to the level curve (gym 2 about 22, gym 3 about 32). Shown as one table for approval, tuned later by playtesting. Deepcaller (#64) waits for the finale.
@@ -416,7 +421,7 @@ Built in this order, each place reviewed as one batch (its maps, interiors, trai
 5. **Route 3:** a 34x42 route south from Gravenhurst to the coast. The ridge road winds through heather and stone steps. The optional lower path passes exposed fossil scree and rejoins the ridge road above the dunes. Scree marked with fossil spirals has its own encounter table (Coilet and Cairnstack, with Brocklet at night); the ridge has Cairnlet below its evolution level and Cairnstack above it. Ruth climbs the ridge, Silas walks it and Ewan looks for fossils on the lower path. Old Gil is fishing off the jetty near the south end. He gives three Thick Salves once and mentions that his float sometimes goes under before he casts. The south road will connect to Brinemouth in the next batch.
 6. **Brinemouth** and **Old Gil's gym:** townsfolk talk about him as everyone's grandad. The gym's switches flood or drain pool sections (opening one way, closing another) and its wet planks slide you until you hit something; deckhands on the dry bits. His team: Bellhermit 31, Tidelamp 31, Lampreel 31, Sluicefang 34 (ace). **The drowned chapel:** low tide comes twice a game day for a few game hours, the sea's edge moving on Brinemouth's map, and opens its causeway; Psalmon and Hagstone are inside. The lighthouse keeper's widow gives you the lighthouse key.
    - **Approved layout:** a working harbour below the cliff steps, a fish market by the quay, and the pump house across the breakwater. The keeper's widow gives the key from her cottage. Two connected basins flood opposite each other; Nellie and Kit wait on the dry landings, and Old Gil awards the Tide Badge. The raised service walk returns to town with a one-way drop at its west end. Psalmon (28) and Hagstone (29) can be caught once and return after re-entry if knocked out.
-7. **Route 4 and the lighthouse:** Route 4 stays flooded until after Old Gil (the finale needs it). The lighthouse (Lensgeist) can then be reached, so it's effectively post-game.
+7. **Route 4 and the lighthouse:** the Tide Badge opens the coastal loop between Brinemouth and Greywash. The 60x44 map follows a low sea wall past salt pools, dunes and an old lifeboat slip; Ossie the beachcomber and Netta the fisher challenge travellers. The sea uncovers the Greywash end of the road when the badge is earned. With the badge and the widow's key, the lighthouse is accessible before the finale. Its keeper's room leads to the lantern room and the Fresnel lens, which starts the one-off level 34 Lensgeist encounter. Lensgeist returns on re-entry if knocked out.
 8. Along the way: **the dex screen**, and **every interior reworked**, the new ones distinct from the start (their own walls, floor, layout and character), Hollowmere's and Wirefield's redone to match.
 
 - **The rarities** (Deadair, Rollcall, Lensgeist, Psalmon, Hagstone) are one-off encounters: a single creature you walk up to, a scripted battle, catchable once; knocked out, it's back the next time you enter.

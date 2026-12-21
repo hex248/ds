@@ -1,0 +1,66 @@
+# the coast road between brinemouth and greywash
+
+script coast_road_blocked
+  say "The coast road is still under water. Old Gil would know when it's safe."
+  walk player right
+  end
+
+script route4_west
+  say "Route 4\nWest: Greywash Shore. East: Brinemouth."
+  end
+
+script route4_east
+  say "Route 4\nEast: Brinemouth. West: Greywash Shore."
+  end
+
+script route4_slip
+  say "Old lifeboat slip. The grooves run all the way into the water, then start again the other way round."
+  end
+
+script route4_boathouse
+  say "The doors are nailed shut. There's a chalk tally on the frame, one mark for each boat that came back."
+  end
+
+script ossie
+  face
+  beaten ossie ossie_done
+  say "Six left shoes today. Not a right one among them. Fancy a battle while I wait for the other six?"
+  battle ossie
+ossie_done:
+  say "When both sides wash up together, I throw them back. Feels like taking something that was meant to get home."
+  end
+
+script netta
+  face
+  beaten netta netta_done
+  say "Mind the line. Since the road came clear I've pulled more things up than I've thrown in."
+  battle netta
+netta_done:
+  say "Bellhermit never minds the fog. Still knows where the bell ought to ring."
+  end
+
+script keeper_log
+  say "A log of clear nights and fog. On the last page the keeper has written: Beam observed from inside the room."
+  end
+
+script lensgeist_lantern
+  if lensgeist_caught lensgeist_quiet
+  if lensgeist_resting lensgeist_resting_now
+  say "The lens is turning. Its drive belt lies coiled on the floor."
+  say "For a moment the beam points inwards, and the glass blinks."
+  wildbattle lensgeist 34
+  caught lensgeist_jar
+  won lensgeist_felled
+  end
+lensgeist_jar:
+  set lensgeist_caught
+  say "The lens stops turning. A thin light goes round inside the jar."
+  end
+lensgeist_felled:
+  set lensgeist_resting
+lensgeist_resting_now:
+  say "You can hear the waves again. The lens has gone still for now."
+  end
+lensgeist_quiet:
+  say "A dead lens with the sea reflected in it. It doesn't look back."
+  end

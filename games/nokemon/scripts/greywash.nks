@@ -55,7 +55,16 @@ script cloak_beach
   end
 
 script lighthouse_door
+  if badge_tide lighthouse_check_key
   say "The lighthouse door is locked. Salt has crusted over the keyhole."
+  end
+lighthouse_check_key:
+  unless lighthouse_key lighthouse_needs_key
+  clear lensgeist_resting
+  warp lighthouse_landing landing_exit
+  end
+lighthouse_needs_key:
+  say "The dead lighthouse is locked. The keeper's widow in Brinemouth might still have the key."
   end
 
 script wreck
