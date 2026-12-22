@@ -105,9 +105,12 @@ import {
 } from "./moor.ts";
 import { room, roomSpec, VOID } from "./rooms.ts";
 import {
+  birch,
   boardwalk,
+  bush,
   deadTree,
   fenceCell,
+  fir,
   HOUSE_STYLES,
   type HouseStyle,
   house,
@@ -115,18 +118,28 @@ import {
   ledge,
   reed,
   rock,
-  sedge,
   shrub,
   signpost,
   stump,
   type Thing,
   TILE,
   tree,
+  tussock,
 } from "./things.ts";
 import { pole, radioTower, wires } from "./town.ts";
 
-/** how a cell behaves underfoot; the order is the game's (nk::behaviour) */
-export const BEHAVIOURS = ["walk", "solid", "water", "grass", "ledge_down", "counter", "pool", "slide"] as const;
+/** how a cell behaves underfoot; the order is the game's (nk::behaviour). meadow is grass you wade in */
+export const BEHAVIOURS = [
+  "walk",
+  "solid",
+  "water",
+  "grass",
+  "ledge_down",
+  "counter",
+  "pool",
+  "slide",
+  "meadow",
+] as const;
 export type Behaviour = (typeof BEHAVIOURS)[number];
 
 export const SHAPES = [
@@ -238,6 +251,8 @@ export class Scene {
   readonly path: Mask;
   readonly tall: Mask;
   readonly forest: Mask;
+  /** where the forest's trees stand: it thins out raggedly at its edge, into bushes that are still solid */
+  readonly woods: Mask;
   readonly sand: Mask;
   readonly sea: Mask;
   readonly dune: Mask;
@@ -307,15 +322,20 @@ export class Scene {
           );
         } else {
           const half = Number(s.props.width ?? 28) / 2;
+          // a worn path is trodden wider in some places than others
+          const wear = kind === "path" ? half * 0.28 : 0;
           const pts = smooth(s.pts, 3);
           m.fill(
-            s.x - half - amp,
-            s.y - half - amp,
-            s.x + s.w + half + amp,
-            s.y + s.h + half + amp,
+            s.x - half - wear - amp,
+            s.y - half - wear - amp,
+            s.x + s.w + half + wear + amp,
+            s.y + s.h + half + wear + amp,
             (x, y) => {
               const [jx, jy] = jitter(x, y, amp, seed, scale);
-              return distanceToPolyline(x + 0.5 + jx, y + 0.5 + jy, pts) < half;
+              return (
+                distanceToPolyline(x + 0.5 + jx, y + 0.5 + jy, pts) <
+                half + (noise(x * 0.022, y * 0.022, 25) - 0.5) * 2 * wear
+              );
             },
             value,
           );
@@ -365,6 +385,12 @@ export class Scene {
     area("forest", this.forest, 0, 0);
     area("pines", this.pines, 0, 0);
     area("pines", this.forest, 0, 0);
+    this.woods = mask();
+    const deepIn = this.forest.distance(16);
+    this.woods.fill(f.x, f.y, f.x + f.w, f.y + f.h, (x, y) => {
+      const d = deepIn.at(x, y);
+      return d > 0 && (d >= 14 || d > (fbm(x * 0.05, y * 0.05, 2, 27) - 0.36) * 50);
+    });
     area("sand", this.sand, 6, 53, 0.05);
     area("dune_grass", this.dune, 8, 59, 0.06);
     area("rock_pool", this.pool, 5, 61, 0.08);
@@ -544,11 +570,25 @@ export class Scene {
       for (let gx = g0x; gx * TREE_GRID < f.x + f.w; gx++) {
         const x = gx * TREE_GRID + 2 + Math.floor(hash(gx, gy, 5) * 8);
         const y = gy * TREE_GRID + 2 + Math.floor(hash(gx, gy, 6) * 8);
-        const inside = this.forest.at(x, y) || (this.forest.at(x, y - 5) && y % TILE < 5);
+        const inside = this.woods.at(x, y) || (this.woods.at(x, y - 5) && this.forest.at(x, y - 5) && y % TILE < 5);
         if (inside && !this.water.at(x, y) && !this.path.at(x, y)) {
           const seed = Math.floor(hash(gx, gy, 7) * 1e9);
-          things.push(this.pines.at(x, y) || this.pines.at(x, y - 5) ? pine(x, y, seed) : tree(x, y, seed));
+          // firs and birches gather in stands of their own among the willows and alders
+          const stand = fbm(x * 0.011, y * 0.011, 2, 33) + (hash(gx, gy, 34) - 0.5) * 0.12;
+          const kind =
+            this.pines.at(x, y) || this.pines.at(x, y - 5) ? pine : stand > 0.61 ? fir : stand < 0.37 ? birch : tree;
+          // firs stand further apart, being darker
+          if (kind === fir && hash(gx, gy, 38) < 0.3) continue;
+          things.push(kind(x, y, seed));
         }
+      }
+    // bushes fill the bays where the trees stand back from the forest's edge
+    for (let gy = Math.floor(f.y / 8); gy * 8 < f.y + f.h; gy++)
+      for (let gx = Math.floor(f.x / 9); gx * 9 < f.x + f.w; gx++) {
+        const x = gx * 9 + (gy % 2 ? 4 : 0) + Math.floor(hash(gx, gy, 35) * 4);
+        const y = gy * 8 + Math.floor(hash(gx, gy, 36) * 4);
+        if (!this.forest.at(x, y) || this.woods.at(x, y) || this.water.at(x, y) || this.path.at(x, y)) continue;
+        if (!this.pines.at(x, y)) things.push(bush(x, y, Math.floor(hash(gx, gy, 37) * 1e9)));
       }
     // undergrowth where the forest meets the open: low shrubs, in front of the edge trees
     const edge = invert(this.forest).distance(4);
@@ -562,8 +602,9 @@ export class Scene {
           continue;
         things.push(shrub(x, y, Math.floor(hash(gx, gy, 74) * 1e9)));
       }
-    // tall grass: four rows of sedge a cell, packed so the bed barely shows; the front row, on the
-    // cell's bottom edge, is over whoever stands in it too. a fringe of short sedge softens its edge.
+    // tall grass: rows of tussocks (or of heather, on the heath), loose and uneven. the game
+    // draws blades of its own over the feet of whoever wades through (heather's front row is over them here).
+    // a fringe of short ones softens its edge.
     const fringe = invert(this.tall).distance(4);
     const t0x = Math.floor(f.x / 5);
     const t0y = Math.floor(f.y / TILE);
@@ -579,8 +620,25 @@ export class Scene {
           if (inside && hash(col, id, 47) < (front ? 0.04 : 0.1)) continue;
           if (!inside && (this.path.at(x, base) || this.water.at(x, base))) continue;
           const height = inside ? 6 + Math.floor(hash(col, id, 44) * 4) : 3 + Math.floor(hash(col, id, 44) * 2);
-          const clump = this.heather.at(x, base) || (!inside && this.heath.at(x, base)) ? heather : sedge;
-          things.push(clump(x, base, height, Math.floor(hash(col, id, 45) * 1e9), inside && front));
+          if (this.heather.at(x, base) || (!inside && this.heath.at(x, base)))
+            things.push(heather(x, base, height, Math.floor(hash(col, id, 45) * 1e9), inside && front));
+        }
+    for (let row = t0y; row * TILE < f.y + f.h; row++)
+      for (const [k, dy] of [5, 10, 15].entries())
+        for (let col = Math.floor(f.x / 8); col * 8 < f.x + f.w; col++) {
+          const id = row * 3 + k;
+          const x = col * 8 + (id % 2 ? 4 : 0) + Math.round((hash(col, id, 143) - 0.5) * 6);
+          // the rows wander up and down, so they don't stripe the ground
+          const wander = noise(x * 0.07, id * 1.7, 141) * 6 + hash(col, id, 142) * 3 - 2;
+          const base = row * TILE + dy - Math.round(wander);
+          const inside = this.tall.at(x, base);
+          if (this.heather.at(x, base) || this.heath.at(x, base) || this.path.at(x, base) || this.water.at(x, base))
+            continue;
+          if (!inside && (fringe.at(x, base) > 3 || hash(col, id, 148) < 0.4)) continue;
+          // taller and paler in some drifts, short and dark in others, but never bare: that would look safe
+          const growth = fbm(x * 0.045, base * 0.06, 2, 147) + (hash(col, id, 149) - 0.5) * 0.35;
+          if (inside && hash(col, id, 150) < 0.05) continue;
+          things.push(tussock(x, base, Math.floor(hash(col, id, 145) * 1e9), inside ? Math.max(0.1, growth) : 0));
         }
     // cotton grass on the bog's wet ground: tufts in loose rows, the moss showing between
     const cFringe = invert(this.cotton).distance(3);
@@ -650,7 +708,8 @@ export class Scene {
     const inPath = path.distance(10);
     const outPath = invert(path).distance(6);
     const outForest = invert(forest).distance(16);
-    const inForest = forest.distance(8);
+    const outWoods = invert(this.woods).distance(16);
+    const inWoods = this.woods.distance(8);
     // the heath thins out into the grass in ragged clumps, both ways across its edge
     const inHeath = heath.distance(14);
     const outHeath = invert(heath).distance(14);
@@ -658,7 +717,9 @@ export class Scene {
       const ragged = fbm(x * 0.08, y * 0.08, 2, 151);
       return heath.at(x, y) ? ragged + (inHeath.at(x, y) / 12) * 0.6 : ragged - outHeath.at(x, y) * 0.03;
     };
+    const inTall = tall.distance(6);
     const nearBog = invert(this.bogWater).distance(8);
+    // plain grass lies in lighter and darker patches, which keep the tile grid from showing
     const grass = (x: number, y: number) =>
       pick(
         R.marsh.slice(1, 4),
@@ -692,12 +753,17 @@ export class Scene {
         else if (path.at(x, y)) {
           // packed earth, worn paler down the middle, a darker rim, grass creeping in at the edges
           const di = inPath.at(x, y);
-          const v = 0.36 + (fbm(x * 0.035, y * 0.035, 3, 7) - 0.5) * 0.5 + (Math.min(di, 10) / 10) * 0.22;
-          if ((di < 1.2 && hash(x, y, 31) < 0.35) || (di < 2.5 && hash(x, y, 32) < 0.1)) c = R.marsh[2];
-          else if (hash(x, y, 5) < 0.012) c = R.earth[1];
-          else if (hash(x + 1, y + 1, 5) < 0.012) c = R.earth[4];
-          else if (di < 1.6) c = (x + y) % 2 ? R.earth[2] : R.earth[1];
-          else c = pick(R.earth.slice(2, 5), v, x, y);
+          const v = 0.24 + (fbm(x * 0.05, y * 0.05, 3, 7) - 0.5) * 0.75 + (Math.min(di, 10) / 10) * 0.3;
+          // pebbles lie thickest where nobody treads, along the sides
+          const stony = (di < 6 ? 0.02 : 0.005) * (noise(x * 0.06, y * 0.06, 8) > 0.45 ? 1 : 0.2);
+          const tuft = noise(x * 0.35, y * 0.35, 31);
+          if (di < 3.5 && tuft > 0.5 + di * 0.13 && !sand.at(x, y) && !pool.at(x, y) && !gravel.at(x, y))
+            c = di > 1 && tuft < 0.58 + di * 0.13 ? R.marsh[1] : R.marsh[2];
+          else if (hash(x, y, 5) < stony) c = R.earth[1];
+          else if (hash(x + 1, y + 1, 5) < stony) c = R.earth[5];
+          else if (di < 1.6) c = R.earth[1];
+          else if (di < 2.6) c = R.earth[2];
+          else c = pick(R.earth.slice(2, 5), v, x, y, 0.16);
         } else if (pool.at(x, y)) c = this._shelf(x, y);
         else if (gravel.at(x, y)) {
           // loose stones on packed earth: mostly one grey, a pebble picked out here and there
@@ -727,7 +793,7 @@ export class Scene {
           else c = pick(SAND, ripple ? v - 0.28 : v, x, y, 0.15);
         } else if (cotton.at(x, y)) c = this._wetMoss(x, y);
         else if (peat.at(x, y)) c = this._cutPeat(x, y);
-        else if (tall.at(x, y))
+        else if (tall.at(x, y) && (heather.at(x, y) || inTall.at(x, y) > 3))
           c = heather.at(x, y)
             ? pick([R.night[1], R.earth[0], R.earth[1]], 0.45 + (fbm(x * 0.12, y * 0.12, 2, 41) - 0.5) * 0.7, x, y)
             : pick(R.marsh.slice(0, 3), 0.35 + (fbm(x * 0.12, y * 0.12, 2, 41) - 0.5) * 0.6, x, y);
@@ -742,12 +808,14 @@ export class Scene {
               x,
               y,
             );
-          if (forest.at(x, y)) {
-            const d = inForest.at(x, y);
+          if (this.woods.at(x, y)) {
+            const d = inWoods.at(x, y);
             c = darker(c, d > 4 || (d > 2 && (x + y) % 2 === 0) ? 0.55 : 0.3);
           } else {
-            const near = outForest.at(x, y);
-            if (near < 6 || (near < 11 && (x + y) % 2 === 0)) c = darker(c, 0.25);
+            // the wood's shade on the grass, its edge as uneven as the trees that cast it
+            const shade = 3 + noise(x * 0.12, y * 0.12, 28) * 8 - outWoods.at(x, y);
+            if (shade > 1.5 || (shade > 0 && (x + y) % 2 === 0))
+              c = c === R.marsh[2] || c === R.marsh[3] ? R.marsh[1] : darker(c, 0.25);
           }
         }
         canvas.set(x, y, c);
@@ -771,7 +839,16 @@ export class Scene {
         if (!open(x, y) || !open(x, y + 2)) continue;
         const r = hash(x, y, 3);
         const near = outForest.at(x, y);
-        if (r < 0.004) {
+        if (hash(x, y, 18) < 0.006) {
+          // a blade or two, a shade up or down from the patch it grows in
+          const here = canvas.get(x, y);
+          const blade =
+            here === R.marsh[2] && hash(x, y, 20) < 0.5 ? R.marsh[3] : here === R.marsh[1] ? R.marsh[2] : R.marsh[1];
+          const lean = hash(x, y, 24) < 0.5 ? -1 : 1;
+          for (let k = 0; k < 3; k++) canvas.set(x, y + k, blade);
+          canvas.set(x + lean, y, blade);
+          canvas.set(x - lean, y + 1, blade);
+        } else if (r < 0.004) {
           canvas.set(x, y + 1, R.marsh[1]);
           canvas.set(x, y, R.marsh[4]);
           if (hash(x, y, 4) < 0.5) canvas.set(x + 1, y, R.marsh[3]);
@@ -930,7 +1007,8 @@ export class Scene {
         if (!input.indoor) {
           if (this.forest.coverage(px, py, TILE, TILE) >= 0.5) b = "solid";
           else if (this.water.coverage(px, py, TILE, TILE) >= 0.5) b = "water";
-          else if (this.tall.coverage(px, py, TILE, TILE) >= 0.5) b = "grass";
+          else if (this.tall.coverage(px, py, TILE, TILE) >= 0.5)
+            b = this.heather.coverage(px, py, TILE, TILE) >= 0.5 ? "grass" : "meadow";
           else if (this.dune.coverage(px, py, TILE, TILE) >= 0.5) b = "grass";
           else if (this.pool.coverage(px, py, TILE, TILE) >= 0.5) b = "pool";
           else if (this.cotton.coverage(px, py, TILE, TILE) >= 0.5) b = "pool";

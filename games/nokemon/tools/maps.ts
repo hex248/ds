@@ -235,6 +235,7 @@ const WALK_TINTS: Record<string, number[]> = {
   counter: [200, 40, 200, 110],
   pool: [40, 220, 220, 90],
   slide: [85, 155, 255, 135],
+  meadow: [240, 220, 40, 90],
 };
 
 /** how each cell behaves, as a tint to lay over the preview in tiled */

@@ -74,6 +74,94 @@ export function tree(x: number, base: number, seed: number): Thing {
   };
 }
 
+/** a fir: a dark spire of drooping tiers, each lit on its left and shading the one below */
+export function fir(x: number, base: number, seed: number): Thing {
+  const r = P.rng(seed);
+  const height = 21 + Math.floor(r() * 8);
+  const tiers = 4 + Math.floor(r() * 2);
+  const wide = 7.5 + r() * 2.5;
+  const ramp =
+    r() < 0.6 ? [R.night[1], R.marsh[0], R.marsh[1], R.marsh[2]] : [R.marsh[0], R.marsh[1], R.marsh[1], R.marsh[3]];
+  return {
+    base,
+    draw(canvas) {
+      const pen = canvas.pen(rowTop(base));
+      shadow(pen, x + 0.5, base + 1, wide * 0.8, 2.2);
+      for (let y = base - 5; y <= base; y++) {
+        pen.pset(x, y, R.wood[1]);
+        pen.pset(x + 1, y, R.wood[0]);
+      }
+      const span = height - 3;
+      const step = span / tiers;
+      // from the bottom up, each tier a skirt of boughs drooping to its points, over the one below
+      for (let tier = tiers - 1; tier >= 0; tier--) {
+        const half = Math.round((wide * (tier + 1.1)) / tiers);
+        const top = base - height + Math.round(tier * step) - (tier ? 3 : 0);
+        for (let dx = -half; dx <= half; dx++) {
+          const out = Math.abs(dx) / (half + 0.5);
+          const from = top + Math.round(out * step * 1.05);
+          const to = top + Math.round(step + 3 + out * 1.5) - (Math.abs(dx + tier) % 3 === 0 ? 2 : 0);
+          for (let y = from; y <= to; y++) {
+            const v = 0.7 - (dx / half) * 0.42 - ((y - from) / Math.max(4, to - from)) * 0.35;
+            const c = y === to ? R.night[0] : y === from && dx < half * 0.3 ? ramp[3] : pick(ramp, v, x + dx, y, 0.1);
+            pen.pset(x + dx, y, c);
+          }
+        }
+      }
+      pen.pset(x, base - height - 1, ramp[2]);
+    },
+  };
+}
+
+/** a birch: a pale, flecked trunk and a light, airy crown */
+export function birch(x: number, base: number, seed: number): Thing {
+  const r = P.rng(seed);
+  const height = 20 + Math.floor(r() * 5);
+  const lean = Math.round((r() - 0.5) * 3);
+  const ramp =
+    r() < 0.7
+      ? [R.marsh[0], R.marsh[1], R.marsh[2], R.marsh[3], R.marsh[4]]
+      : [R.marsh[1], R.reed[1], R.marsh[3], R.reed[3]];
+  const crown = Array.from({ length: 6 }, (_, i) => [(r() - 0.5) * 10, 0.5 + (i / 6) * 0.55, 3 + r() * 2]);
+  return {
+    base,
+    draw(canvas) {
+      const pen = canvas.pen(rowTop(base));
+      shadow(pen, x + 0.5, base + 1, 5.5, 2);
+      const at = (k: number) => x + Math.round((k / height) * lean);
+      const trunk = (from: number, to: number) => {
+        for (let k = from; k < to; k++) {
+          const fleck = hash(k, 0, seed) < 0.25;
+          pen.pset(at(k), base - k, fleck ? R.slate[1] : R.bone[3]);
+          pen.pset(at(k) + 1, base - k, fleck && k % 2 ? R.slate[1] : R.stone[3]);
+        }
+      };
+      trunk(0, Math.floor(height * 0.8));
+      for (const [i, [dx, up, size]] of crown.entries())
+        lump(pen, at(height) + dx, base - height * up, size + 1, size * 0.85, ramp, seed + i, 0.4);
+      // the trunk again, glimpsed through the leaves
+      trunk(Math.floor(height * 0.5), Math.floor(height * 0.62));
+    },
+  };
+}
+
+/** a bush in the undergrowth, where a wood thins out at its edge */
+export function bush(x: number, base: number, seed: number): Thing {
+  const r = P.rng(seed);
+  const rx = 5 + r() * 3;
+  const ry = 3.6 + r() * 1.8;
+  const ramp = CANOPIES[r() < 0.55 ? 0 : r() < 0.75 ? 1 : 2];
+  return {
+    base,
+    draw(canvas) {
+      const pen = canvas.pen(ALL_GROUND);
+      shadow(pen, x + 1, base + 0.5, rx, 1.6, 0.4);
+      lump(pen, x, base - ry, rx, ry, ramp, seed, 0.3);
+      lump(pen, x - rx * 0.35, base - ry * 1.45, rx * 0.55, ry * 0.6, ramp, seed + 1, 0.3);
+    },
+  };
+}
+
 /** a dead tree: a grey trunk forking into bare limbs */
 export function deadTree(x: number, base: number, seed: number): Thing {
   const r = P.rng(seed);
@@ -315,20 +403,22 @@ export function house(spec: HouseSpec): Thing {
         const t = (y - ridge) / (eave - ridge);
         const inset = Math.round((1 - t) * 7);
         const row = Math.floor((y - ridge) / 4);
-        const off = (row % 2) * 3;
+        const line = (y - ridge) % 4;
         for (let x = X + inset; x < X + W - inset; x++) {
-          const slate = Math.floor((x + off) / 6);
-          const seam = (y - ridge) % 4 === 3 || (x + off) % 6 === 0;
+          // overlapping slates: each course's foot shades the next, a joint only nicks its lower half, and
+          // neighbours share a tone, so it reads as slate and not as brick
+          const u = x + (row % 2) * 4;
+          const slate = Math.floor(u / 7);
+          const joint = u % 7 === 0 && line >= 1;
           const gone = hash(slate, row, seed + 2) < look.missing;
-          const tone = hash(slate, row, seed + 3) - 0.5;
+          const tone =
+            (hash(slate, row, seed + 3) - 0.5) * 0.22 + (P.fbm(x * 0.05, row * 0.35, 2, seed + 5) - 0.5) * 0.5;
           const side = x < X + inset + 2 ? 0.15 : x >= X + W - inset - 2 ? -0.2 : 0;
-          const v = 0.8 - t * 0.5 + tone * 0.35 + side;
-          // one tone a slate, no dither inside it
-          const tone4 = look.roof[1 + Math.max(0, Math.min(3, Math.floor(v * 4)))];
-          let c = seam || gone ? look.roof[0] : tone4;
+          const level = 1 + Math.max(0, Math.min(3, Math.floor((0.84 - t * 0.46 + tone + side) * 4)));
+          let c = gone ? look.roof[0] : look.roof[line === 3 ? Math.max(0, level - 2) : joint ? level - 1 : level];
           const moss = P.fbm(x * 0.09, y * 0.12, 3, seed + 4);
           if (!gone && moss > 1 - look.moss * 0.55)
-            c = seam ? R.marsh[0] : moss > 1 - look.moss * 0.4 ? R.marsh[2] : R.marsh[1];
+            c = line === 3 ? R.marsh[0] : moss > 1 - look.moss * 0.4 ? R.marsh[2] : R.marsh[1];
           pen.pset(x, y, c);
         }
       }
@@ -742,17 +832,26 @@ export function boardwalk(X: number, Y: number, W: number, H: number, seed: numb
 }
 
 /**
- * a low earth step across a row of cells, seen from above and in front: a wavy grass lip with blades
- * hanging over, an earth face lit at the top and dark at its foot, the odd stone and root, and a shadow
- * cast on the ground below. its ends curve down into the grass. you hop down it. a peat bank is cut
- * straighter, heather on its lip and its face banded in dark layers, marked by the spade.
+ * a step down across a row of cells, seen from above and in front. grass rolls over it in rounded turves,
+ * lit along the lip, with bare earth in the gaps under them and a shadow on the ground below; its ends
+ * curve down into the grass. you hop down it. a peat bank is cut straighter, heather on its lip and its
+ * face banded in dark layers, marked by the spade.
  */
 export function ledge(cx0: number, cx1: number, cy: number, seed: number, kind: "grass" | "peat" = "grass"): Thing {
   const Y = cy * TILE;
   const peat = kind === "peat";
   const lit = peat ? R.reed[2] : R.marsh[3];
   const lipColour = peat ? R.earth[3] : R.marsh[2];
-  const hang = peat ? [R.slate[1], R.slate[2]] : [R.marsh[1], R.marsh[2]];
+  const hang = [R.slate[1], R.slate[2]];
+  // where x falls in its turf, and how wide that turf is: from 7 to 11 px
+  const turf = (x: number) => {
+    let at = cx0 * TILE;
+    for (let i = 0; ; i++) {
+      const w = 7 + Math.floor(hash(i, cy, seed + 8) * 5);
+      if (x < at + w) return { u: x - at, w };
+      at += w;
+    }
+  };
   return {
     base: Y + 14,
     draw(canvas) {
@@ -780,13 +879,22 @@ export function ledge(cx0: number, cx1: number, cy: number, seed: number, kind: 
             pen.pset(x, y, c);
             continue;
           }
-          const crack = hash(x, 0, seed) < 0.14 && depth > 0.3 && depth < 0.35 + hash(x, 1, seed) * 0.4;
-          const lower = depth > 0.55 || (depth > 0.35 && (x + y) % 2 === 0);
-          pen.pset(x, y, crack ? R.earth[0] : lower ? R.earth[1] : R.earth[2]);
+          // the turves: round lobes of uneven width, each lit on its left, hanging most of the way down
+          const { u, w } = turf(x);
+          const round = Math.sqrt(Math.max(0, 1 - ((u + 0.5) / w - 0.5) ** 2 * 4));
+          const hem = 0.12 + round * 0.4;
+          if (depth < hem) {
+            const v = 0.98 - depth * 1.2 - (u / w) * 0.25;
+            pen.pset(x, y, u === 0 && depth > 0.15 ? R.marsh[0] : pick(R.marsh.slice(0, 4), v, x, y, 0.1));
+          } else pen.pset(x, y, depth < hem + 0.12 ? R.earth[0] : depth > 0.8 ? R.earth[1] : R.earth[2]);
         }
         pen.pset(x, foot, R.earth[0]);
-        // turf hanging over the lip, in clumps
-        const clump = Math.floor(P.noise(x * 0.5, Y, seed + 4) * 4) - 1;
+        // heather hanging over the lip, in clumps
+        if (!peat) {
+          pen.pset(x, lip - 1, R.marsh[4]);
+          pen.pset(x, lip, R.marsh[3]);
+        }
+        const clump = peat ? Math.floor(P.noise(x * 0.5, Y, seed + 4) * 4) - 1 : 0;
         for (let k = 1; k <= clump; k++) pen.pset(x, lip + k, k === clump ? hang[0] : hang[1]);
         // the shadow it casts on the ground below
         const fadeShadow = 1 - fade;
@@ -799,7 +907,8 @@ export function ledge(cx0: number, cx1: number, cy: number, seed: number, kind: 
       const r = P.rng(seed);
       for (let i = 0; i < Math.max(1, cx1 - cx0 + 1); i++) {
         const sx = Math.round(x0 + 8 + r() * (x1 - x0 - 16));
-        if (r() < 0.55 && !peat) {
+        if (!peat) {
+          if (r() < 0.6) continue;
           pen.pset(sx, foot - 3, R.stone[3]);
           pen.pset(sx + 1, foot - 3, R.stone[2]);
           pen.pset(sx, foot - 2, R.stone[1]);
@@ -838,29 +947,49 @@ export function shrub(x: number, base: number, seed: number): Thing {
   };
 }
 
-/** a clump of sedge in tall grass; the front row is drawn over whoever stands in it too */
-export function sedge(cx: number, base: number, height: number, seed: number, front: boolean): Thing {
+// a tussock of tall grass, curling out from its root: digits are the marsh ramp, dark to light
+const TUSSOCK = [
+  ".....4......",
+  "..4..34..4..",
+  "..34.33.43..",
+  "4.33.32.32.4",
+  "34.332332.43",
+  "33.322322.32",
+  ".33222322332",
+  ".03212221230",
+  "..021212120.",
+  "...0111110..",
+];
+const SPRIG = ["..4..4..", "4.34.3.4", "33.3233.", ".032230."];
+
+/**
+ * a tussock of tall grass, dark at the root and pale at the tips: how tall and how pale goes with its
+ * growth (0 to 1; 0 is a sprig at the patch's edge)
+ */
+export function tussock(cx: number, base: number, seed: number, growth: number): Thing {
   const r = P.rng(seed);
-  const spread = r() < 0.3 ? [-1, 0, 1] : r() < 0.5 ? [-2, -1, 0, 1] : [-2, -1, 0, 1, 2];
-  const blades = spread.map((dx) => ({ dx, h: height - Math.abs(dx) - Math.floor(r() * 2), tip: r() }));
-  // most sedge is green; some has gone over, yellow at the tips
-  const body = r() < 0.75 ? [R.marsh[2], R.marsh[3]] : [R.marsh[2], R.reed[2]];
+  const flip = r() < 0.5;
+  const rows = growth ? TUSSOCK : SPRIG;
+  // a short one loses rows from its middle, so it keeps its tips and its root; a tall one gains some
+  const height = growth ? Math.round(7 + growth * 5 + (r() - 0.5) * 2) : rows.length;
+  const dark = growth > 0 && growth < 0.42;
+  // some has gone over, yellow at the tips
+  const tip = r() < 0.12 ? R.reed[3] : dark ? R.marsh[3] : R.marsh[4];
   const paint = (pen: Pen) => {
-    for (const { dx, h, tip } of blades) {
-      const lean = dx < 0 ? -1 : dx > 0 ? 1 : 0;
-      for (let k = 0; k < h; k++) {
-        const x = cx + dx + (k > h * 0.5 ? lean : 0);
-        const lit = dx <= 0 ? body[1] : body[0];
-        const c = k < 2 ? R.marsh[1] : k < h - 2 ? lit : k === h - 1 ? (tip < 0.4 ? R.reed[3] : R.marsh[4]) : body[1];
-        pen.pset(x, base - k, c);
-      }
+    for (let i = 0; i < height; i++) {
+      const row = rows[Math.round((i * (rows.length - 1)) / (height - 1))];
+      [...row].forEach((ch, j) => {
+        if (ch === ".") return;
+        const x = cx - row.length / 2 + (flip ? row.length - 1 - j : j);
+        const level = Number(ch);
+        pen.pset(x, base - height + 1 + i, level === 4 ? tip : R.marsh[dark && level === 3 ? 2 : level]);
+      });
     }
   };
   return {
     base,
     draw(canvas) {
       paint(canvas.pen(ALL_GROUND));
-      if (front) paint(canvas.pen(ALL_OVER));
     },
   };
 }

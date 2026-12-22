@@ -176,7 +176,8 @@ namespace
 
     [[nodiscard]] bool walkable(behaviour b)
     {
-        return b == behaviour::walk || b == behaviour::grass || b == behaviour::pool || b == behaviour::slide;
+        return b == behaviour::walk || b == behaviour::grass || b == behaviour::pool || b == behaviour::slide ||
+               b == behaviour::meadow;
     }
 
     [[nodiscard]] bool shown(const npc_data& data)
@@ -1062,7 +1063,10 @@ void field::update()
     for(npc_state& npc : _npcs)
     {
         npc.body.update();
+        npc.body.wade(npc.active() && _behaviour_at(npc.body.near_x(), npc.body.near_y()) == behaviour::meadow);
     }
+
+    _player.wade(_behaviour_at(_player.near_x(), _player.near_y()) == behaviour::meadow);
 
     if(_popup)
     {
@@ -1237,7 +1241,7 @@ void field::_stepped()
 
     behaviour underfoot = _behaviour_at(x, y);
 
-    if(underfoot == behaviour::grass)
+    if(underfoot == behaviour::grass || underfoot == behaviour::meadow)
     {
         sfx::play(sfx::effect::grass);
     }
@@ -1277,7 +1281,7 @@ void field::_stepped()
         return;
     }
 
-    int table = underfoot == behaviour::grass ? data.encounters : underfoot == behaviour::pool ? data.pool_encounters : -1;
+    int table = underfoot == behaviour::grass || underfoot == behaviour::meadow ? data.encounters : underfoot == behaviour::pool ? data.pool_encounters : -1;
 
     if(table >= 0 && first_able() >= 0)
     {

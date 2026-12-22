@@ -208,6 +208,16 @@ const SPRITES: [string, Buf[]][] = [];
 }
 
 const nights: string[] = [];
+const BLADES = [
+  "................",
+  "..4....4.....4..",
+  ".34.4.34..4.34.4",
+  "3433.3433.3423.3",
+  "2323213232132332",
+  "2212322123221232",
+  "1121211212112121",
+  ".1.110.0110.111.",
+];
 // a cloak worn and one dropped are on screen together with a crowd, so they share a palette
 const CLOAKS = ["cloak", "prop_cloak"];
 // everyone's outline is their palette's first colour, as their shadow is drawn in it
@@ -231,6 +241,18 @@ for (const [name, frames] of SPRITES) {
     },
   );
   nights.push(nightOf(`char_${name}`, pal));
+}
+
+// the blades over the feet of anyone in tall grass
+{
+  const blades = new P.Buf(16, 8);
+  BLADES.forEach((r, y) => {
+    [...r].forEach((c, x) => {
+      if (c !== ".") blades.pset(x, y, R.marsh[Number(c)]);
+    });
+  });
+  const pal = write("blades", blades, palette("blades", [blades], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+  nights.push(nightOf("blades", pal));
 }
 
 // --- the shadow under everyone's feet: solid in the middle, broken up at its rim ---------------------
@@ -733,5 +755,5 @@ writeFileSync(
 );
 
 console.log(
-  `assets: ${SPRITES.map(([n]) => n).join(", ")}, fog, ui, battle, monsters, arrow, glow, font, popup, label, shadow, world, data`,
+  `assets: ${SPRITES.map(([n]) => n).join(", ")}, fog, ui, battle, monsters, arrow, glow, font, popup, label, shadow, blades, world, data`,
 );

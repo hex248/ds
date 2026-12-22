@@ -1,8 +1,11 @@
 #include "actor.h"
 
+#include "bn_sprite_items_blades.h"
 #include "bn_sprite_items_shadow.h"
 #include "bn_sprite_palette_ptr.h"
 #include "bn_sprite_tiles_ptr.h"
+
+#include "nk_assets.h"
 
 #include "daylight.h"
 
@@ -124,6 +127,41 @@ void actor::step_back(direction heading, int speed)
 void actor::bounce()
 {
     _bounce = bounce_frames;
+}
+
+void actor::wade(bool in_grass)
+{
+    if(! in_grass || ! _sprite.visible() || _hop)
+    {
+        _blades.reset();
+        return;
+    }
+
+    if(! _blades)
+    {
+        // a crowd may have taken every sprite palette: then it goes without
+        _blades = bn::sprite_items::blades.create_sprite_optional(0, 0);
+        _blades_darkness = -1;
+
+        if(! _blades)
+        {
+            return;
+        }
+
+        _blades->set_camera(_sprite.camera());
+        _blades->set_bg_priority(actor_priority);
+    }
+
+    if(_blades_darkness != _darkness && _darkness >= 0)
+    {
+        _blades_darkness = _darkness;
+        bn::sprite_palette_ptr palette = _blades->palette();
+        daylight::tint(palette, bn::sprite_items::blades.palette_item().colors_ref(), assets::blades_night, _darkness);
+    }
+
+    // rooted to its cell, so they stay put as someone walks through
+    _blades->set_top_left_position(near_x() * tile, near_y() * tile + shadow_top);
+    _blades->set_z_order(_sprite.z_order() - 1);
 }
 
 void actor::place(int x, int y)

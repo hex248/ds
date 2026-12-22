@@ -2,6 +2,7 @@
 #define NK_ACTOR_H
 
 #include "bn_camera_ptr.h"
+#include "bn_optional.h"
 #include "bn_sprite_item.h"
 #include "bn_sprite_ptr.h"
 
@@ -60,6 +61,20 @@ public:
     // a start: a little jump on the spot
     void bounce();
 
+    // the cell it's mostly in, part way through a step
+    [[nodiscard]] int near_x() const
+    {
+        return (pixel_x() + 8) / 16;
+    }
+
+    [[nodiscard]] int near_y() const
+    {
+        return (pixel_y() + 8) / 16;
+    }
+
+    // in tall grass or out of it: blades go over its feet
+    void wade(bool in_grass);
+
     // moves it to a cell, standing
     void place(int x, int y);
 
@@ -84,6 +99,7 @@ private:
     bn::sprite_ptr _sprite;
     // on the ground under its feet, drawn in its own palette's outline colour
     bn::sprite_ptr _shadow;
+    bn::optional<bn::sprite_ptr> _blades;
     int _x;
     int _y;
     direction _facing;
@@ -98,6 +114,7 @@ private:
     // frames left of a start
     int _bounce = 0;
     int _darkness = -1;
+    int _blades_darkness = -1;
 
     void _show();
 };

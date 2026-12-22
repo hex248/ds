@@ -22,7 +22,9 @@ enum class behaviour : uint8_t
     counter,
     // a rock pool: wild monsters from the map's pool table
     pool,
-    slide
+    slide,
+    // tall grass, waded in: wild monsters, like grass
+    meadow
 };
 
 enum class movement : uint8_t
