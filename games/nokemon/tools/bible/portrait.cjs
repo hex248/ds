@@ -8,7 +8,7 @@ const DIR = `${FIGURE}/`;
 const m = JSON.parse(fs.readFileSync(DIR + "portrait.marks.json", "utf8"));
 const rays = JSON.parse(fs.readFileSync(DIR + "portrait.rays.json", "utf8"));
 
-const [out] = trace([{ lit: DIR + "portrait.png", id: DIR + "portrait.id.png", ...rays }], { w: 64, h: 80, smooth: 3, blur: { shirt: 5 } });
+const [out] = trace([{ lit: DIR + "portrait.png", id: DIR + "portrait.id.png", ...rays }], { w: 64, h: 80, smooth: 3, blur: { shirt: 5, skin: 2 }, lights: { skin: 0.9 } });
 const p = (k) => [Math.round(m[k].x), Math.round(m[k].y)];
 const W = [240, 240, 232];
 

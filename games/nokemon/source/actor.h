@@ -82,6 +82,8 @@ private:
     const bn::sprite_item* _item;
     const bn::color* _night;
     bn::sprite_ptr _sprite;
+    // on the ground under its feet, drawn in its own palette's outline colour
+    bn::sprite_ptr _shadow;
     int _x;
     int _y;
     direction _facing;

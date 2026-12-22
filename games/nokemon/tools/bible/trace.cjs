@@ -109,8 +109,9 @@ function straighten(cells, w, h, band, under) {
 // opt.bands: [lo, hi] quantiles for the shade bands; opt.open: edges cut by the frame (no outline).
 // opt.smooth: how many smoothing passes over the bands. opt.blur: { region: radius } blurs a region's
 // shading first, for cloth that should drape over the body's forms rather than follow them.
+// opt.lights: { region: quantile } keeps a region's lightest shade for less of it.
 // opt.ramps: { region: [dark, mid, light] } recolours regions, for someone other than the player.
-function trace(frames, { w, h, k = 8, bands: [qlo, qhi] = [0.35, 0.8], open = { bottom: true }, smooth: passes = 1, blur = {}, ramps = {} } = {}) {
+function trace(frames, { w, h, k = 8, bands: [qlo, qhi] = [0.35, 0.8], open = { bottom: true }, smooth: passes = 1, blur = {}, ramps = {}, lights = {} } = {}) {
   const ramp = { ...RAMP, ...ramps };
   const sampled = frames.map((f) => sample(f, w, h, k));
   for (const cells of sampled) for (const [region, r] of Object.entries(blur)) {
@@ -132,7 +133,7 @@ function trace(frames, { w, h, k = 8, bands: [qlo, qhi] = [0.35, 0.8], open = { 
     const ls = sampled.flat().filter((c) => c && c.k === r).map((c) => c.l).sort((a, b) => a - b);
     if (!ls.length) continue;
     const q = (t) => ls[Math.min(ls.length - 1, Math.floor(t * ls.length))];
-    bands[r] = [q(qlo), q(qhi)];
+    bands[r] = [q(qlo), q(lights[r] ?? qhi)];
   }
   return sampled.map((cells, fi) => {
     const { depth, part } = frames[fi];

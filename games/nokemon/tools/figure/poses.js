@@ -27,7 +27,7 @@ const POSES = {
     aim('upper_arm.L', [0.31, 0.22, 1.25]);
     aim('forearm.L', [0.22, 0.3, 1.5]);
     aim('upper_arm.R', [-0.3, -0.14, 1.2]);
-    aim('forearm.R', [-0.42, -0.34, 1.24]);
+    aim('forearm.R', [-0.38, -0.32, 1.02]);
     turn('head', Z, FACE - 28);
   },
   release() {

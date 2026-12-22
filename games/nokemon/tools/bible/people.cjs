@@ -1394,7 +1394,7 @@ const widow = dress({
 const M6 = [peatCutter, hedger, acolyte, gravedigger, climber, fossilHunter, deckhand, fisher, beachcomber, willow, oldGil, vicar, schoolKid, fishwife, widow];
 
 const PEOPLE = [alma, wren, hal, lineworker, lizzy, father, villager, clerk, guard, townsfolkA, townsfolkB, townsfolkC, townsfolkD, ...M6];
-module.exports = { PEOPLE, dress };
+module.exports = { PEOPLE, dress, rows, hem };
 
 if (require.main === module) {
   const groups = {

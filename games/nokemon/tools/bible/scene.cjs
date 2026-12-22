@@ -242,84 +242,8 @@ obj(LAN.y, (b) => {
 });
 glowSpots.push({ x: LAN.x + 1, y: LAN.y - 28, r: 40, k: 1 });
 
-// a cloaked figure in a dark, heavy cloak: pointed hood, folds, a ragged hem.
-// back view faces away; front view has nothing but shadow inside the hood.
-const CLOAK_MASK = [
-  "................",
-  "........#.......",
-  ".......###......",
-  "......####......",
-  ".....######.....",
-  ".....######.....",
-  "....########....",
-  "....########....",
-  "....########....",
-  "....########....",
-  "...##########...",
-  "..############..",
-  "..############..",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  ".##############.",
-  "..#############.",
-  "..##.####.###.#.",
-  "...#..##...#....",
-  "................",
-  "................",
-  "................",
-  "................",
-];
-function cloaked(front = false) {
-  const C = R.cloak, b = new P.Buf(16, 32);
-  const inside = (x, y) => CLOAK_MASK[y]?.[x] === "#";
-  for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
-    if (!inside(x, y)) continue;
-    let v;
-    if (y <= 10) {
-      // the hood: a dome lit from the top left, a seam down its middle
-      const dx = (x - 7.5) / 4.5, dy = (y - 6) / 5;
-      v = 0.55 - dx * 0.35 - dy * 0.25;
-      if (!front && x === 8 && y > 2 && y < 10) v -= 0.3;
-    } else {
-      // heavy folds hanging from the shoulders, darker towards the hem and the right
-      const fold = Math.cos((x - 2) * 1.25 + (y > 20 ? 0.4 : 0));
-      v = 0.42 + fold * 0.22 - (x - 7.5) * 0.03 - (y - 12) * 0.012;
-      if (y === 11 || y === 12) v += 0.12; // the cape's edge over the shoulders
-    }
-    const i = v > 0.7 ? 3 : v > 0.5 ? 2 : v > 0.3 ? 1 : 0;
-    b.pset(x, y, C[i]);
-  }
-  // the cape's lower edge: a dark line across the back at the shoulders
-  for (let x = 3; x <= 12; x++) b.pset(x, 13, C[0]);
-  // a patched tear and a few stitches
-  for (const [x, y] of [[11, 22], [12, 22], [11, 23], [12, 23]]) b.pset(x, y, R.slate[1]);
-  for (const [x, y] of [[10, 21], [13, 24]]) b.pset(x, y, R.bone[0]);
-  // the hem: tattered, worn lighter at the tips
-  for (let x = 0; x < 16; x++) for (let y = 31; y >= 0; y--) if (inside(x, y)) { b.pset(x, y, C[0]); if (y > 25) b.pset(x, y - 1, C[1]); break; }
-  if (front) {
-    // only shadow inside the hood, and the cloak parted at the front
-    for (const [x0, x1, y] of [[7, 8, 4], [6, 9, 5], [6, 9, 6], [6, 9, 7], [6, 9, 8], [7, 8, 9]]) for (let x = x0; x <= x1; x++) b.pset(x, y, R.night[0]);
-    for (const x of [6, 9]) for (let y = 5; y <= 8; y++) b.pset(x, y, C[0]);
-    for (let y = 14; y <= 27; y++) if (inside(8, y)) b.pset(8, y, C[0]);
-  }
-  // outline
-  const out = new P.Buf(16, 32);
-  out.px.set(b.px);
-  for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) {
-    if (b.get(x, y) >>> 24) continue;
-    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, c]) => b.get(x + a, y + c) >>> 24)) out.pset(x, y, R.outline[0]);
-  }
-  return out;
-}
+const { cloak } = require("./cloak.cjs");
+const cloaked = (front = false) => (front ? cloak.front[0] : cloak.back[0]);
 const blit = (b, s, x, y) => {
   for (let yy = 0; yy < s.h; yy++) for (let xx = 0; xx < s.w; xx++) {
     const p = s.get(xx, yy);

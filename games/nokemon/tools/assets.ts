@@ -43,9 +43,9 @@ const CLEAR: Rgb = [255, 0, 255];
 /**
  * A palette for a set of images: their opaque colours, index 0 left clear. While there are more than
  * `max`, the pair whose merge changes the fewest pixels the least is merged, rarer into commoner, and
- * reported, so the art review can see what the hardware cost.
+ * reported, so the art review can see what the hardware cost. `first` is always given index 1.
  */
-function palette(name: string, images: Buf[], max: number) {
+function palette(name: string, images: Buf[], max: number, first?: number) {
   const counts = new Map<number, number>();
   for (const b of images) for (const p of b.px) if (p >>> 24) counts.set(p, (counts.get(p) ?? 0) + 1);
   const into = new Map<number, number>();
@@ -66,7 +66,8 @@ function palette(name: string, images: Buf[], max: number) {
     for (const [k, v] of into) if (v === from) into.set(k, to);
     into.set(from, to);
   }
-  const colours = [...counts.keys()].sort((a, b) => (counts.get(b) as number) - (counts.get(a) as number));
+  const rank = (c: number) => (c === first ? Number.POSITIVE_INFINITY : (counts.get(c) as number));
+  const colours = [...counts.keys()].sort((a, b) => (rank(b) > rank(a) ? 1 : rank(b) < rank(a) ? -1 : 0));
   const index = new Map(colours.map((c, i) => [c, i + 1]));
   return {
     rgb: [CLEAR, ...colours.map(rgb)],
@@ -110,7 +111,7 @@ const SPRITES: [string, Buf[]][] = [];
   const { edith } = require("./bible/edith.cjs");
   const still = (b: Buf) => [b, b, b];
   SPRITES.push(["player", [...player.front, ...player.back, ...player.side].map(toBuf)]);
-  SPRITES.push(["edith", [...still(edith.front), ...still(edith.back), ...still(edith.front)]]);
+  SPRITES.push(["edith", [...edith.front, ...edith.back, ...edith.side]]);
   // the people dressed on the player's body (bible/people.cjs)
   const { PEOPLE: dressed } = require("./bible/people.cjs");
   for (const p of dressed) SPRITES.push([p.name, [...p.front, ...p.back, ...p.side]]);
@@ -119,10 +120,8 @@ const SPRITES: [string, Buf[]][] = [];
   const standing = new P.Buf(16, 32);
   blit(standing, shut, 0, 15);
   SPRITES.push(["jar", still(standing).concat(still(standing), still(standing))]);
-  SPRITES.push([
-    "cloak",
-    [...still(scene.cloaked(true)), ...still(scene.cloaked(false)), ...still(scene.cloaked(true))],
-  ]);
+  const { cloak } = require("./bible/cloak.cjs");
+  SPRITES.push(["cloak", [...cloak.front, ...cloak.back, ...cloak.side]]);
   // old gil at the beach: the same cloak with its hood down, his own head out of it
   const gil = dressed.find((p: { name: string }) => p.name === "old_gil");
   const unhooded = (cloaked: Buf, bare: Buf) => {
@@ -137,9 +136,9 @@ const SPRITES: [string, Buf[]][] = [];
   SPRITES.push([
     "gil_unhooded",
     [
-      ...still(unhooded(scene.cloaked(true), gil.front[0])),
-      ...still(unhooded(scene.cloaked(false), gil.back[0])),
-      ...still(unhooded(scene.cloaked(true), gil.side[0])),
+      ...still(unhooded(cloak.front[0], gil.front[0])),
+      ...still(unhooded(cloak.back[0], gil.back[0])),
+      ...still(unhooded(cloak.side[0], gil.side[0])),
     ],
   ]);
   // what people leave behind in the empty world
@@ -211,18 +210,40 @@ const SPRITES: [string, Buf[]][] = [];
 const nights: string[] = [];
 // a cloak worn and one dropped are on screen together with a crowd, so they share a palette
 const CLOAKS = ["cloak", "prop_cloak"];
+// everyone's outline is their palette's first colour, as their shadow is drawn in it
+const OUTLINE = P.col(R.outline[0]);
 const cloaks = palette(
   "cloaks",
   SPRITES.filter(([name]) => CLOAKS.includes(name)).flatMap(([, frames]) => frames),
   15,
+  OUTLINE,
 );
 for (const [name, frames] of SPRITES) {
-  const pal = write(`char_${name}`, column(frames), CLOAKS.includes(name) ? cloaks : palette(name, frames, 15), 4, {
-    type: "sprite",
-    height: 32,
-    bpp_mode: "bpp_4",
-  });
+  const pal = write(
+    `char_${name}`,
+    column(frames),
+    CLOAKS.includes(name) ? cloaks : palette(name, frames, 15, OUTLINE),
+    4,
+    {
+      type: "sprite",
+      height: 32,
+      bpp_mode: "bpp_4",
+    },
+  );
   nights.push(nightOf(`char_${name}`, pal));
+}
+
+// --- the shadow under everyone's feet: solid in the middle, broken up at its rim ---------------------
+
+{
+  const shadow = new P.Buf(16, 8);
+  const lines = ["....x.x.x.x.....", "..x.xxxxxxxx.x..", ".x.xxxxxxxxxx.x.", "..x.xxxxxxxx.x..", "....x.x.x.x....."];
+  lines.forEach((r, y) => {
+    [...r].forEach((c, x) => {
+      if (c === "x") shadow.pset(x, y + 3, OUTLINE);
+    });
+  });
+  write("shadow", shadow, palette("shadow", [shadow], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
 }
 
 // --- the fog: a periodic 128px drift, dithered to three densities, blended over the ground -----------
@@ -712,5 +733,5 @@ writeFileSync(
 );
 
 console.log(
-  `assets: ${SPRITES.map(([n]) => n).join(", ")}, fog, ui, battle, monsters, arrow, glow, font, popup, label, world, data`,
+  `assets: ${SPRITES.map(([n]) => n).join(", ")}, fog, ui, battle, monsters, arrow, glow, font, popup, label, shadow, world, data`,
 );

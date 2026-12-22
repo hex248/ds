@@ -1,6 +1,8 @@
 #include "actor.h"
 
+#include "bn_sprite_items_shadow.h"
 #include "bn_sprite_palette_ptr.h"
+#include "bn_sprite_tiles_ptr.h"
 
 #include "daylight.h"
 
@@ -18,6 +20,9 @@ namespace
     constexpr int bounce_height = 5;
     // actors sit between the ground (3) and the over layer (1), with the fog (2) under them
     constexpr int actor_priority = 2;
+    // the shadow is the foot of the tile, under everyone but over the lights' glows
+    constexpr int shadow_top = 8;
+    constexpr int shadow_z = 31000;
 
     // the sheet: down, up, right, three frames each; left is right flipped
     [[nodiscard]] int sheet_row(direction facing)
@@ -31,12 +36,17 @@ actor::actor(const bn::sprite_item& item, const bn::color* night, int x, int y, 
     _item(&item),
     _night(night),
     _sprite(item.create_sprite(0, 0)),
+    _shadow(bn::sprite_ptr::create(0, 0, bn::sprite_items::shadow.shape_size(),
+                                   bn::sprite_items::shadow.tiles_item().create_tiles(), _sprite.palette())),
     _x(x),
     _y(y),
     _facing(facing)
 {
     _sprite.set_camera(camera);
     _sprite.set_bg_priority(actor_priority);
+    _shadow.set_camera(camera);
+    _shadow.set_bg_priority(actor_priority);
+    _shadow.set_z_order(shadow_z);
     _show();
 }
 
@@ -130,6 +140,7 @@ void actor::dress(const bn::sprite_item& item, const bn::color* night)
     _item = &item;
     _night = night;
     _sprite.set_item(item);
+    _shadow.set_palette(_sprite.palette());
     // so it's tinted afresh
     _darkness = -1;
     _show();
@@ -138,6 +149,7 @@ void actor::dress(const bn::sprite_item& item, const bn::color* night)
 void actor::set_visible(bool visible)
 {
     _sprite.set_visible(visible);
+    _shadow.set_visible(visible);
 }
 
 void actor::set_darkness(int darkness)
@@ -211,6 +223,7 @@ void actor::_show()
     _sprite.set_tiles(_item->tiles_item(), sheet_row(shown) * frames_per_direction + frame);
     _sprite.set_horizontal_flip(shown == direction::left);
     _sprite.set_top_left_position(x, y);
+    _shadow.set_top_left_position(x, pixel_y() + shadow_top);
     // further down the map is nearer: in front
     _sprite.set_z_order(-(pixel_y() + tile));
 }

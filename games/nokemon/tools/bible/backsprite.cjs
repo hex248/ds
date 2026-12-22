@@ -27,7 +27,9 @@ function details(out, f) {
   const [wx, wy] = p("browR");
   for (const dx of [-1, 0, 1]) out.pset(wx + dx, wy - 1, R.hair[0]);
   const [ax, ay] = p("earR");
-  out.pset(ax, ay - 1, R.skin[0]); out.pset(ax + 1, ay, R.skin[0]); out.pset(ax, ay + 1, R.skin[0]);
+  // the ear: a lit rim round a dark hollow, wherever there's skin or hair to draw it on
+  const ear = [[0, -2, 2], [1, -2, 2], [-1, -1, 2], [0, -1, 0], [1, -1, 2], [-1, 0, 2], [0, 0, 0], [1, 0, 1], [0, 1, 2], [1, 1, 1]];
+  for (const [dx, dy, shade] of ear) if (out.get(ax + dx, ay + dy) >>> 24) out.pset(ax + dx, ay + dy, R.skin[shade]);
   return out;
 }
 
