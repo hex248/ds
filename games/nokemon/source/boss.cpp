@@ -62,6 +62,13 @@ namespace
     constexpr int choosing_lift = 22;
     constexpr int drag_frames = 24;
 
+    // who a move or a condition is on, when it's the deepcaller itself; and the middle of its head
+    constexpr int itself = party_size;
+    constexpr move_fx::spot head_middle = { 0, -28 };
+    constexpr int member_middle_y = 18;
+
+    constexpr int text_stays = 1;
+
     constexpr int fade_frames = 32;
     constexpr int sink_frames = 60;
     constexpr int surface_frames = 14;
@@ -191,6 +198,18 @@ void boss::_say(const bn::string_view& text, bool wait)
 {
     _push(wait ? event_kind::wait_text : event_kind::text);
     _events.back().text = text;
+}
+
+void boss::_say_over(const bn::string_view& text)
+{
+    _push(event_kind::text, 0, text_stays);
+    _events.back().text = text;
+}
+
+void boss::_show(int who, int condition, const bn::string_view& text)
+{
+    _say_over(text);
+    _push(event_kind::effect, who, condition);
 }
 
 void boss::_advance()
@@ -332,7 +351,7 @@ bool boss::_can_act(int index)
 
         if(m.sleep_turns)
         {
-            _say(sentence(name, " is fast asleep."));
+            _show(index, move_fx::sleep, sentence(name, " is fast asleep."));
             return false;
         }
 
@@ -342,7 +361,7 @@ bool boss::_can_act(int index)
 
     if(m.status == data::status::paralysis && rng().get_int(4) == 0)
     {
-        _say(sentence(name, " is paralysed! It can't move!"));
+        _show(index, move_fx::paralysis, sentence(name, " is paralysed! It can't move!"));
         return false;
     }
 
@@ -388,7 +407,7 @@ void boss::_use_move(int index)
     bool status_move = move.group == data::category::status;
     // healing and raising its own stats still work with nothing to aim at
     bool aimed = ! status_move || ! (move.self || move.what == data::effect::heal);
-    _say(sentence(m.data().name, " used ", move.name, "!"));
+    _say_over(sentence(m.data().name, " used ", move.name, "!"));
     _push(event_kind::attack, 1 << index, status_move);
 
     if(aimed && _under)
@@ -408,17 +427,24 @@ void boss::_use_move(int index)
         }
     }
 
+    int id = slot >= 0 ? m.moves[slot] : -1;
+
     if(status_move)
     {
+        if(move_fx::has(id))
+        {
+            _push(event_kind::effect, index, id);
+        }
+
         _apply_effect(index, move, 0);
     }
     else
     {
-        _strike(index, move);
+        _strike(index, id, move);
     }
 }
 
-void boss::_strike(int index, const data::move_data& move)
+void boss::_strike(int index, int id, const data::move_data& move)
 {
     const monster& m = _monster(index);
     const member& user = _members[index];
@@ -429,6 +455,11 @@ void boss::_strike(int index, const data::move_data& move)
     {
         _say("It doesn't seem to feel it...");
         return;
+    }
+
+    if(move_fx::has(id))
+    {
+        _push(event_kind::effect, index, id);
     }
 
     bool physical = move.group == data::category::physical;
@@ -519,7 +550,7 @@ void boss::_apply_effect(int index, const data::move_data& move, int damage)
         }
 
         m.hp = uint16_t(m.hp + healed);
-        _push(event_kind::sound, 0, int(sfx::effect::heal));
+        _push(event_kind::effect, index, move_fx::heal);
         _push(event_kind::hp);
         _say(sentence(name, " got some of its strength back."));
         break;
@@ -564,6 +595,7 @@ void boss::_give_status(data::status status, bool said_on_fail)
     {
         _status = status;
         _push(event_kind::sound, 0, int(sfx::effect::ailment));
+        _push(event_kind::effect, itself, move_fx::of(status));
         _say(status == data::status::burn ? "Deepcaller was burned!" : "Deepcaller was poisoned!");
     }
     else if(said_on_fail)
@@ -592,7 +624,7 @@ void boss::_change_stage(int index, int stat, int stages, bool said_on_fail)
     }
 
     stage = int8_t(changed);
-    _push(event_kind::sound, 0, int(stages > 0 ? sfx::effect::stat_up : sfx::effect::stat_down));
+    _push(event_kind::effect, boss_side ? itself : index, stages > 0 ? move_fx::stat_up : move_fx::stat_down);
     bn::string_view how = stages > 1 ? " rose sharply!" : stages > 0 ? " rose!" : stages < -1 ? " fell sharply!" :
                                                                                                " fell!";
     _say(sentence(name, "'s ", stat_names[stat], how));
@@ -929,9 +961,10 @@ void boss::_end_round()
         if(_standing(index) && (m.status == data::status::burn || m.status == data::status::poison))
         {
             _hurt(index, bn::max(m.max_hp() / 8, 1));
+            _show(index, move_fx::of(m.status),
+                  sentence(m.data().name, m.status == data::status::burn ? " is hurt by its burn!" :
+                                                                           " is hurt by poison!"));
             _push(event_kind::hp);
-            _say(sentence(m.data().name, m.status == data::status::burn ? " is hurt by its burn!" :
-                                                                          " is hurt by poison!"));
         }
     }
 
@@ -939,8 +972,9 @@ void boss::_end_round()
 
     if(_status != data::status::none && ! _under)
     {
+        _show(itself, move_fx::of(_status), _status == data::status::burn ? "Deepcaller is hurt by its burn!" :
+                                                                            "Deepcaller is hurt by poison!");
         _hurt_it(bn::max(_max_hp / boss_status_share, 1));
-        _say(_status == data::status::burn ? "Deepcaller is hurt by its burn!" : "Deepcaller is hurt by poison!");
     }
 }
 
@@ -1282,11 +1316,39 @@ bool boss::_play_event(const event& current)
         if(f == 0)
         {
             _text.show(current.text, current.kind == event_kind::wait_text ? text_box::mode::wait :
-                                                                              text_box::mode::timed);
+                                     current.value == text_stays ? text_box::mode::hold : text_box::mode::timed);
             return false;
         }
 
-        return ! _text.active();
+        return current.value == text_stays ? _text.typed() : ! _text.active();
+
+    case event_kind::effect:
+    {
+        if(f == 0)
+        {
+            // a move goes at the head; from the right of it, the other way round
+            move_fx::spot user = _middle(current.who);
+            _fx.emplace(current.value, user, head_middle, user.x > head_middle.x);
+        }
+
+        bool playing = _fx->update();
+
+        // they come up from behind the message box for it
+        if(current.who != itself)
+        {
+            _members[current.who].lift = playing ? bn::min(f * 2, choosing_lift) : 0;
+        }
+
+        _rumble = playing ? (_fx->shake() + _fx->quake()) / 2 : 0;
+        _view.dim(playing ? _fx->dim() : bn::fixed(0));
+
+        if(! playing)
+        {
+            _fx.reset();
+        }
+
+        return ! playing;
+    }
 
     case event_kind::attack:
     {
@@ -1546,6 +1608,13 @@ bool boss::_play_event(const event& current)
     default:
         return true;
     }
+}
+
+move_fx::spot boss::_middle(int who) const
+{
+    return who == itself ? head_middle :
+                           move_fx::spot{ stand_x(who, _members.size()) + back_size / 2 - bn::display::width() / 2,
+                                          member_middle_y };
 }
 
 sleeper_view::pose boss::_resting_pose() const

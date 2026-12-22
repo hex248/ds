@@ -230,4 +230,219 @@ export const EFFECTS: Record<string, Short> = {
     ]),
     peak: 0.4,
   },
+  fx_blows: {
+    data: notes(0.8, [
+      ["drum", 58, 0, 0.8],
+      ["knock", 50, 0.01, 0.5],
+      ["drum", 62, 0.12, 0.7],
+      ["drum", 55, 0.24, 0.9],
+      ["knock", 47, 0.25, 0.5],
+    ]),
+    peak: 0.42,
+  },
+  fx_voice: {
+    data: notes(0.9, [
+      ["reed", 76, 0, 0.6, 0.8],
+      ["reed", 77, 0.04, 0.5, 0.8],
+      ["breath", 88, 0, 0.4, 0.8],
+    ]),
+    peak: 0.36,
+  },
+  fx_toll: {
+    data: notes(2, [
+      ["toll", 50, 0, 1],
+      ["toll", 57, 0.02, 0.3],
+      ["breath", 62, 0.1, 0.25, 1.4],
+    ]),
+    peak: 0.46,
+  },
+  fx_glint: {
+    data: notes(0.9, [
+      ["box", 91, 0, 0.8],
+      ["box", 98, 0.06, 0.7],
+    ]),
+    peak: 0.32,
+  },
+  fx_sleep: {
+    data: notes(1.4, [
+      ["breath", 57, 0, 0.7, 0.6],
+      ["breath", 52, 0.7, 0.7, 0.7],
+    ]),
+    peak: 0.3,
+  },
+  fx_leaves: {
+    data: together(
+      [soft(0.9, 0.5, (t) => arch(0.9)(t) * (0.5 + 0.5 * Math.abs(Math.sin(t * 24)))), 2],
+      [notes(0.9, [["pluck", 69, 0.36, 0.5]]), 0.3],
+    ),
+    peak: 0.32,
+  },
+  fx_bloom: {
+    data: notes(1.8, [
+      ["box", 74, 0, 0.6],
+      ["box", 81, 0.2, 0.5],
+      ["box", 80, 0.45, 0.5],
+      ["box", 86, 0.75, 0.5],
+      ["breath", 69, 0, 0.4, 1.6],
+    ]),
+    peak: 0.36,
+  },
+  fx_roots: {
+    data: together(
+      [soft(0.8, 0.16, (t) => arch(0.8)(t) * (0.55 + 0.45 * Math.sin(t * 60))), 4],
+      [
+        notes(0.8, [
+          ["knock", 45, 0.05, 0.6],
+          ["knock", 48, 0.18, 0.5],
+          ["knock", 43, 0.34, 0.7],
+        ]),
+        0.5,
+      ],
+    ),
+    peak: 0.38,
+  },
+  fx_slash: { data: soft(0.3, 0.55, (t) => Math.min(1, t * 40) * Math.exp(-t * 14)), peak: 0.32 },
+  fx_spores: {
+    data: notes(1.4, [
+      ["breath", 74, 0, 0.6, 1.3],
+      ["box", 86, 0.1, 0.25],
+      ["box", 85, 0.5, 0.25],
+      ["box", 82, 0.9, 0.25],
+    ]),
+    peak: 0.28,
+  },
+  fx_quake: {
+    data: together(
+      [soft(1.2, 0.07, (t) => arch(1.2)(t) * (0.7 + 0.3 * Math.sin(t * 50))), 10],
+      [
+        notes(1.2, [
+          ["drum", 40, 0, 1],
+          ["drum", 43, 0.3, 0.8],
+          ["drum", 38, 0.6, 1],
+        ]),
+        0.7,
+      ],
+    ),
+    peak: 0.5,
+  },
+  fx_goo: {
+    data: together(
+      [soft(0.8, 0.2, (t) => Math.max(0, Math.sin(t * 25)) * Math.exp(-t * 2)), 3],
+      [
+        notes(0.8, [
+          ["pluck", 48, 0.3, 0.7],
+          ["pluck", 45, 0.42, 0.7],
+          ["pluck", 50, 0.54, 0.6],
+        ]),
+        0.5,
+      ],
+    ),
+    peak: 0.36,
+  },
+  fx_rocks: {
+    data: notes(1, [
+      ["knock", 45, 0, 0.7],
+      ["drum", 50, 0.1, 0.8],
+      ["knock", 50, 0.2, 0.6],
+      ["drum", 46, 0.32, 1],
+      ["knock", 43, 0.44, 0.7],
+      ["drum", 48, 0.56, 0.8],
+      ["knock", 52, 0.68, 0.4],
+    ]),
+    peak: 0.44,
+  },
+  fx_wind: { data: soft(0.8, 0.28, (t) => arch(0.8)(t) ** 2), peak: 0.32 },
+  fx_wind_big: { data: soft(1.2, 0.24, (t) => arch(1.2)(t) * (0.7 + 0.3 * Math.sin(t * 13))), peak: 0.42 },
+  fx_fumes: {
+    data: together(
+      [soft(1.2, 0.36, (t) => arch(1.2)(t)), 1],
+      [
+        notes(1.2, [
+          ["pluck", 58, 0.2, 0.5],
+          ["pluck", 55, 0.5, 0.5],
+          ["pluck", 60, 0.75, 0.5],
+        ]),
+        0.2,
+      ],
+    ),
+    peak: 0.28,
+  },
+  fx_bite: {
+    data: notes(0.4, [
+      ["knock", 57, 0, 0.8],
+      ["knock", 45, 0.03, 1],
+      ["drum", 52, 0.03, 0.6],
+    ]),
+    peak: 0.44,
+  },
+  fx_wail: {
+    data: notes(1.5, [
+      ["whale", 62, 0, 0.8, 1.4],
+      ["murmur", 61, 0.1, 0.6, 1.2],
+      ["murmur", 67, 0.3, 0.4, 0.9],
+    ]),
+    peak: 0.42,
+  },
+  fx_moths: { data: soft(1.2, 0.4, (t) => arch(1.2)(t) * Math.max(0, Math.sin(t * 90)) ** 2), peak: 0.24 },
+  fx_swarm: {
+    data: notes(1.2, [
+      ["reed", 57, 0, 0.6, 1.1],
+      ["reed", 57.4, 0.05, 0.6, 1.1],
+      ["reed", 64.3, 0.2, 0.3, 0.9],
+    ]),
+    peak: 0.24,
+  },
+  // the three knocks land a third of a second apart, as the blows do
+  fx_knocks: {
+    data: notes(1.2, [
+      ["knock", 43, 0, 1],
+      ["drum", 45, 0, 0.6],
+      ["knock", 43, 0.333, 1],
+      ["drum", 45, 0.333, 0.6],
+      ["knock", 42, 0.667, 1],
+      ["drum", 43, 0.667, 0.8],
+    ]),
+    peak: 0.48,
+  },
+  fx_silk: {
+    data: notes(0.9, [
+      ["pluck", 81, 0, 0.4],
+      ["pluck", 83, 0.08, 0.4],
+      ["pluck", 86, 0.16, 0.4],
+      ["pluck", 88, 0.26, 0.5],
+      ["breath", 81, 0.1, 0.3, 0.7],
+    ]),
+    peak: 0.28,
+  },
+  fx_zap: {
+    data: together(
+      [soft(0.6, 0.6, (t) => (Math.sin(t * 190) > 0.2 ? 1 : 0.1) * Math.exp(-t * 4)), 1],
+      [notes(0.6, [["reed", 81, 0, 0.5, 0.4]]), 0.25],
+    ),
+    peak: 0.28,
+  },
+  fx_zap_big: {
+    data: together(
+      [soft(1, 0.45, (t) => (Math.sin(t * 160) > 0 ? 1 : 0.2) * Math.exp(-((t * 3) % 1) * 3) * (1 - t)), 1.6],
+      [
+        notes(1, [
+          ["drum", 46, 0.02, 1],
+          ["drum", 42, 0.35, 1],
+          ["hum", 57, 0, 0.5, 0.9],
+        ]),
+        0.35,
+      ],
+    ),
+    peak: 0.4,
+  },
+  fx_tune: {
+    data: notes(1.2, [
+      ["reed", 69, 0, 0.4, 0.3],
+      ["reed", 74, 0.28, 0.4, 0.3],
+      ["reed", 71, 0.56, 0.4, 0.5],
+      ["static", 60, 0, 0.3],
+      ["static", 60, 0.4, 0.3],
+    ]),
+    peak: 0.28,
+  },
 };

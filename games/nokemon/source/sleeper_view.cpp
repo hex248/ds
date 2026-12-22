@@ -103,6 +103,19 @@ void sleeper_view::flash(bn::fixed amount)
     }
 }
 
+void sleeper_view::dim(bn::fixed amount)
+{
+    if(amount > 0)
+    {
+        tint(_back, bn::color(0, 0, 0), amount);
+        tint(_front, bn::color(0, 0, 0), amount);
+    }
+    else
+    {
+        glow(_glow);
+    }
+}
+
 void sleeper_view::set_visible(bool visible)
 {
     _back.set_visible(visible);

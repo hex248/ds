@@ -80,7 +80,8 @@ private:
         wait_text,
         hp,
         attack,
-        // the move itself, between the two of them (move_fx); value is the move
+        // the move itself, between the two of them (move_fx), or what has happened to
+        // one of them; value is the move or the condition
         effect,
         hit,
         faint,
@@ -226,6 +227,8 @@ private:
     // working out a turn
     void _push(event_kind kind, int side = 0, int value = 0, int extra = 0, const bn::string_view& text = "");
     void _say(const bn::string_view& text, bool wait = false);
+    // a line that stays up while its monster's shown burning, asleep and so on (move_fx::condition)
+    void _show(int side, int condition, const bn::string_view& text);
     // a line on its own, outside a turn, then back to the turn menu
     void _tell(const bn::string_view& text);
     [[nodiscard]] bool _try_run();

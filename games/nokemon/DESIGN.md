@@ -371,7 +371,11 @@ Learned from gen 3's sheets and timing tables, with our own drawings (`tools/bib
 
 ### Battle animations
 
-A move is a timed list of small pieces (`source/move_fx.cpp`), drawn in `tools/bible/fx.cjs`: thrown, woven, scattered, raised or circled between the two monsters, with the target shaking as they land and, for some, the scene behind darkened. Most go by type and kind (weaker, strong from 85 power, touching, status); a move can have its own by name in `stage_of`. They last a second or so, are soft rather than flashy, and never flash the whole screen. "X used Y!" stays up while one plays. A miss, or a move that doesn't affect the target, plays none. Done: fire, water, ghost. To do: the other nine types, status conditions, and the boss battle (`source/boss.cpp`), which stages its own attacks.
+A move is a timed list of small pieces (`source/move_fx.cpp`), drawn in `tools/bible/fx.cjs`: thrown, woven, scattered, raised, rained down or circled between the two monsters, with the target shaking as they land and, for some, the scene behind darkened. Most go by type and kind (weaker, strong, touching, status); about thirty have their own by name in `own_stage`. They last a second or so, are soft rather than flashy, and never flash the whole screen. "X used Y!" stays up while one plays. A miss, or a move that doesn't affect the target, plays none.
+
+What happens to a monster is shown the same way (`move_fx::condition`): stats rising and falling, healing, burns, poison, paralysis, sleep and confusion, when they start and each turn they matter.
+
+In the Deepcaller battle (`source/boss.cpp`) the party's moves land on its face, and whoever's acting or affected steps up from behind the message box. Its own attacks are staged separately. Pieces are optional sprites: with a full party out there may be no palette left for one, and the move goes on without it.
 
 ### Milestone 11 plan
 

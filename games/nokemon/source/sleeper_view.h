@@ -51,6 +51,9 @@ public:
     // a flash of white on the head, 0 to 1, over the glow
     void flash(bn::fixed amount);
 
+    // the sky and the sea darkened, 0 to 1, over the glow: it stays lit
+    void dim(bn::fixed amount);
+
     void set_visible(bool visible);
 
     // sways the near sea

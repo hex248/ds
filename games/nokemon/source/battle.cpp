@@ -36,6 +36,8 @@ namespace
     constexpr int foe_feet = 64;
     constexpr int back_x = 32;
     constexpr int back_y = 58;
+    // their middles, from the screen's: where moves start and land
+    constexpr move_fx::spot middles[] = { { -56, 12 }, { 56, -38 } };
     constexpr int trainer_frames = 4;
     // the foe trainer's portrait stands where their monster will, in front of its pad: it's taller than
     // the screen above the pad, so its feet are just above the message box
@@ -242,6 +244,12 @@ void battle::_push(event_kind kind, int side, int value, int extra, const bn::st
 void battle::_say(const bn::string_view& text, bool wait)
 {
     _push(wait ? event_kind::wait_text : event_kind::text, 0, 0, 0, text);
+}
+
+void battle::_show(int side, int condition, const bn::string_view& text)
+{
+    _push(event_kind::text, 0, text_stays, 0, text);
+    _push(event_kind::effect, side, condition);
 }
 
 void battle::_tell(const bn::string_view& text)
@@ -569,7 +577,7 @@ bool battle::_can_act(int side)
 
         if(m.sleep_turns)
         {
-            _say(sentence(_name(side), " is fast asleep."));
+            _show(side, move_fx::sleep, sentence(_name(side), " is fast asleep."));
             return false;
         }
 
@@ -580,7 +588,7 @@ bool battle::_can_act(int side)
 
     if(m.status == data::status::paralysis && rng().get_int(4) == 0)
     {
-        _say(sentence(_name(side), " is paralysed! It can't move!"));
+        _show(side, move_fx::paralysis, sentence(_name(side), " is paralysed! It can't move!"));
         return false;
     }
 
@@ -592,7 +600,7 @@ bool battle::_can_act(int side)
             return true;
         }
 
-        _say(sentence(_name(side), " is confused!"));
+        _show(side, move_fx::confusion, sentence(_name(side), " is confused!"));
 
         if(rng().get_bool())
         {
@@ -774,7 +782,7 @@ void battle::_apply_effect(int side, const data::move_data& move, int damage)
             break;
         }
 
-        _push(event_kind::sound, 0, int(sfx::effect::heal));
+        _push(event_kind::effect, side, move_fx::heal);
         user.hp = uint16_t(user.hp + healed);
         _push(event_kind::hp, side, user.hp);
         _say(sentence(_name(side), " got some of its strength back."));
@@ -829,6 +837,8 @@ bool battle::_give_status(int target, data::status status, bool said_on_fail)
         }
 
         f.confusion = uint8_t(rng().get_int(confusion_min, confusion_limit));
+        _push(event_kind::sound, 0, int(sfx::effect::ailment));
+        _push(event_kind::effect, target, move_fx::confusion);
         _say(sentence(_name(target), " became confused!"));
         return true;
     }
@@ -849,6 +859,7 @@ bool battle::_give_status(int target, data::status status, bool said_on_fail)
     m.status = status;
     _push(event_kind::sound, 0, int(sfx::effect::ailment));
     _push(event_kind::refresh, target);
+    _push(event_kind::effect, target, move_fx::of(status));
 
     switch(status)
     {
@@ -890,7 +901,7 @@ void battle::_change_stage(int target, int stat, int stages, bool said_on_fail)
     }
 
     stage = int8_t(bn::clamp(stage + stages, -max_stage, max_stage));
-    _push(event_kind::sound, 0, int(stages > 0 ? sfx::effect::stat_up : sfx::effect::stat_down));
+    _push(event_kind::effect, target, stages > 0 ? move_fx::stat_up : move_fx::stat_down);
     bn::string_view how = stages > 1 ? " rose sharply!" : stages > 0 ? " rose!" : stages < -1 ? " fell sharply!" :
                                                                                                " fell!";
     _say(sentence(_name(target), "'s ", stat_names[stat], how));
@@ -1153,7 +1164,8 @@ void battle::_end_of_turn()
         }
 
         int damage = bn::max(m.max_hp() / 8, 1);
-        _say(sentence(_name(side), m.status == data::status::burn ? " is hurt by its burn!" : " is hurt by poison!"));
+        _show(side, move_fx::of(m.status),
+              sentence(_name(side), m.status == data::status::burn ? " is hurt by its burn!" : " is hurt by poison!"));
         m.hp = uint16_t(bn::max(int(m.hp) - damage, 0));
         _push(event_kind::hp, side, m.hp);
         _check_faint(side);
@@ -1667,21 +1679,20 @@ bool battle::_play_event(event& current)
     {
         if(f == 0)
         {
-            _fx.emplace(current.value, side);
+            _fx.emplace(current.value, middles[side], middles[1 - side], side == 1);
         }
 
         bool playing = _fx->update();
         int shake = playing ? _fx->shake() : 0;
+        int quake = playing ? _fx->quake() : 0;
+        _foe.set_position(foe_x + (side ? 0 : shake), foe_feet - _enemy().data().front_bottom + quake);
 
-        if(side == 0)
+        if(_back)
         {
-            _foe.set_position(foe_x + shake, foe_feet - _enemy().data().front_bottom);
-        }
-        else if(_back)
-        {
-            _back->set_top_left_position(back_x + shake, back_y);
+            _back->set_top_left_position(back_x + (side ? shake : 0), back_y + quake);
         }
 
+        _backdrop.set_top_left_position(0, quake);
         bn::bg_palette_ptr scene = _backdrop.palette();
         scene.set_fade(bn::color(0, 0, 0), playing ? _fx->dim() : bn::fixed(0));
 
