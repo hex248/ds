@@ -11,7 +11,10 @@ import {
 } from "./protocol";
 
 export interface Game {
+  /** What its battery save is kept under. */
   id: string;
+  /** What its states are kept under: a ROM's only load in the exact build that made them. */
+  statesId: string;
   title: string;
 }
 
@@ -23,6 +26,11 @@ export type BootSource =
       console: ConsoleId;
       /** A built-in game's title; the player's own are named from the ROM. */
       title?: string;
+      /**
+       * What a built-in game's save is kept under, so it survives new releases, and what it may have been
+       * kept under before, newest first. The player's own ROMs go by their hash.
+       */
+      saves?: { id: string; before: string[] };
     }
   | {
       kind: "native";
@@ -66,8 +74,9 @@ export class Emulator {
   constructor(private events: EmulatorEvents) {}
 
   async boot(source: BootSource) {
-    const { rom, id, title } = await this.read(source);
-    const save = (await storage.getSave(id)) ?? null;
+    const { rom, id, statesId, title } = await this.read(source);
+    const before = source.kind === "rom" ? (source.saves?.before ?? []) : [];
+    const save = (await storage.getSave(id)) ?? (await storage.carrySave(before, id)) ?? null;
 
     this.stop();
     const worker =
@@ -106,7 +115,7 @@ export class Emulator {
       throw error;
     });
 
-    this.game = { id, title };
+    this.game = { id, statesId, title };
     worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
     this.audio.clear();
   }
@@ -115,7 +124,7 @@ export class Emulator {
     if (source.kind === "native") {
       const response = await fetch(source.url);
       if (!response.ok) throw new BootError("couldn't read that cartridge");
-      return { rom: await response.arrayBuffer(), id: source.id, title: source.title };
+      return { rom: await response.arrayBuffer(), id: source.id, statesId: source.id, title: source.title };
     }
     const rom = await source.file.arrayBuffer();
     if (rom.byteLength < 0x200) {
@@ -123,7 +132,8 @@ export class Emulator {
     }
     // read before the rom is handed to the worker, which detaches it
     const title = source.title ?? romTitle(rom, source.console) ?? source.file.name.replace(/\.\w+$/, "").toLowerCase();
-    return { rom, id: await hashRom(rom), title };
+    const hash = await hashRom(rom);
+    return { rom, id: source.saves?.id ?? hash, statesId: hash, title };
   }
 
   /** Stores any unsaved battery save, then stops the game. */

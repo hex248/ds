@@ -27,6 +27,11 @@ export interface CartSpec {
   title: string;
   /** URL of the rom, for built-in games: a ds rom, or a native game's WebAssembly. */
   rom?: string;
+  /**
+   * SHA-256 of a built-in rom's earlier releases, newest first, for those from when saves were kept
+   * under the rom's hash: a save made in one of them is carried over.
+   */
+  savedUnder?: string[];
   /** Built for this site's 3DS XL (WebAssembly with its own screens), rather than a DS ROM. */
   native?: boolean;
   /** URL of the label art (128x112 pixel art, any scale), for built-in games. */

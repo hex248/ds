@@ -41,7 +41,16 @@ const BUILT_IN: CartSpec[] = [
 ];
 /** Game Boy Advance games on the shelf, built from games/ in this repo as real ROMs. */
 const BUILT_IN_GBA: CartSpec[] = [
-  { id: "nokemon", title: "Nokémon", rom: `${BASE}carts/nokemon.gba`, label: `${BASE}carts/nokemon.png` },
+  {
+    id: "nokemon",
+    title: "Nokémon",
+    rom: `${BASE}carts/nokemon.gba`,
+    label: `${BASE}carts/nokemon.png`,
+    savedUnder: [
+      "cb8c7d2e96d5a7ad6d4d669444c3696893856712cdcd047900e755f24d8ba2d3",
+      "20b308e0a87a36497a31b18de6dc3abafbf1eabf6dcbd2c63bcddf7b2f87931b",
+    ],
+  },
 ];
 /** The see-through cartridges that take the player's own ROMs, one for each console. */
 const GHOSTS: Record<ConsoleId, CartSpec> = {
@@ -267,7 +276,8 @@ async function choose(cart: Cart) {
     if (!response.ok) throw new Error(`${response.status}`);
     const owner = stage.consoleOf(cart);
     const file = new File([await response.blob()], `${cart.spec.id}${CONSOLES[owner].extensions[0]}`);
-    await play(cart, { kind: "rom", file, console: owner, title: cart.spec.title });
+    const saves = { id: `rom:${cart.spec.id}`, before: cart.spec.savedUnder ?? [] };
+    await play(cart, { kind: "rom", file, console: owner, title: cart.spec.title, saves });
   } catch (error) {
     console.error(error);
     ui.message("couldn't read that cartridge");
@@ -503,7 +513,7 @@ function runAction(action: Action) {
 async function readStates(): Promise<(SaveState | undefined)[]> {
   const game = emulator.game;
   if (!game) return Array.from({ length: SLOT_COUNT }, () => undefined);
-  return Promise.all(Array.from({ length: SLOT_COUNT }, (_, i) => storage.getState(game.id, i + 1)));
+  return Promise.all(Array.from({ length: SLOT_COUNT }, (_, i) => storage.getState(game.statesId, i + 1)));
 }
 
 async function showStates() {
@@ -537,7 +547,7 @@ async function saveState(slot: number) {
     ui.message("couldn't save a state");
     return;
   }
-  await storage.putState(game.id, slot, { data, thumbnail: thumbnail(), created: Date.now() });
+  await storage.putState(game.statesId, slot, { data, thumbnail: thumbnail(), created: Date.now() });
   impact();
   ui.message(`saved to slot ${slot}`);
   if (ui.openPanel() === "states") ui.renderSlots(await readStates(), true);
@@ -546,7 +556,7 @@ async function saveState(slot: number) {
 async function loadState(slot: number) {
   const game = emulator.game;
   if (!game) return;
-  const state = await storage.getState(game.id, slot);
+  const state = await storage.getState(game.statesId, slot);
   if (!state) {
     ui.message(`slot ${slot} is empty`);
     return;
