@@ -941,23 +941,10 @@ bool battle::_check_faint(int side)
 void battle::_award_exp()
 {
     const game_state& s = state();
-    int count = 0;
-
-    for(int index = 0; index < s.party_count; ++index)
-    {
-        if((_participants & (1 << index)) && ! s.party[index].fainted())
-        {
-            ++count;
-        }
-    }
-
-    if(! count)
-    {
-        return;
-    }
-
-    // gen 3's: the yield by the foe's level over 7, shared out
-    int gained = (_enemy().data().yield * _enemy().level) / 7;
+    // 1.75 times gen 3's yield by the foe's level over 7, as there are few trainers and no reason to make
+    // anyone go back and forth in the grass; everyone who fought gets it all, and the rest of the
+    // party share in it (tuned with tools/balance.ts)
+    int gained = (_enemy().data().yield * _enemy().level) / 4;
 
     // half as much again from a trainer's
     if(_against_trainer())
@@ -965,18 +952,32 @@ void battle::_award_exp()
         gained = (gained * 3) / 2;
     }
 
-    gained = bn::max(gained / count, 1);
-
     for(int index = 0; index < s.party_count; ++index)
     {
         if((_participants & (1 << index)) && ! s.party[index].fainted())
         {
-            _grow(index, gained);
+            _grow(index, gained, true);
+        }
+    }
+
+    bool told = false;
+
+    for(int index = 0; index < s.party_count; ++index)
+    {
+        if(! (_participants & (1 << index)) && ! s.party[index].fainted() && s.party[index].level < max_level)
+        {
+            if(! told)
+            {
+                told = true;
+                _say("The others picked something up from it too.");
+            }
+
+            _grow(index, gained / 2, false);
         }
     }
 }
 
-void battle::_grow(int index, int gained)
+void battle::_grow(int index, int gained, bool said)
 {
     monster& m = state().party[index];
     bool shown = index == _active;
@@ -986,10 +987,27 @@ void battle::_grow(int index, int gained)
         return;
     }
 
-    _say(sentence(m.data().name, " gained ", bn::to_string<8>(gained), " experience points!"));
+    if(said)
+    {
+        _say(sentence(m.data().name, " gained ", bn::to_string<8>(gained), " experience points!"));
+    }
+
     m.exp += gained;
 
-    while(m.level < max_level && m.exp >= exp_for_level(m.data(), m.level + 1))
+    // those on the bench only tell the level they end up at
+    int reached = m.level;
+
+    while(reached < max_level && m.exp >= exp_for_level(m.data(), reached + 1))
+    {
+        ++reached;
+    }
+
+    if(! shown && reached > m.level)
+    {
+        _say(sentence(m.data().name, " grew to level ", bn::to_string<4>(reached), "!"), true);
+    }
+
+    while(m.level < reached)
     {
         if(shown)
         {
@@ -1004,9 +1022,8 @@ void battle::_grow(int index, int gained)
         if(shown)
         {
             _push(event_kind::level, 0, m.level, m.hp);
+            _say(sentence(m.data().name, " grew to level ", bn::to_string<4>(m.level), "!"), true);
         }
-
-        _say(sentence(m.data().name, " grew to level ", bn::to_string<4>(m.level), "!"), true);
 
         for(const data::learn& learn : m.learnable_now())
         {
@@ -1542,6 +1559,11 @@ void battle::_update_learn()
         }
     }
 
+    if(_panel_under_choices)
+    {
+        _draw_panel(0);
+    }
+
     _text.close();
     _draw_panel(0);
     event said{ event_kind::wait_text, 0, 0, 0, outcome_text };
@@ -1842,6 +1864,14 @@ bool battle::_play_event(event& current)
         {
             _text.show(sentence("Forget a move to make room for ", data::moves[current.value].name, "?"),
                        text_box::mode::hold);
+            // the choices open over the player's panel, whose text would show through them
+            _panel_under_choices = _panel_shown[0];
+
+            if(_panel_under_choices)
+            {
+                _hide_panel(0);
+            }
+
             _question.emplace(_layer, 29, message_y - 1);
             _phase = phase::learn_ask;
         }

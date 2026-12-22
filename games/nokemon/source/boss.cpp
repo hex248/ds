@@ -22,13 +22,13 @@ namespace
     constexpr int boss_defense = 95;
     constexpr int boss_sp_attack = 100;
     // its hp against a whole party, and against fewer: a part, and as much again for each of them
-    constexpr int full_hp = 1100;
+    constexpr int full_hp = 1250;
     constexpr int hp_parts = party_size + 1;
     constexpr data::type boss_types[] = { data::type::water, data::type::dark };
 
-    constexpr int riptide_power = 35;
+    constexpr int riptide_power = 37;
     constexpr int surfacing_power = 100;
-    constexpr int red_tide_power = 90;
+    constexpr int red_tide_power = 95;
     constexpr int undertow_power = 40;
     constexpr int ally_power = 40;
     // the share of its hp, in percent, that breaks the red tide or its grip in one round

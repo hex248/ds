@@ -565,13 +565,17 @@ const EXTRA = ["é"];
   );
 }
 
-// --- the location popup's panel: a sign sized for its name, drawn in the ui's frame ---------------
+// --- the location popup's panel, drawn in the ui's frame: a sign for short names, then the left end of
+// a longer one, which the game mirrors for its right end ---------------------------------------------
 
 const POPUP = { w: 64, h: 20 };
 {
-  const panel = new P.Buf(64, 32);
-  ui.panel(panel, 0, 0, POPUP.w, POPUP.h);
-  write("popup", panel, palette("popup", [panel], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+  const signs = [POPUP.w, POPUP.w * 2].map((w) => {
+    const sign = new P.Buf(64, 32);
+    ui.panel(sign, 0, 0, w, POPUP.h);
+    return sign;
+  });
+  write("popup", column(signs), palette("popup", signs, 15), 4, { type: "sprite", height: 32, bpp_mode: "bpp_4" });
 }
 
 // --- the cartridge label (256x224, saved at 2x): the title, with the beam across the name --------------

@@ -181,8 +181,10 @@ private:
     int _darkness = -1;
 
     // the turn's events
-    bn::vector<event, 48> _events;
+    // a strong foe's faint can take a whole weak party up many levels, each with moves to learn
+    bn::vector<event, 96> _events;
     int _next_event = 0;
+    bool _panel_under_choices = false;
     int _event_frame = 0;
 
     phase _phase = phase::intro;
@@ -240,7 +242,7 @@ private:
     void _change_stage(int target, int stat, int stages, bool said_on_fail);
     bool _check_faint(int side);
     void _award_exp();
-    void _grow(int index, int gained);
+    void _grow(int index, int gained, bool said);
     void _throw_jar();
     void _send_out(int index, bool first);
     void _end_of_turn();

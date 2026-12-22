@@ -1,6 +1,7 @@
 #ifndef NK_POPUP_H
 #define NK_POPUP_H
 
+#include "bn_optional.h"
 #include "bn_sprite_ptr.h"
 #include "bn_string_view.h"
 #include "bn_vector.h"
@@ -25,6 +26,9 @@ public:
 
 private:
     bn::sprite_ptr _panel;
+    // names too long for the panel get a second one, for the right end
+    bn::optional<bn::sprite_ptr> _right_end;
+    int _right_x = 0;
     bn::vector<bn::sprite_ptr, 16> _text;
     int _frame = 0;
     int _length;

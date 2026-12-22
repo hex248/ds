@@ -316,8 +316,8 @@ void party_screen::_draw()
         ui_text::print(_labels, 22, top + 3, m.data().name, index == _moving ? tone::dim : tone::bright);
         ui_text::print(_labels, 88, top + 3, level_of(m), tone::dim);
         ui_text::print(_labels, 22, top + 14, status_tag(m.status), tone::dim);
-        ui_text::print(_labels, 126, top + 14, "HP", tone::dim);
-        _layer.bar(18, 3 + index * 4, 6, m.hp, m.max_hp(), bar_kind::hp);
+        ui_text::print(_labels, 110, top + 14, "HP", tone::dim);
+        _layer.bar(16, 3 + index * 4, 6, m.hp, m.max_hp(), bar_kind::hp);
         ui_text::print_right(_labels, 224, top + 14, fraction(m.hp, m.max_hp()));
     }
 

@@ -69,6 +69,9 @@ script jed
   beaten jed jed_done
   say "You're off the boardwalk's end. Nobody comes this far out but me."
   battle jed
+  # back to his end of the boardwalk, or he'd be in the way of the old path
+  walkto self 35 20
+  look self up
 jed_done:
   say "My granddad laid a way across this bog before the water came up. It's still out there, a hand under."
   say "Walk where the cotton grass won't grow. That's the old way. I'm too heavy for it now."
