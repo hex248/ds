@@ -4,6 +4,7 @@
 #include "bn_sprite_items_cursor.h"
 
 #include "nk_maps.h"
+#include "sfx.h"
 #include "state.h"
 #include "ui_text.h"
 
@@ -143,6 +144,8 @@ monster_card::monster_card(ui_layer& layer, int species) :
     {
         ui_text::print(_labels, x, y + 26, type_names[int(data.types[1])], tone::dim);
     }
+
+    sfx::cry(species);
 }
 
 monster_card::~monster_card()
@@ -239,6 +242,8 @@ void summary_screen::_draw()
 
 bool summary_screen::update()
 {
+    sfx::menu_keys();
+
     if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
     {
         return false;
@@ -248,7 +253,15 @@ bool summary_screen::update()
 
     if(count > 1 && (bn::keypad::up_pressed() || bn::keypad::down_pressed()))
     {
+        // drawn next frame, once this one's sprite memory is free again
         _index = (_index + (bn::keypad::up_pressed() ? count - 1 : 1)) % count;
+        _front.reset();
+        _labels.clear();
+        return true;
+    }
+
+    if(! _front)
+    {
         _draw();
     }
 
@@ -262,6 +275,11 @@ bool summary_screen::update()
 
 namespace
 {
+    // the menu for a monster, in tiles
+    constexpr int actions_x = 19;
+    constexpr int actions_y = 9;
+    constexpr int actions_height = 7;
+
     constexpr int slot_top(int index)
     {
         return 8 + index * 32;
@@ -323,6 +341,8 @@ void party_screen::_point()
 
 int party_screen::update()
 {
+    sfx::menu_keys();
+
     game_state& s = state();
 
     if(_summary)
@@ -330,10 +350,26 @@ int party_screen::update()
         if(! _summary->update())
         {
             _summary.reset();
-            _cursor.set_visible(true);
-            _draw();
+            _change = change::list;
         }
 
+        return menu::waiting;
+    }
+
+    // sprite memory is only given back at the next frame, and in a battle there isn't enough for the list
+    // and a summary at once, so each waits for the other to have gone
+    if(_change == change::list)
+    {
+        _change = change::none;
+        _cursor.set_visible(true);
+        _draw();
+        return menu::waiting;
+    }
+
+    if(_change == change::summary)
+    {
+        _change = change::none;
+        _summary.emplace(_layer, bn::span<const monster>(s.party.data(), s.party_count), _selected);
         return menu::waiting;
     }
 
@@ -347,6 +383,17 @@ int party_screen::update()
         }
 
         _actions.reset();
+
+        if(chosen != menu::cancelled && (_mode == mode::field ? field_actions : battle_actions)[chosen] == "Summary")
+        {
+            _layer.clear();
+            _labels.clear();
+            _prompt.clear();
+            _cursor.set_visible(false);
+            _change = change::summary;
+            return menu::waiting;
+        }
+
         _draw();
         return chosen == menu::cancelled ? menu::waiting : _act(chosen);
     }
@@ -393,8 +440,22 @@ int party_screen::update()
     question.append("?");
     _say(question);
     bool field = _mode == mode::field;
-    _actions.emplace(_layer, 19, 9, 10, 7, field ? bn::span<const bn::string_view>(field_actions) :
+    _actions.emplace(_layer, actions_x, actions_y, 10, actions_height, field ? bn::span<const bn::string_view>(field_actions) :
                                                     bn::span<const bn::string_view>(battle_actions));
+
+    // the text under the menu would show through its panel
+    for(bn::sprite_ptr& letters : _labels)
+    {
+        bn::fixed_point corner = letters.top_left_position();
+
+        if(corner.x() + letters.dimensions().width() > actions_x * ui_layer::tile &&
+           corner.y() + letters.dimensions().height() > actions_y * ui_layer::tile &&
+           corner.y() < (actions_y + actions_height) * ui_layer::tile)
+        {
+            letters.set_visible(false);
+        }
+    }
+
     return menu::waiting;
 }
 
@@ -403,15 +464,6 @@ int party_screen::_act(int action)
     game_state& s = state();
     bool field = _mode == mode::field;
     bn::string_view chosen = (field ? field_actions : battle_actions)[action];
-
-    if(chosen == "Summary")
-    {
-        _labels.clear();
-        _prompt.clear();
-        _cursor.set_visible(false);
-        _summary.emplace(_layer, bn::span<const monster>(s.party.data(), s.party_count), _selected);
-        return menu::waiting;
-    }
 
     if(chosen == "Move")
     {
@@ -524,6 +576,8 @@ void bag_screen::_describe()
 
 int bag_screen::update()
 {
+    sfx::menu_keys();
+
     int count = _items.size() + 1;
 
     if(bn::keypad::b_pressed())
@@ -744,6 +798,8 @@ void dex_screen::_draw_page()
 
 bool dex_screen::update()
 {
+    sfx::menu_keys();
+
     if(_open >= 0)
     {
         if(bn::keypad::b_pressed())
@@ -775,6 +831,7 @@ bool dex_screen::update()
     {
         _open = _selected;
         _draw_entry();
+        sfx::cry(_selected);
         return true;
     }
 
@@ -973,6 +1030,7 @@ void shop_screen::_trade()
     line.append(_selling ? " for " : ", for ");
     line.append(bn::to_string<8>(total));
     line.append(" coins.");
+    sfx::play(sfx::effect::item);
     _draw_money();
     _layer.clear(21, 6, 8, 4);
     _say(line);
@@ -981,6 +1039,8 @@ void shop_screen::_trade()
 
 bool shop_screen::update()
 {
+    sfx::menu_keys();
+
     switch(_mode)
     {
 
@@ -1142,6 +1202,8 @@ void box_screen::_point()
 
 bool box_screen::update()
 {
+    sfx::menu_keys();
+
     const game_state& s = state();
     int count = _side == 0 ? s.party_count : s.box_count;
 

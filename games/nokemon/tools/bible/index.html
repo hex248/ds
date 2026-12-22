@@ -19,6 +19,9 @@
   p { margin: 0 0 10px; color: #ac9c7b; }
   img { image-rendering: pixelated; max-width: 100%; border: 1px solid #29204a; background: #181829; display: block; margin-bottom: 8px; }
   .new { color: #5a8b52; }
+  .sounds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sounds button { font: inherit; color: #c5bdac; background: #181829; border: 1px solid #29204a; padding: 8px 12px; cursor: pointer; }
+  .sounds button:hover { border-color: #e6ac4a; }
   audio { display: block; margin: 0 0 14px; width: min(100%, 480px); }
   .toc { margin: 0 0 12px; }
   .toc a { color: #ac9c7b; margin-right: 12px; }
@@ -577,6 +580,7 @@
 
 <section data-page="music">
 <h2>Music</h2>
+<p class="toc"><a href="#music/sounds">Sound effects and cries</a></p>
 <p>Recorded from the GBA's own mixer (tools/music/record.sh). Each plays once, then a few seconds of its loop.</p>
 <h3>Hollowmere</h3>
 <audio controls preload="none" src="music-hollowmere.mp3"></audio>
@@ -641,6 +645,48 @@
 <audio controls preload="none" src="music-sting_roar.mp3"></audio>
 <p>The ground moving:</p>
 <audio controls preload="none" src="music-sting_rumble.mp3"></audio>
+<h3 id="music/sounds">Sound effects and cries</h3>
+<p>All made from the soundtrack's instruments, quiet, with no distortion. Played here at about the game's volume.</p>
+<p>In the game, over the music: a wild battle, then Deepcaller.</p>
+<audio controls preload="none" src="music-scene_battle.mp3"></audio>
+<audio controls preload="none" src="music-scene_boss.mp3"></audio>
+<h3>Menus</h3>
+<p class="sounds"><button type="button" onclick="new Audio('music-effect_move.mp3').play()">Moving</button><button type="button" onclick="new Audio('music-effect_choose.mp3').play()">Choosing</button><button type="button" onclick="new Audio('music-effect_back.mp3').play()">Going back</button><button type="button" onclick="new Audio('music-effect_page.mp3').play()">Turning a page</button></p>
+<h3>Walking about</h3>
+<p class="sounds"><button type="button" onclick="new Audio('music-effect_grass.mp3').play()">Tall grass</button><button type="button" onclick="new Audio('music-effect_hop.mp3').play()">A ledge</button><button type="button" onclick="new Audio('music-effect_door.mp3').play()">A door</button><button type="button" onclick="new Audio('music-effect_alert.mp3').play()">Startled</button><button type="button" onclick="new Audio('music-effect_item.mp3').play()">An item, a trade</button><button type="button" onclick="new Audio('music-effect_rest.mp3').play()">Healing at a lantern</button><button type="button" onclick="new Audio('music-effect_saved.mp3').play()">Saved</button><button type="button" onclick="new Audio('music-effect_encounter.mp3').play()">A battle starts</button></p>
+<h3>Battles</h3>
+<p class="sounds"><button type="button" onclick="new Audio('music-effect_hit.mp3').play()">A hit</button><button type="button" onclick="new Audio('music-effect_hit_strong.mp3').play()">A strong hit</button><button type="button" onclick="new Audio('music-effect_hit_weak.mp3').play()">A weak hit</button><button type="button" onclick="new Audio('music-effect_faint.mp3').play()">Fainting</button><button type="button" onclick="new Audio('music-effect_heal.mp3').play()">Healing</button><button type="button" onclick="new Audio('music-effect_stat_up.mp3').play()">A stat rises</button><button type="button" onclick="new Audio('music-effect_stat_down.mp3').play()">A stat falls</button><button type="button" onclick="new Audio('music-effect_ailment.mp3').play()">Poisoned, burned...</button><button type="button" onclick="new Audio('music-effect_away.mp3').play()">Getting away</button><button type="button" onclick="new Audio('music-effect_jar_throw.mp3').play()">A jar thrown</button><button type="button" onclick="new Audio('music-effect_jar_shake.mp3').play()">It wobbles</button><button type="button" onclick="new Audio('music-effect_jar_break.mp3').play()">It breaks</button><button type="button" onclick="new Audio('music-effect_splash.mp3').play()">A big splash (Deepcaller)</button></p>
+<h3>The cries</h3>
+<p>The first type picks the instrument, strength makes it lower and longer, and each line shares a few notes, so you can hear it grow up. One line to a row. They play as a monster comes out, lower and slower when it faints, and in the dex.</p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_mossling.mp3').play()">Mossling</button><button type="button" onclick="new Audio('music-cry_moldermole.mp3').play()">Moldermole</button><button type="button" onclick="new Audio('music-cry_barrowking.mp3').play()">Barrowking</button><span>grass / ground</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_ashling.mp3').play()">Ashling</button><button type="button" onclick="new Audio('music-cry_cindernewt.mp3').play()">Cindernewt</button><button type="button" onclick="new Audio('music-cry_wispwyrm.mp3').play()">Wispwyrm</button><span>fire / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_fogling.mp3').play()">Fogling</button><button type="button" onclick="new Audio('music-cry_mistoad.mp3').play()">Mistoad</button><button type="button" onclick="new Audio('music-cry_brackmaw.mp3').play()">Brackmaw</button><span>water / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_magpip.mp3').play()">Magpip</button><button type="button" onclick="new Audio('music-cry_tallymag.mp3').play()">Tallymag</button><button type="button" onclick="new Audio('music-cry_sorrowpie.mp3').play()">Sorrowpie</button><span>dark / flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_palowl.mp3').play()">Palowl</button><button type="button" onclick="new Audio('music-cry_ghowl.mp3').play()">Ghowl</button><span>ghost / flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_shellmit.mp3').play()">Shellmit</button><button type="button" onclick="new Audio('music-cry_bellhermit.mp3').play()">Bellhermit</button><span>water</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_sparkgrub.mp3').play()">Sparkgrub</button><button type="button" onclick="new Audio('music-cry_gloamoth.mp3').play()">Gloamoth</button><span>bug / electric</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_statikit.mp3').play()">Statikit</button><button type="button" onclick="new Audio('music-cry_antennare.mp3').play()">Antennare</button><span>electric</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_urchling.mp3').play()">Urchling</button><button type="button" onclick="new Audio('music-cry_gorsehog.mp3').play()">Gorsehog</button><button type="button" onclick="new Audio('music-cry_hedgewight.mp3').play()">Hedgewight</button><span>grass / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_peatlet.mp3').play()">Peatlet</button><button type="button" onclick="new Audio('music-cry_mirehulk.mp3').play()">Mirehulk</button><button type="button" onclick="new Audio('music-cry_bogwarden.mp3').play()">Bogwarden</button><span>ground / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_pipling.mp3').play()">Pipling</button><button type="button" onclick="new Audio('music-cry_belfrey.mp3').play()">Belfrey</button><button type="button" onclick="new Audio('music-cry_vesperwing.mp3').play()">Vesperwing</button><span>poison / flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_grimpup.mp3').play()">Grimpup</button><button type="button" onclick="new Audio('music-cry_lychhound.mp3').play()">Lychhound</button><button type="button" onclick="new Audio('music-cry_barghest.mp3').play()">Barghest</button><span>ghost / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_cairnlet.mp3').play()">Cairnlet</button><button type="button" onclick="new Audio('music-cry_cairnstack.mp3').play()">Cairnstack</button><button type="button" onclick="new Audio('music-cry_hengelord.mp3').play()">Hengelord</button><span>rock / ground</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_glasseel.mp3').play()">Glasseel</button><button type="button" onclick="new Audio('music-cry_lampreel.mp3').play()">Lampreel</button><button type="button" onclick="new Audio('music-cry_sluicefang.mp3').play()">Sluicefang</button><span>water / poison</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_tickworm.mp3').play()">Tickworm</button><button type="button" onclick="new Audio('music-cry_hushpupa.mp3').play()">Hushpupa</button><button type="button" onclick="new Audio('music-cry_deathwatch.mp3').play()">Deathwatch</button><span>bug / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_selpup.mp3').play()">Selpup</button><button type="button" onclick="new Audio('music-cry_sealskin.mp3').play()">Sealskin</button><button type="button" onclick="new Audio('music-cry_selkith.mp3').play()">Selkith</button><span>water / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_ringcap.mp3').play()">Ringcap</button><button type="button" onclick="new Audio('music-cry_hollowcap.mp3').play()">Hollowcap</button><span>grass / poison</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_adderling.mp3').play()">Adderling</button><button type="button" onclick="new Audio('music-cry_heathadder.mp3').play()">Heathadder</button><span>poison</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_brocklet.mp3').play()">Brocklet</button><button type="button" onclick="new Audio('music-cry_settwarden.mp3').play()">Settwarden</button><span>normal</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_gullet.mp3').play()">Gullet</button><button type="button" onclick="new Audio('music-cry_shriekgull.mp3').play()">Shriekgull</button><span>flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_coilet.mp3').play()">Coilet</button><button type="button" onclick="new Audio('music-cry_ammonarch.mp3').play()">Ammonarch</button><span>rock / water</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_emberkit.mp3').play()">Emberkit</button><button type="button" onclick="new Audio('music-cry_pyrevixen.mp3').play()">Pyrevixen</button><span>fire / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_glowjel.mp3').play()">Glowjel</button><button type="button" onclick="new Audio('music-cry_tidelamp.mp3').play()">Tidelamp</button><span>water / electric</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_lensgeist.mp3').play()">Lensgeist</button><span>ghost / fire</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_deadair.mp3').play()">Deadair</button><span>electric / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_rollcall.mp3').play()">Rollcall</button><span>ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_psalmon.mp3').play()">Psalmon</button><span>water / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_hagstone.mp3').play()">Hagstone</button><span>rock / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_deepcaller.mp3').play()">Deepcaller</button><span>water / dark</span></p>
 </section>
 
 <section data-page="ui">

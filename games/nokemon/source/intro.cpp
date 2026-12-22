@@ -10,6 +10,7 @@
 #include "bn_sprite_items_portrait_edith.h"
 #include "bn_sprite_palettes.h"
 
+#include "sfx.h"
 #include "state.h"
 #include "ui_text.h"
 
@@ -203,6 +204,8 @@ void name_entry::_press(int index)
 
 bool name_entry::update()
 {
+    sfx::menu_keys();
+
     if(bn::keypad::start_pressed())
     {
         _selected = key_count - 1;

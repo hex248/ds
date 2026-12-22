@@ -306,6 +306,7 @@ void boss::_use_item(int index)
     if(use_item(next.index, target, message))
     {
         _say(sentence("You used the ", item.name, "."));
+        _push(event_kind::sound, 0, int(sfx::effect::heal));
         _push(event_kind::hp);
         _say(message);
     }
@@ -454,7 +455,8 @@ void boss::_strike(int index, const data::move_data& move)
 
     damage = (damage * effect) / 4;
     damage = bn::clamp((damage * rng().get_int(85, 101)) / 100, 1, _hp);
-    _hurt_it(damage);
+    _hurt_it(damage, critical || effect > 4 ? sfx::effect::hit_strong :
+                     effect < 4 ? sfx::effect::hit_weak : sfx::effect::hit);
 
     if(critical)
     {
@@ -476,11 +478,11 @@ void boss::_strike(int index, const data::move_data& move)
     }
 }
 
-void boss::_hurt_it(int damage)
+void boss::_hurt_it(int damage, sfx::effect sound)
 {
     _hp = bn::max(_hp - damage, 0);
     _dealt += damage;
-    _push(event_kind::boss_hit);
+    _push(event_kind::boss_hit, 0, int(sound));
     _push(event_kind::hp);
 }
 
@@ -517,6 +519,7 @@ void boss::_apply_effect(int index, const data::move_data& move, int damage)
         }
 
         m.hp = uint16_t(m.hp + healed);
+        _push(event_kind::sound, 0, int(sfx::effect::heal));
         _push(event_kind::hp);
         _say(sentence(name, " got some of its strength back."));
         break;
@@ -560,6 +563,7 @@ void boss::_give_status(data::status status, bool said_on_fail)
     if(lasts && _status == data::status::none)
     {
         _status = status;
+        _push(event_kind::sound, 0, int(sfx::effect::ailment));
         _say(status == data::status::burn ? "Deepcaller was burned!" : "Deepcaller was poisoned!");
     }
     else if(said_on_fail)
@@ -588,6 +592,7 @@ void boss::_change_stage(int index, int stat, int stages, bool said_on_fail)
     }
 
     stage = int8_t(changed);
+    _push(event_kind::sound, 0, int(stages > 0 ? sfx::effect::stat_up : sfx::effect::stat_down));
     bn::string_view how = stages > 1 ? " rose sharply!" : stages > 0 ? " rose!" : stages < -1 ? " fell sharply!" :
                                                                                                " fell!";
     _say(sentence(name, "'s ", stat_names[stat], how));
@@ -801,6 +806,7 @@ void boss::_move_it()
             }
         }
 
+        _push(event_kind::sound, 0, int(sfx::effect::stat_down));
         _say("Everyone's Attack and Sp. Attack fell!");
         break;
 
@@ -1302,6 +1308,11 @@ bool boss::_play_event(const event& current)
     {
         bool visible = (f / 3) % 2 == 1 || f >= 18;
 
+        if(f == 0 && current.who)
+        {
+            sfx::play(sfx::effect::hit);
+        }
+
         for(int index = 0; index < _members.size(); ++index)
         {
             if((current.who & (1 << index)) && _members[index].sprite)
@@ -1318,6 +1329,11 @@ bool boss::_play_event(const event& current)
         {
             if(current.who & (1 << index))
             {
+                if(f == 0)
+                {
+                    sfx::cry(_monster(index).species, true);
+                }
+
                 _members[index].lift = -f * 4;
 
                 if(f == 16)
@@ -1330,8 +1346,17 @@ bool boss::_play_event(const event& current)
 
         return f >= 16;
 
+    case event_kind::sound:
+        sfx::play(sfx::effect(current.value));
+        return true;
+
     case event_kind::drag:
     case event_kind::release:
+        if(f == 0)
+        {
+            sfx::play(sfx::effect::splash);
+        }
+
         for(int index = 0; index < _members.size(); ++index)
         {
             if(current.who & (1 << index))
@@ -1366,6 +1391,11 @@ bool boss::_play_event(const event& current)
     }
 
     case event_kind::boss_hit:
+        if(f == 0)
+        {
+            sfx::play(sfx::effect(current.value));
+        }
+
         _view.flash(f < 12 && f % 6 < 3 ? bn::fixed(0.6) : bn::fixed(0));
         _rumble = f < 12 ? (f / 2 % 2 ? 1 : -1) : 0;
         return f >= 12;
@@ -1392,6 +1422,7 @@ bool boss::_play_event(const event& current)
         if(f == 0)
         {
             _view.set_pose(_awake ? sleeper_view::pose::awake_dark : sleeper_view::pose::dark);
+            sfx::play(sfx::effect::splash);
         }
 
         bn::fixed t = bn::fixed(bn::min(f, sink_frames)) / sink_frames;
@@ -1404,6 +1435,8 @@ bool boss::_play_event(const event& current)
     {
         if(f == 0)
         {
+            sfx::play(sfx::effect::splash);
+            bn::sound_items::sting_roar.play();
             _view.set_pose(_awake ? sleeper_view::pose::awake_roar : sleeper_view::pose::roar);
         }
 

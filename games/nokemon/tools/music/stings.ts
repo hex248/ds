@@ -1,42 +1,6 @@
 // the stings: short sounds that play over the music, made of the same instruments, and the two noises
 // deepcaller makes. 16 khz, mono.
-import { VOICES, type Voice, type VoiceName } from "./voices.ts";
-
-export const STING_RATE = 16000;
-type Note = [voice: VoiceName, midi: number, at: number, gain: number, seconds?: number];
-
-/** lays notes over each other; held ones swell in and out over their length */
-function notes(seconds: number, list: Note[], swell = 0): Float32Array {
-  const out = new Float32Array(Math.round(seconds * STING_RATE));
-  for (const [name, midi, at, gain, length] of list) {
-    const voice: Voice = VOICES[name];
-    const step = (voice.rate / STING_RATE) * 2 ** ((midi - voice.root) / 12);
-    const start = Math.round(at * STING_RATE);
-    const count = length ? Math.round(length * STING_RATE) : Math.floor((voice.data.length - 1) / step);
-    for (let i = 0; i < count && start + i < out.length; i++) {
-      let from = i * step;
-      if (voice.loop !== undefined) from %= voice.data.length - 1;
-      else if (from >= voice.data.length - 1) break;
-      const whole = Math.floor(from);
-      const value = voice.data[whole] + (voice.data[whole + 1] - voice.data[whole]) * (from - whole);
-      const t = i / count;
-      const shape = length ? (swell ? t ** swell : Math.min(1, t * 8)) * Math.min(1, (1 - t) * 12) : 1;
-      out[start + i] += value * gain * shape;
-    }
-  }
-  return out;
-}
-
-function shaped(seconds: number, at: (t: number, random: () => number) => number): Float32Array {
-  let s = 99;
-  const random = () => {
-    s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-    return s / 0x3fffffff - 1;
-  };
-  const out = new Float32Array(Math.round(seconds * STING_RATE));
-  for (let i = 0; i < out.length; i++) out[i] = at(i / STING_RATE, random);
-  return out;
-}
+import { notes, RATE, type Short, shaped } from "./mix.ts";
 
 /** something the size of a bay, calling out: a deep note that swells up, bends and sinks away */
 function roar(): Float32Array {
@@ -47,7 +11,7 @@ function roar(): Float32Array {
   return shaped(length, (t, random) => {
     // up into the note, then slowly down out of it
     const pitch = 74 * (1 - 0.22 * Math.exp(-t * 5)) * (1 - 0.2 * (t / length) ** 2) * (1 + 0.012 * Math.sin(t * 26));
-    phase += (Math.PI * 2 * pitch) / STING_RATE;
+    phase += (Math.PI * 2 * pitch) / RATE;
     // its upper notes open with the swell and close again, like a mouth
     const open = Math.sin(Math.min(1, t / length) ** 0.7 * Math.PI);
     const body =
@@ -86,8 +50,7 @@ function rumble(): Float32Array {
   });
 }
 
-/** each with how loud it peaks */
-export const STINGS: Record<string, { data: Float32Array; peak: number }> = {
+export const STINGS: Record<string, Short> = {
   // the lid goes on: the tune's first notes, settled
   caught: {
     data: notes(2.2, [

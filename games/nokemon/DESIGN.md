@@ -271,8 +271,9 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 - **Songs:** `title` (the opening menu and Edith's introduction), `hollowmere`, `road` and `night` (every route, by the clock), `wirefield`, `gravenhurst`, `brinemouth`, `greywash`, `abandoned` (the station, the school, the drowned chapel, the lighthouse), `battle`, `trainer`, `leader`, `empty` (everywhere, once the world has emptied), `sleeper` and `awake` (Deepcaller, before and after its eyes open) and `dance` (the ending).
 - **Stings:** `caught`, `level_up`, `evolved`, `reveal` (Gil in the cloak), `roar` and `rumble`, from `tools/music/stings.ts`, over the music. Kept round and soft: nothing distorted.
 - **In the game** (`source/music.cpp`): a map's `music` property says what plays there (the `MUSIC` table in `tools/shapes.ts`); rooms carry on their town's. A change fades the old song out first; battles cut straight in. Scripts can take over with `music` and `sting`.
-- **Cost:** the music mixes in under a third of the console's time in ordinary play, and adds about 600 KB to the cart.
-- Still silent: menus, footsteps, moves and hits.
+- **Cost:** the music mixes in under a third of the console's time in ordinary play, and adds about 1.6 MB to the cart, with the effects and cries.
+- **Sound effects:** `tools/music/effects.ts`, from the same instruments, played by `source/sfx.cpp`. Every menu and screen calls `sfx::menu_keys` as it updates.
+- **Cries:** `tools/music/cries.ts` works out all 64. The first type picks the instrument, base stats set how low and long it is, and a line shares its notes. The one-offs have their own, and Deepcaller's is its roar. All are filtered soft and levelled alike. They play as a monster comes out, at the end of an evolution, in the dex, and slowed down for a faint.
 
 ## Tech
 

@@ -95,6 +95,8 @@ private:
         jar_throw,
         jar_shake,
         jar_break,
+        // one of the sound effects (sfx::effect)
+        sound,
         // the lid stays on
         caught,
         // redraws a side's panel: its status has changed
@@ -179,7 +181,7 @@ private:
     int _darkness = -1;
 
     // the turn's events
-    bn::vector<event, 40> _events;
+    bn::vector<event, 48> _events;
     int _next_event = 0;
     int _event_frame = 0;
 
@@ -231,7 +233,8 @@ private:
     [[nodiscard]] int _speed(int side);
     void _use_move(int side, int slot);
     [[nodiscard]] bool _can_act(int side);
-    void _hurt(int side, int damage);
+    // force: 1 a strong hit, -1 a weak one, for how it sounds
+    void _hurt(int side, int damage, int force = 0);
     void _apply_effect(int side, const data::move_data& move, int damage);
     bool _give_status(int target, data::status status, bool said_on_fail);
     void _change_stage(int target, int stat, int stages, bool said_on_fail);

@@ -11,6 +11,7 @@
 #include "monster.h"
 #include "move_menu.h"
 #include "screens.h"
+#include "sfx.h"
 #include "sleeper_view.h"
 #include "state.h"
 #include "text_box.h"
@@ -86,6 +87,8 @@ private:
         attack,
         hit,
         faint,
+        // one of the sound effects (sfx::effect)
+        sound,
         drag,
         release,
         // everyone's bars drain (or fill) to where they are now
@@ -227,7 +230,7 @@ private:
     void _change_stage(int index, int stat, int stages, bool said_on_fail);
     void _turn_on_ally(int index);
     [[nodiscard]] bool _can_act(int index);
-    void _hurt_it(int damage);
+    void _hurt_it(int damage, sfx::effect sound = sfx::effect::hit_weak);
     void _hurt(int index, int damage);
     void _check_faints();
     [[nodiscard]] bool _check_over();

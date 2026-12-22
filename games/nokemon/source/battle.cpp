@@ -14,6 +14,7 @@
 #include "music.h"
 #include "nk_assets.h"
 #include "rng.h"
+#include "sfx.h"
 #include "state.h"
 #include "ui_text.h"
 
@@ -263,6 +264,7 @@ void battle::_run_turn(const choice& player)
     case choice::kind::run:
         if(_try_run())
         {
+            _push(event_kind::sound, 0, int(sfx::effect::away));
             _say("You got away safely.");
             _ending = outcome::ran;
             _push(event_kind::finish);
@@ -290,6 +292,7 @@ void battle::_run_turn(const choice& player)
             use_item(player.index, target, message);
             --s.bag[player.index];
             _say(sentence("You used the ", data::items[player.index].name, "."));
+            _push(event_kind::sound, 0, int(sfx::effect::heal));
 
             if(player.target == _active)
             {
@@ -519,6 +522,7 @@ void battle::_foe_act(const choice& foe)
 
     monster& m = _enemy();
     const data::item_data& item = data::items[foe.index];
+    _push(event_kind::sound, 0, int(sfx::effect::heal));
     m.hp = uint16_t(bn::min(m.hp + item.amount, m.max_hp()));
     _say(sentence(_trainer_data().name, " used a ", item.name, "!"));
     _push(event_kind::hp, 1, m.hp);
@@ -681,7 +685,7 @@ void battle::_use_move(int side, int slot)
     damage = (damage * effect) / 4;
     damage = bn::max((damage * rng().get_int(85, 101)) / 100, 1);
     damage = bn::min(damage, int(target.hp));
-    _hurt(1 - side, damage);
+    _hurt(1 - side, damage, critical || effect > 4 ? 1 : effect < 4 ? -1 : 0);
 
     if(critical)
     {
@@ -702,11 +706,11 @@ void battle::_use_move(int side, int slot)
     _check_faint(side);
 }
 
-void battle::_hurt(int side, int damage)
+void battle::_hurt(int side, int damage, int force)
 {
     monster& m = _side(side);
     m.hp = uint16_t(bn::max(int(m.hp) - damage, 0));
-    _push(event_kind::hit, side);
+    _push(event_kind::hit, side, force);
     _push(event_kind::hp, side, m.hp);
 }
 
@@ -753,6 +757,7 @@ void battle::_apply_effect(int side, const data::move_data& move, int damage)
             break;
         }
 
+        _push(event_kind::sound, 0, int(sfx::effect::heal));
         user.hp = uint16_t(user.hp + healed);
         _push(event_kind::hp, side, user.hp);
         _say(sentence(_name(side), " got some of its strength back."));
@@ -765,6 +770,7 @@ void battle::_apply_effect(int side, const data::move_data& move, int damage)
 
         if(healed > 0)
         {
+            _push(event_kind::sound, 0, int(sfx::effect::heal));
             user.hp = uint16_t(user.hp + healed);
             _push(event_kind::hp, side, user.hp);
             _say(sentence(_name(1 - side), " had its strength drained!"));
@@ -824,6 +830,7 @@ bool battle::_give_status(int target, data::status status, bool said_on_fail)
     }
 
     m.status = status;
+    _push(event_kind::sound, 0, int(sfx::effect::ailment));
     _push(event_kind::refresh, target);
 
     switch(status)
@@ -866,6 +873,7 @@ void battle::_change_stage(int target, int stat, int stages, bool said_on_fail)
     }
 
     stage = int8_t(bn::clamp(stage + stages, -max_stage, max_stage));
+    _push(event_kind::sound, 0, int(stages > 0 ? sfx::effect::stat_up : sfx::effect::stat_down));
     bn::string_view how = stages > 1 ? " rose sharply!" : stages > 0 ? " rose!" : stages < -1 ? " fell sharply!" :
                                                                                                " fell!";
     _say(sentence(_name(target), "'s ", stat_names[stat], how));
@@ -1203,6 +1211,11 @@ void battle::_animate_intro()
     if(_frame >= intro_frames)
     {
         _phase = phase::events;
+
+        if(! _against_trainer())
+        {
+            sfx::cry(_enemy().species);
+        }
     }
 }
 
@@ -1616,6 +1629,13 @@ bool battle::_play_event(event& current)
     {
         bool visible = (f / 3) % 2 == 1 || f >= 18;
 
+        if(f == 0)
+        {
+            sfx::play(current.value > 0 ? sfx::effect::hit_strong : current.value < 0 ? sfx::effect::hit_weak :
+                                                                                         sfx::effect::hit);
+        }
+
+
         if(side)
         {
             _foe.set_visible(visible);
@@ -1628,7 +1648,20 @@ bool battle::_play_event(event& current)
         return f >= 18;
     }
 
+    case event_kind::sound:
+        sfx::play(sfx::effect(current.value));
+        return true;
+
     case event_kind::faint:
+        if(f == 0)
+        {
+            sfx::cry(side ? _enemy().species : state().party[_shown_active].species, true);
+        }
+        else if(f == 12)
+        {
+            sfx::play(sfx::effect::faint);
+        }
+
         if(side)
         {
             _foe.set_position(foe_x, foe_feet - _enemy().data().front_bottom + f * 2);
@@ -1681,6 +1714,7 @@ bool battle::_play_event(event& current)
             _back->set_top_left_position(back_x, back_y);
             _back->set_bg_priority(sprite_priority);
             _back->set_scale(bn::fixed(1) / 8);
+            sfx::cry(m.species);
         }
 
         if(f >= appear && f < appear + 12)
@@ -1714,6 +1748,7 @@ bool battle::_play_event(event& current)
             _foe.set_position(foe_x, top);
             _foe.set_visible(true);
             _shown_hp[1] = current.extra;
+            sfx::cry(_enemy().species);
         }
 
         if(f < grow)
@@ -1817,6 +1852,11 @@ bool battle::_play_event(event& current)
     {
         // an arc from the bottom left onto the wild monster, which goes in in a flash
         constexpr int flight = 24;
+
+        if(f == 0)
+        {
+            sfx::play(sfx::effect::jar_throw);
+        }
         int target_x = foe_x + front_sprite::size / 2 - 8;
         int target_y = 36;
 
@@ -1860,12 +1900,19 @@ bool battle::_play_event(event& current)
         int into = (f - 20) % wobble;
         int frame = f < 20 || shake >= current.value ? 0 : into < 8 ? 1 : into < 16 ? 2 : 0;
         _jar.set_tiles(bn::sprite_items::jar.tiles_item(), frame);
+
+        if(f >= 20 && shake < current.value && into == 0)
+        {
+            sfx::play(sfx::effect::jar_shake);
+        }
+
         return f >= 20 + current.value * wobble + 12;
     }
 
     case event_kind::jar_break:
         if(f == 0)
         {
+            sfx::play(sfx::effect::jar_break);
             _jar.set_visible(false);
             _foe.set_visible(true);
         }

@@ -123,6 +123,16 @@ private:
     bn::optional<menu> _actions;
     bn::optional<summary_screen> _summary;
 
+    // what comes on next frame, once what it replaces has gone
+    enum class change : uint8_t
+    {
+        none,
+        list,
+        summary
+    };
+
+    change _change = change::none;
+
     void _draw();
     void _say(const bn::string_view& text);
     void _point();

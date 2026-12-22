@@ -9,6 +9,7 @@
 
 #include "music.h"
 #include "nk_assets.h"
+#include "sfx.h"
 #include "state.h"
 
 namespace nk
@@ -182,6 +183,7 @@ void evolution::_animate()
 
     if(f >= reveal_end)
     {
+        sfx::cry(_to);
         _monster.set_fade(assets::silhouette, 0);
         bn::string<96> told("The fog lifts. ");
         told.append(data::monsters[_from].name);

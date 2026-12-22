@@ -3,6 +3,7 @@
 #include "bn_keypad.h"
 #include "bn_sprite_items_arrow.h"
 
+#include "sfx.h"
 #include "ui_text.h"
 
 namespace nk
@@ -131,6 +132,11 @@ void text_box::update()
 
     if(pressed || (_mode == mode::timed && _frame >= timed_frames))
     {
+        if(pressed && _mode == mode::wait)
+        {
+            sfx::play(sfx::effect::page);
+        }
+
         if(last)
         {
             close();

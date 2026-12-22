@@ -9,6 +9,7 @@
 #include "music.h"
 #include "monster.h"
 #include "nk_script_data.h"
+#include "sfx.h"
 #include "state.h"
 
 namespace nk
@@ -373,6 +374,7 @@ void script::update(field& host)
 
         case op::heal_:
             heal_party();
+            sfx::play(sfx::effect::rest);
             _pc += 1;
             break;
 
@@ -399,6 +401,7 @@ void script::update(field& host)
 
         case op::giveitem_:
             s.bag[code[_pc + 1]] = uint8_t(bn::min(s.bag[code[_pc + 1]] + code[_pc + 2], 99));
+            sfx::play(sfx::effect::item);
             _pc += 3;
             break;
 

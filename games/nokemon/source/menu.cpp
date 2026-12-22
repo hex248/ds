@@ -3,6 +3,7 @@
 #include "bn_keypad.h"
 #include "bn_sprite_items_cursor.h"
 
+#include "sfx.h"
 #include "ui_text.h"
 
 namespace nk
@@ -75,6 +76,8 @@ void menu::_select(int index)
 
 int menu::update()
 {
+    sfx::menu_keys();
+
     if(bn::keypad::a_pressed())
     {
         return _selected;

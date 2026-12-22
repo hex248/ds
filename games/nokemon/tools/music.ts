@@ -1,12 +1,15 @@
 // compiles the songs in tools/music/songs into gba modules (gen/audio/*.xm), with the shared compiler's
-// checks, writes the stings beside them, and lists both for the game (gen/include/nk_music.h). --listen also renders each to gen/listen/*.wav and measures it.
+// checks, writes the stings, effects and cries beside them, and lists them for the game (gen/include/nk_music.h). --listen also renders each to gen/listen/*.wav and measures it.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { analyze, decodeWav } from "murmur-audio";
 import { compile } from "../../shared/tools/music/compile.ts";
+import { CRIES } from "./music/cries.ts";
+import { EFFECTS } from "./music/effects.ts";
+import { type Short, toWav } from "./music/mix.ts";
 import { SONGS } from "./music/songs/index.ts";
-import { STING_RATE, STINGS } from "./music/stings.ts";
+import { STINGS } from "./music/stings.ts";
 import { toXm } from "./music/xm.ts";
 
 const gen = join(import.meta.dir, "../gen");
@@ -41,30 +44,22 @@ for (const song of SONGS) {
   );
 }
 
-for (const [name, { data, peak }] of Object.entries(STINGS)) {
-  let most = 0;
-  for (const v of data) most = Math.max(most, Math.abs(v));
-  const wav = Buffer.alloc(44 + data.length);
-  wav.write("RIFF", 0);
-  wav.writeUInt32LE(36 + data.length, 4);
-  wav.write("WAVEfmt ", 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20);
-  wav.writeUInt16LE(1, 22);
-  wav.writeUInt32LE(STING_RATE, 24);
-  wav.writeUInt32LE(STING_RATE, 28);
-  wav.writeUInt16LE(1, 32);
-  wav.writeUInt16LE(8, 34);
-  wav.write("data", 36);
-  wav.writeUInt32LE(data.length, 40);
-  data.forEach((v, i) => {
-    wav.writeUInt8(Math.round(128 + ((v * peak) / most) * 127), 44 + i);
-  });
-  writeFileSync(join(audio, `sting_${name}.wav`), wav);
+const shorts: [prefix: string, sounds: Record<string, Short>][] = [
+  ["sting", STINGS],
+  ["effect", EFFECTS],
+  ["cry", CRIES],
+];
+for (const [prefix, sounds] of shorts) {
+  let bytes = 0;
+  for (const [name, short] of Object.entries(sounds)) {
+    writeFileSync(join(audio, `${prefix}_${name}.wav`), toWav(short));
+    bytes += short.data.length;
+  }
+  console.log(`${Object.keys(sounds).length} of ${prefix}_*: ${(bytes / 1024).toFixed(0)} KiB`);
 }
 
 const songs = SONGS.map((s) => s.name);
-const stings = Object.keys(STINGS);
+const items = (prefix: string, names: string[]) => names.map((name) => `    bn::sound_items::${prefix}_${name},`);
 mkdirSync(join(gen, "include"), { recursive: true });
 writeFileSync(
   join(gen, "include", "nk_music.h"),
@@ -90,7 +85,21 @@ writeFileSync(
     "};",
     "",
     "constexpr bn::sound_item stings[] = {",
-    ...stings.map((name) => `    bn::sound_items::sting_${name},`),
+    ...items("sting", Object.keys(STINGS)),
+    "};",
+    "",
+    "enum class effect : uint8_t",
+    "{",
+    ...Object.keys(EFFECTS).map((name) => `    ${name},`),
+    "};",
+    "",
+    "constexpr bn::sound_item effects[] = {",
+    ...items("effect", Object.keys(EFFECTS)),
+    "};",
+    "",
+    "// by data::monsters",
+    "constexpr bn::sound_item cries[] = {",
+    ...items("cry", Object.keys(CRIES)),
     "};",
     "",
     "}",

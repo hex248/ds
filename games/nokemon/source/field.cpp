@@ -24,6 +24,7 @@
 #include "nk_script_data.h"
 #include "rng.h"
 #include "save.h"
+#include "sfx.h"
 #include "state.h"
 
 namespace nk
@@ -688,6 +689,7 @@ void field::startle(actor& who, int mark)
     sprite.set_bg_priority(over_priority);
     _marks.push_back(bn::move(sprite));
     _marks_left = emote_frames;
+    sfx::play(sfx::effect::alert);
 }
 
 void field::show_sleeper(int x, int y)
@@ -770,6 +772,7 @@ void field::warp(int map, int warp)
     _warp_map = map;
     _warp_index = warp;
     _fade = 1;
+    sfx::play(sfx::effect::door);
 }
 
 void field::_load(int map)
@@ -1151,6 +1154,7 @@ void field::_try_step(direction facing)
         if(_free(x, y + 1))
         {
             _player.hop(facing);
+            sfx::play(sfx::effect::hop);
         }
 
         return;
@@ -1232,6 +1236,12 @@ void field::_stepped()
     }
 
     behaviour underfoot = _behaviour_at(x, y);
+
+    if(underfoot == behaviour::grass)
+    {
+        sfx::play(sfx::effect::grass);
+    }
+
     if(underfoot == behaviour::slide)
     {
         direction facing = _player.facing();
@@ -1365,6 +1375,7 @@ void field::_update_approach()
 
     if(_approach_frame == 0)
     {
+        sfx::play(sfx::effect::alert);
         _emote = bn::sprite_items::emote.create_sprite(0, 0);
         _emote->set_camera(_camera);
         _emote->set_top_left_position(body.pixel_x(), body.pixel_y() - tile * 2 - 2);
@@ -1411,6 +1422,7 @@ void field::_update_transition()
                    _trainer < 0 ? music::track::battle :
                    data::trainer_classes[data::trainers[_trainer].kind].thinking == data::ai::leader ?
                        music::track::leader : music::track::trainer);
+        sfx::play(sfx::effect::encounter);
     }
 
     if(_transition <= flashes_end)
@@ -1625,6 +1637,7 @@ void field::_update_overlay()
         {
             _remember();
             save::write();
+            sfx::play(sfx::effect::saved);
             say("Your progress was saved.");
         }
 

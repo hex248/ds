@@ -18,6 +18,7 @@
 #include "rising.h"
 #include "rng.h"
 #include "save.h"
+#include "sfx.h"
 #include "state.h"
 
 namespace
@@ -26,6 +27,7 @@ namespace
     {
         nk::clock::tick();
         nk::music::update();
+        nk::sfx::update();
         // so how long the player takes changes what happens
         static_cast<void>(nk::rng().get());
         bn::core::update();
@@ -48,6 +50,7 @@ namespace
             int chosen = choice.update();
             layer.update();
             nk::music::update();
+            nk::sfx::update();
             bn::core::update();
 
             if(chosen >= 0)
