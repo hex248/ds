@@ -14,7 +14,7 @@ gen=../../gen
 out=../../build/bible
 for preview in "$gen"/previews/*.png; do
   name=$(basename "$preview" .png)
-  [[ $name == *-walk ]] && continue
+  [[ $name == *-walk || $name == *_stage? ]] && continue
   magick "$preview" -scale 200% "$out/map-$name.png"
 done
 backdrops=()

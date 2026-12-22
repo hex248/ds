@@ -203,7 +203,7 @@ export function deadTree(x: number, base: number, seed: number): Thing {
 
 // --- houses ------------------------------------------------------------------------------------------
 
-export const HOUSE_STYLES = ["home", "lab", "shut", "shop", "substation", "station", "chapel"] as const;
+export const HOUSE_STYLES = ["home", "lab", "shut", "shop", "substation", "station", "chapel", "pumphouse"] as const;
 export type HouseStyle = (typeof HOUSE_STYLES)[number];
 
 export interface HouseSpec {
@@ -222,16 +222,16 @@ export interface HouseSpec {
 
 interface Look {
   roof: Colour[];
-  /** weatherboard, stone blocks, or bare vertical planks */
-  walls: "boards" | "blocks" | "planks";
+  /** weatherboard, stone blocks, bare vertical planks, or brick */
+  walls: "boards" | "blocks" | "planks" | "brick";
   wall: Colour[];
   lit: boolean;
   /** how much moss has taken the roof, 0 to 1 */
   moss: number;
   /** slates gone from the roof, 0 to 1 */
   missing: number;
-  /** what stands on the roof: a chimney, insulators (the substation) or an aerial (the station) */
-  top: "chimney" | "insulators" | "aerial" | "belfry";
+  /** what stands on the roof: a chimney, insulators (the substation), an aerial (the station)... */
+  top: "chimney" | "insulators" | "aerial" | "belfry" | "stack";
   /** a wooden door, or a steel one */
   steel: boolean;
 }
@@ -307,7 +307,65 @@ const LOOKS: Record<HouseStyle, Look> = {
     top: "belfry",
     steel: false,
   },
+  pumphouse: {
+    roof: R.slate,
+    walls: "brick",
+    wall: R.wood,
+    lit: true,
+    moss: 0.12,
+    missing: 0,
+    top: "stack",
+    steel: true,
+  },
 };
+
+/**
+ * the pump house's works: a tall brick stack, a louvred vent along the ridge, and the outfall, a fat iron
+ * pipe out of its right-hand wall and down into the sea
+ */
+function pumpStack(pen: Pen, X: number, Y: number, W: number, ridge: number, footing: number, seed: number) {
+  const vent = X + Math.round(W * 0.42);
+  for (let y = ridge - 7; y <= ridge + 1; y++)
+    for (let x = vent; x < vent + 46; x++) {
+      const end = x === vent || x === vent + 45;
+      const slat = (y - ridge + 7) % 3;
+      const roof = y < ridge - 4;
+      pen.pset(x, y, roof ? R.slate[y === ridge - 7 ? 4 : 3] : end ? R.wood[1] : slat === 0 ? R.stone[2] : R.night[1]);
+    }
+  const sx = X + Math.round(W * 0.16);
+  const top = Y - 34;
+  for (let y = top; y < ridge + 14; y++) {
+    // it tapers, with a corbelled lip and two iron bands
+    const lip = y < top + 5;
+    const half = lip ? 8 : 6 + Math.floor((y - top) / 26);
+    for (let dx = -half; dx < half; dx++) {
+      const course = Math.floor((y - top) / 3);
+      const joint = (y - top) % 3 === 2 || (dx + 20 + (course % 2) * 3) % 7 === 0;
+      const band = y === top + 14 || y === top + 32;
+      const level = dx < -half + 3 ? 3 : dx > half - 4 ? 1 : 2;
+      const soot = y < top + 9 && hash(sx + dx, y, seed + 11) < 0.55;
+      const c = band
+        ? R.stone[level]
+        : joint
+          ? R.wood[0]
+          : soot
+            ? R.wood[0]
+            : R.wood[level + (hash(Math.floor((dx + 20) / 7), course, seed) < 0.2 ? 1 : 0)];
+      pen.pset(sx + dx, y, dx === -half || dx === half - 1 ? R.night[1] : c);
+    }
+  }
+  for (let dx = -8; dx < 8; dx++) pen.pset(sx + dx, top, dx < 4 ? R.wood[4] : R.wood[2]);
+  // the outfall
+  const px = X + W - 2;
+  const py = footing - 15;
+  const shade = [R.stone[4], R.stone[3], R.stone[3], R.stone[2], R.stone[2], R.stone[1], R.night[1]];
+  for (let x = px; x < px + 17; x++) for (let k = 0; k < 7; k++) pen.pset(x, py + k, shade[k]);
+  for (let y = py + 1; y < footing + 6; y++)
+    for (let k = 0; k < 7; k++) if (y - py >= k * 0.6) pen.pset(px + 17 - 6 + k + 3, y, shade[k]);
+  for (const x of [px + 3, px + 4]) for (let k = -1; k < 8; k++) pen.pset(x, py + k, k < 1 ? R.stone[4] : R.stone[1]);
+  for (const y of [py + 12, py + 13])
+    for (let k = -1; k < 8; k++) pen.pset(px + 14 + k, y, k < 2 ? R.stone[4] : R.stone[1]);
+}
 
 const WINDOW_W = 12;
 const DOOR_W = 10;
@@ -373,6 +431,17 @@ export function house(spec: HouseSpec): Thing {
             const mortar = v % 5 === 4 || (u + (course % 2) * 5) % 10 === 0;
             const tone = hash(block, course, seed) - 0.5;
             c = mortar ? look.wall[1] : pick(look.wall.slice(2, 5), 0.5 + tone * 0.6 - v * 0.008, x, y);
+          } else if (look.walls === "brick") {
+            const course = Math.floor(v / 3);
+            const along = u + (course % 2) * 3;
+            const tone = hash(Math.floor(along / 7), course, seed) - 0.5;
+            // sooty under the eaves, and salt-bleached towards the ground
+            c =
+              v % 3 === 2 || along % 7 === 0
+                ? look.wall[0]
+                : v > 16 && hash(x, y, seed + 9) < 0.08
+                  ? R.bone[1]
+                  : pick(look.wall.slice(1, 4), 0.42 + tone * 0.7 + v * 0.008, x, y, 0);
           } else {
             // bare planks, weathered and gapped
             const plank = Math.floor(u / 5);
@@ -472,6 +541,7 @@ export function house(spec: HouseSpec): Thing {
             pen.pset(x, y, c);
           }
       if (look.top === "chimney") for (let x = chimney - 1; x < chimney + 9; x++) pen.pset(x, Y + 2, R.stone[2]);
+      if (look.top === "stack") pumpStack(pen, X, Y, W, ridge, footing, seed);
       if (look.top === "belfry") {
         const cx = Math.floor(door + DOOR_W / 2);
         for (let y = ridge - 28; y <= ridge + 12; y++) {
@@ -499,6 +569,16 @@ export function house(spec: HouseSpec): Thing {
         const wy = wallTop + 8;
         for (let y = wy; y < wy + 11; y++)
           for (let x = wx; x < wx + WINDOW_W; x++) {
+            if (look.top === "stack") {
+              // round-headed iron windows, the pump room's lamps behind them
+              const dx = Math.abs(x - wx - 5.5);
+              const dy = y - wy;
+              if (dy < 4 && dx > 5.6 - (3 - dy) * 0.9 - (dy === 0 ? 1 : 0)) continue;
+              const rim = dx > 4.5 || dy === 10 || (dy < 4 && dx > 4.6 - (3 - dy) * 0.9 - (dy === 0 ? 6 : 0));
+              const bar = dx < 1 || dy === 4 || dy === 7;
+              pen.pset(x, y, rim ? R.stone[3] : bar ? R.wood[0] : R.lantern[dy < 6 ? 3 : 2]);
+              continue;
+            }
             if (look.top === "belfry") {
               const dx = Math.abs(x - wx - 5);
               const dy = y - wy;

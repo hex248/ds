@@ -250,6 +250,8 @@ private:
     actor _player;
     bn::vector<npc_state, max_npcs> _npcs;
     bn::vector<bn::sprite_ptr, 8> _glows;
+    bn::optional<bn::sprite_ptr> _beam;
+    int _beam_frame = 0;
     // a candlelit map: the sprite window's discs (the player's, then each lit candle's) and the flames
     bn::optional<bn::sprite_ptr> _player_light;
     bn::vector<bn::sprite_ptr, 8> _candle_lights;
@@ -367,9 +369,13 @@ private:
     void _show_candlelight(bool show);
     void _update_candles();
     bool _variant_active = false;
+    // frames into the water's creep between the map's two states; 0 when it's still
+    int _creep = 0;
     [[nodiscard]] bool _wants_variant(const map_data& data) const;
     void _set_layout(const map_data& data, bool alternate);
     void _update_layout();
+    void _update_creep();
+    void _update_beam();
     void _follow();
 };
 

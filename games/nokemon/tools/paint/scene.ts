@@ -39,7 +39,8 @@
 //                 property leaf ("dx,dy", a cell diagonally beside the gap, from it): the gate swung back
 //                 open there, against the hedge (solid); property hedge "across" for a hedge running across
 //                 the map, and shut "true": the gate closed across the gap (solid)
-//   house         rectangle on the grid; properties style (home, lab, shut, shop, substation, station, chapel),
+//   house         rectangle on the grid; properties style (home, lab, shut, shop, substation, station, chapel,
+//                 pumphouse),
 //                 door and windows (columns)
 //   tree, dead_tree, pine, lantern, signpost, rock, stump, gorse, yew, standing_stone, turf, gravestone,
 //   oak           points: what stands in that cell (turf: a stack of drying peat; oak: a hedgerow oak)

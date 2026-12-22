@@ -11,6 +11,8 @@
 #include "bn_regular_bg_items_fog.h"
 #include "bn_sprite_items_emote.h"
 #include "bn_sprite_items_flame.h"
+#include "bn_math.h"
+#include "bn_sprite_items_beam.h"
 #include "bn_sprite_items_glow.h"
 #include "bn_sprite_items_light.h"
 #include "bn_sprite_items_sleeper.h"
@@ -48,6 +50,15 @@ namespace
     constexpr int fog_wrap = 256;
     // lights glow behind the actors, and only once it's properly dark
     constexpr int glow_size = 64;
+    // the water between a map's two states: how long each painting of it shows
+    constexpr int tide_stage_frames = 45;
+    constexpr int pump_stage_frames = 16;
+    // the beam going round in the lighthouse's lantern room, from the middle of its lens
+    constexpr int beam_x = 88;
+    constexpr int beam_y = 46;
+    constexpr int screen_centre_x = 120;
+    constexpr int screen_centre_y = 80;
+    constexpr int beam_frames = 420;
     constexpr int glow_z = 32000;
     constexpr int glow_darkness = clock::darkest / 2;
     // a warp fades out then in, this many frames each way
@@ -433,6 +444,24 @@ void field::_show_candlelight(bool show)
     }
 
     _candlelight_shown = show;
+}
+
+void field::_update_beam()
+{
+    if(! _beam)
+    {
+        return;
+    }
+
+    // it's what lives in the lens that turns it
+    const auto& flags = state().flags;
+    bool turning = ! flags[script_data::flag::lensgeist_caught] && ! flags[script_data::flag::lensgeist_resting];
+    _beam->set_visible(turning && _player.visible());
+    _beam_frame = (_beam_frame + 1) % beam_frames;
+    bn::fixed angle = bn::fixed(_beam_frame * 360) / beam_frames;
+    _beam->set_rotation_angle(angle);
+    // it's cut short by the wall behind the lens as it swings that way
+    _beam->set_scale(2 - bn::max(bn::degrees_lut_sin(angle), bn::fixed(0)) * bn::fixed(0.6));
 }
 
 void field::_update_candles()
@@ -853,6 +882,18 @@ void field::_load(int map)
     _fog.set_visible(! data.indoor);
     _darkness = -1;
     _load_candles();
+    _beam.reset();
+
+    if(_map == maps::lighthouse_lantern)
+    {
+        _beam = bn::sprite_items::beam.create_sprite(0, 0);
+        _beam->set_camera(_camera);
+        _beam->set_bg_priority(fog_priority);
+        _beam->set_z_order(glow_z);
+        _beam->set_blending_enabled(true);
+        _beam->set_position(beam_x - screen_centre_x, beam_y - screen_centre_y);
+        _update_beam();
+    }
 
     if(data.name && data.name != _shown_name)
     {
@@ -887,10 +928,39 @@ void field::_set_layout(const map_data& data, bool alternate)
     _ground->load(alternate ? data.variant->ground : data.ground, data);
     _over->load(alternate ? data.variant->over : data.over, data);
     _variant_active = alternate;
+    _creep = 0;
+}
+
+void field::_update_creep()
+{
+    const map_variant& variant = *_data().variant;
+    int stages = variant.stages.size();
+    int frames = variant.condition == -2 ? tide_stage_frames : pump_stage_frames;
+
+    if(_creep % frames == 0)
+    {
+        int stage = _creep / frames;
+
+        if(stage == stages)
+        {
+            _set_layout(_data(), _variant_active);
+            return;
+        }
+
+        _ground->load(variant.stages[_variant_active ? stage : stages - 1 - stage], _data());
+    }
+
+    ++_creep;
 }
 
 void field::_update_layout()
 {
+    if(_creep)
+    {
+        _update_creep();
+        return;
+    }
+
     const map_data& data = _data();
     bool alternate = _wants_variant(data);
     if(alternate == _variant_active || _player.moving())
@@ -904,7 +974,15 @@ void field::_update_layout()
     if(x >= 0 && y >= 0 && x < data.width && y < data.height && walkable(cells[y * data.width + x]))
     {
         // wait for the player to clear a cell before flooding it
-        _set_layout(data, alternate);
+        if(data.variant->stages.empty())
+        {
+            _set_layout(data, alternate);
+        }
+        else
+        {
+            _variant_active = alternate;
+            _update_creep();
+        }
     }
 }
 
@@ -914,8 +992,21 @@ behaviour field::_behaviour_at(int x, int y) const
 
     if(x >= 0 && y >= 0 && x < data.width && y < data.height)
     {
+        int index = y * data.width + x;
         const behaviour* cells = _variant_active ? data.variant->behaviours : data.behaviours;
-        return cells[y * data.width + x];
+
+        // while the water's still on its way, only what's dry both before and after can be walked on
+        if(_creep)
+        {
+            behaviour before = _variant_active ? data.behaviours[index] : data.variant->behaviours[index];
+
+            if(! walkable(before))
+            {
+                return before;
+            }
+        }
+
+        return cells[index];
     }
 
     // past an edge: the connected map's tile, if it joins there
@@ -1089,6 +1180,7 @@ void field::update()
     _update_surf();
     _update_dark();
     _update_candles();
+    _update_beam();
     _follow();
     _remember();
 }

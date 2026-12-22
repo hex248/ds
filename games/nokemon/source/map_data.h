@@ -145,6 +145,8 @@ struct map_variant
     const behaviour* behaviours;
     // -2: low tide, otherwise a script flag
     int16_t condition;
+    // the ground part way there, for water that rises and falls; empty where it changes at once
+    bn::span<const canvas_layer> stages;
 };
 
 struct map_data

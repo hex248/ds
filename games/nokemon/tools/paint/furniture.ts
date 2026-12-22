@@ -4,7 +4,21 @@
 // from it (over the back wall when it stands against it) and goes over the actors. pieces on the wall
 // (windows, pictures, boards) are drawn flat in the wall's rows.
 
-import { brighten, type Canvas, type Colour, darker, hash, lighter, lump, noise, P, type Pen, pick, R } from "./kit.ts";
+import {
+  brighten,
+  type Canvas,
+  type Colour,
+  darker,
+  fbm,
+  hash,
+  lighter,
+  lump,
+  noise,
+  P,
+  type Pen,
+  pick,
+  R,
+} from "./kit.ts";
 import { type RoomSpec, roomSpec, type View, WOODS, wallAt, windowPane } from "./rooms.ts";
 import type { Thing } from "./things.ts";
 
@@ -2376,26 +2390,129 @@ function partition(c: Ctx, spec: RoomSpec) {
   }
 }
 
+// a tank sunk in the floor, seen from in front: its far wall, tiled and stained by old water lines, then its
+// floor, with a run of wet planks along one lane. `level` is how full it is, 1 to 0: as it drains the water
+// slides down the far wall and thins out over the floor
 const basin: Draw = ({ g, X, Y, W, H, props, seed }) => {
-  const flooded = props.flooded === "true";
-  const water = R.water;
+  const level = props.level === undefined ? (props.flooded === "true" ? 1 : 0) : Number(props.level);
+  const x0 = X + 2;
+  const x1 = X + W - 3;
+  const y0 = Y + 2;
+  const y1 = Y + H - 3;
+  const wall = y0 + 13;
   fill(g, X, Y, X + W - 1, Y + H - 1, R.stone[0]);
-  fill(g, X + 2, Y + 2, X + W - 3, Y + H - 3, flooded ? water[1] : R.stone[2]);
-  for (let dy = 5; dy < H - 4; dy += 5) {
-    for (let dx = 6; dx < W - 13; dx += 17) {
-      if (noise(dx * 0.18, dy * 0.24, seed) < 0.45) continue;
-      const x = X + dx + (dy % 4);
-      hline(g, x, x + (flooded ? 8 : 3), Y + dy, flooded ? water[2] : R.stone[1]);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const u = x - x0;
+      let c: Colour;
+      if (y < wall) {
+        // glazed tiles, green with weed below the tide mark
+        const v = y - y0;
+        const joint = v % 4 === 3 || (u + (Math.floor(v / 4) % 2) * 3) % 6 === 0;
+        const weed = v > 7 + noise(u * 0.22, 0, seed) * 6;
+        const mark = v === 4 && hash(u, 0, seed) < 0.8;
+        c =
+          v < 2
+            ? R.night[1]
+            : weed
+              ? R.marsh[hash(x, y, seed) < 0.4 ? 1 : 0]
+              : mark
+                ? R.bone[1]
+                : joint
+                  ? R.stone[0]
+                  : R.stone[hash(Math.floor(u / 6), Math.floor(v / 4), seed) < 0.25 ? 1 : 2];
+      } else {
+        // the floor: big wet slabs, silt gathering in drifts and puddles left behind
+        const v = y - wall;
+        const joint = v % 14 === 13 || (u + (Math.floor(v / 14) % 2) * 12) % 24 === 0;
+        const damp = fbm(x * 0.07, y * 0.1, 2, seed + 3);
+        const puddle = damp > 0.6;
+        const silt = damp < 0.37;
+        c =
+          v < 2
+            ? R.stone[0]
+            : puddle
+              ? damp < 0.625
+                ? R.stone[0]
+                : noise(x * 0.3, y * 1.4, seed) > 0.68
+                  ? R.water[3]
+                  : R.water[1]
+              : joint
+                ? R.stone[0]
+                : silt
+                  ? hash(x, y, seed) < 0.35
+                    ? R.earth[1]
+                    : R.earth[0]
+                  : hash(x, y, seed + 5) < 0.05
+                    ? R.stone[2]
+                    : R.stone[1];
+      }
+      // shut in on the left, lit on the right
+      if (x < x0 + 2 && y >= y0 + 2) c = R.stone[0];
+      g.pset(x, y, c);
     }
+  // where it drains: a pipe's mouth in the far wall, rust below it, and a grate in the floor
+  const lane = X + Number(props.lane) * 16;
+  const mouth = Number(props.lane) * 16 > W / 2 ? X + 22 : X + W - 26;
+  for (let dy = -4; dy <= 4; dy++)
+    for (let dx = -5; dx <= 5; dx++) {
+      const r = Math.hypot(dx / 5.4, dy / 4.6);
+      if (r <= 1) g.pset(mouth + dx, y0 + 6 + dy, r > 0.68 ? R.stone[dy < 0 ? 4 : 2] : R.night[0]);
+    }
+  for (let y = y0 + 11; y < wall + 7; y++)
+    for (const dx of [-1, 0, 2]) if (hash(dx, y, seed) < 0.7) g.pset(mouth + dx, y, R.wood[1]);
+  const gy = Math.min(y1 - 7, wall + 14);
+  fill(g, mouth - 6, gy, mouth + 6, gy + 6, R.stone[0]);
+  for (let x = mouth - 5; x <= mouth + 5; x++)
+    if ((x - mouth) % 2) for (let y = gy + 1; y < gy + 6; y++) g.pset(x, y, y === gy + 1 ? R.stone[4] : R.stone[2]);
+  // weed left lying, and limpets
+  for (let i = 0; i < Math.round((W * H) / 900); i++) {
+    const wx = x0 + 6 + Math.floor(hash(i, 1, seed) * (W - 18));
+    const wy = wall + 5 + Math.floor(hash(i, 2, seed) * (y1 - wall - 8));
+    for (let k = 0; k < 6; k++) {
+      g.pset(wx + k, wy + (k % 3 === 1 ? 1 : 0), R.marsh[k % 2 ? 2 : 1]);
+      if (k % 2) g.pset(wx + k, wy + 2, R.marsh[0]);
+    }
+    g.pset(wx - 4, wy - 3, R.bone[3]);
+    g.pset(wx - 3, wy - 3, R.bone[1]);
   }
-  const x = X + Number(props.lane) * 16;
-  for (let y = Y + 1; y < Y + H - 1; y += 5) {
-    fill(g, x + 2, y, x + 13, y + 3, flooded ? water[1] : R.wood[2]);
-    hline(g, x + 2, x + 13, y, flooded ? water[2] : R.wood[3]);
-    if (!flooded) g.pset(x + 4, y + 2, R.water[3]);
+  // the planks, down from the near edge to the far one
+  for (let y = Y + 1; y < Y + H - 1; y++) {
+    const k = (y - Y - 1) % 5;
+    for (let x = lane + 2; x <= lane + 13; x++) {
+      const end = x === lane + 2 || x === lane + 13;
+      const glint = k === 1 && noise(x * 0.4, y, seed + 7) > 0.62;
+      g.pset(x, y, k === 4 ? R.wood[0] : end ? R.wood[1] : glint ? R.water[4] : k === 0 ? R.wood[3] : R.wood[2]);
+    }
+    if (y > wall) g.shade(lane + 14, y, 0.4);
   }
-  hline(g, X + 1, X + W - 2, Y, R.stone[3]);
-  hline(g, X + 1, X + W - 2, Y + H - 1, R.stone[1]);
+  // the water: down the far wall first, then thinning over the floor
+  if (level > 0) {
+    const line = level > 0.4 ? y0 + 3 + Math.round((1 - level) * 16) : wall;
+    for (let y = line; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const deep = level > 0.4;
+        const thin = fbm(x * 0.06, y * 0.09, 2, seed + 3) + level * 0.9;
+        if (!deep && thin < 0.62) continue;
+        const under = lane + 2 <= x && x <= lane + 13;
+        // light caught on the ripples, in broken rings
+        const ring = Math.abs(noise(x * 0.09, y * 0.2, seed + 13) - 0.5) < 0.035;
+        const c =
+          y === line
+            ? R.water[4]
+            : ring
+              ? R.water[deep ? 3 : 4]
+              : under && (y - Y) % 5 === 1
+                ? R.water[2]
+                : y < line + 5 || !deep
+                  ? R.water[2]
+                  : R.water[1];
+        g.pset(x, y, c);
+      }
+  }
+  hline(g, X + 1, X + W - 2, Y, R.stone[4]);
+  hline(g, X + 1, X + W - 2, Y + 1, R.stone[2]);
+  hline(g, X + 1, X + W - 2, Y + H - 1, R.stone[2]);
 };
 
 const font: Draw = ({ p, X, Y, B }) => {

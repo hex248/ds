@@ -478,6 +478,22 @@ for (const id of new Set(MONSTER_IDS.map(artOf))) {
     }
   write("glow", glow, palette("glow", [glow], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
 
+  // the lighthouse lens's beam: a long narrow wedge one way and a short faint one the other, turned about its
+  // middle and blended like the glow
+  const beam = new P.Buf(64, 64);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const dx = x - 31.5;
+      const dy = y - 31.5;
+      const far = Math.hypot(dx, dy) / 32;
+      const off = Math.abs(Math.atan2(dy, Math.abs(dx)));
+      const reach = dx > 0 ? 1 : 0.6;
+      if (far > reach || off > 0.24 || far < 0.12) continue;
+      const v = (1 - far / reach) * 1.9 + (1 - off / 0.24) * 0.6;
+      if (P.bt(x, y) < v) beam.pset(x, y, off < 0.09 ? R.bone[4] : R.lantern[3]);
+    }
+  write("beam", beam, palette("beam", [beam], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+
   // a candlelit map's pools of light: a disc never drawn, only used as the sprite window that keeps the
   // dark off (scaled up round a lit candle, down round the player)
   const light = new P.Buf(64, 64);

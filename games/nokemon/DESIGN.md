@@ -361,9 +361,7 @@ Gravenhurst art review: the belfry sits on the chapel roof like a small bellcote
 
 Route 3 art review: the ridge banks read as terraces from a distance. Fossils on the lower path read as small brown spirals at 1x; the fishing line is only one pixel wide.
 
-Brinemouth art review: the sea switches between two shoreline positions instead of creeping continuously; the pump house reuses the substation silhouette, and the inside of each drained tank is sparsely detailed.
-
-Route 4 art review: the sea wall follows the shore in short right-angle runs, and the lens in the lantern room has painted reflections rather than a sweeping beam.
+Route 4 art review: the sea wall follows the shore in short right-angle runs.
 
 Milestone 7 art review: night-only cloaks appear and disappear at the light threshold without a transition.
 
@@ -373,7 +371,7 @@ Four groups, each compared with gen 3 for quality, shown before and after, and c
 
 1. **People and the player (done):** Edith and the cloaks redrawn with all their frames (`tools/bible/edith.cjs`, `cloak.cjs`), the player's battle back sprite and portrait re-posed with the trainers' proportions, and shadows (`source/actor.cpp`: a second sprite in its owner's palette, whose first colour is always the outline).
 2. **Outdoor maps (done):** the shared brushes in `tools/paint/scene.ts` and `things.ts`, so every map changed at once and no cell of walkable ground did: plain grass in light and dark patches (kept on purpose: they hide the tile grid) with loose blades over them, tall grass in loose, uneven tussocks (never bare inside a patch, which would look safe; the cells are the behaviour `meadow`, and `actor::wade` draws blades over the feet of whoever stands in them), turfed ledges, stands of firs and birches, forests that thin into bushes at a ragged edge, paths worn wider and narrower, and overlapping slates.
-3. **Towns and landmarks:** the pump house, the drained tanks, the tide and the lighthouse lens.
+3. **Towns and landmarks (done):** the pump house as a brick engine house (house style `pumphouse`), tanks with depth (`basin`), water that creeps (five paintings between a map's two states, `STAGES` in `tools/maps.ts`, stepped through by `field::_update_creep`; a cell can be walked on only if it's dry both before and after), and a beam turning round the lighthouse lens until Lensgeist is caught or resting.
 4. **Interiors:** small props, the gym's floor and the stairs.
 
 ### Milestone 10 plan

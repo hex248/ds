@@ -2407,7 +2407,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   m.rect("house", 15, 10, 20, 13, { style: "shop", door: "2", windows: "1,4" });
   m.rect("house", 5, 20, 9, 23, { style: "home", door: "2", windows: "1,3" });
   m.rect("house", 11, 25, 15, 28, { style: "home", door: "2", windows: "1,3" });
-  m.rect("house", 27, 9, 34, 13, { style: "substation", door: "3", windows: "1,6" });
+  m.rect("house", 27, 9, 34, 13, { style: "pumphouse", door: "3", windows: "1,5,6" });
   m.rect("house", 32, 22, 37, 25, { style: "chapel", door: "2", windows: "1,4" });
   m.rect("boardwalk", 21, 14, 29, 15, { kind: "bog" });
   m.rect("boardwalk", 21, 16, 22, 21, { kind: "bog" });
@@ -2435,7 +2435,6 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     [14, 20],
     [18, 28],
     [13, 29],
-    [25, 11],
   ])
     m.at("pine", x, y);
   for (const [x, y] of [

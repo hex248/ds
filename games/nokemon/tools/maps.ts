@@ -71,6 +71,8 @@ interface World {
   name: string;
   map: TiledMap;
   indoor: boolean;
+  /** a painting part way between the map's two states */
+  stage?: boolean;
   /** where the map's top left sits in the world, in pixels; interiors each have their own world */
   x: number;
   y: number;
@@ -138,6 +140,30 @@ function place(world: World[]) {
 }
 
 /** a map's shapes in world pixels */
+// how many paintings the water takes to creep between a map's two states, not counting either
+const STAGES = 5;
+
+/** whether a map's variant is about water, which rises and falls, rather than something that just changes */
+const creeps = (w: World) => w.map.props.variant === "tide" || w.map.shapes.some((s) => s.props.item === "basin");
+
+/** the map's shapes part of the way (0 to 1) from its normal state to its alternate one, for painting only */
+function shapesBetween(w: World, t: number): Shape[] {
+  const normal = shapesOf(w).map((s) =>
+    s.props.item === "basin"
+      ? { ...s, props: { ...s.props, level: String(s.props.flooded === "true" ? 1 - t : t) } }
+      : s,
+  );
+  // ground the tide bares comes up along its spine and widens
+  const bared = shapesOf(w, true)
+    .filter((s) => s.props.state === "alternate" && ["land", "gravel"].includes(s.kind))
+    .map((s) => {
+      const middle = s.y + s.h / 2;
+      const pts = s.pts.map(([x, y]) => [x, middle + (y - middle) * t] as [number, number]);
+      return { ...s, pts, y: middle - (s.h / 2) * t, h: s.h * t };
+    });
+  return [...normal, ...bared];
+}
+
 function shapesOf(w: World, alternate = false): Shape[] {
   const state = alternate ? "alternate" : "normal";
   return w.map.shapes
@@ -173,7 +199,7 @@ function shapesOf(w: World, alternate = false): Shape[] {
 
 const rectOf = (w: World): Rect => ({ x: w.x, y: w.y, w: w.map.width * TILE, h: w.map.height * TILE });
 
-function paintMap(world: World[], w: World, alternate = false) {
+function paintMap(world: World[], w: World, alternate = false, between?: number) {
   const neighbours = SIDES.flatMap((side) => {
     const l = link(w, side);
     if (!l) return [];
@@ -189,7 +215,10 @@ function paintMap(world: World[], w: World, alternate = false) {
   const rect = rectOf(w);
   const scene = new Scene(
     {
-      shapes: [...shapesOf(w, alternate), ...neighbours.flatMap((n) => shapesOf(n.map, n.alternate))],
+      shapes: [
+        ...(between === undefined ? shapesOf(w, alternate) : shapesBetween(w, between)),
+        ...neighbours.flatMap((n) => shapesOf(n.map, n.alternate)),
+      ],
       maps: [w, ...neighbours.map((n) => n.map)].map(rectOf),
       border,
       indoor: w.indoor,
@@ -348,6 +377,12 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       paintMap(world, alt, true);
       variants.set(w.name, alt);
       painted.push(alt);
+      if (creeps(w))
+        for (let k = 1; k <= STAGES; k++) {
+          const stage = { ...w, name: `${w.name}_stage${k}`, stage: true };
+          paintMap(world, stage, false, k / (STAGES + 1));
+          painted.push(stage);
+        }
       writeWalkPreview(join(previews, `${alt.name}-walk.png`), alt.behaviours as string[], w.map.width, w.map.height);
     }
     console.log(`  painted ${w.name}: ${w.map.width}x${w.map.height} in ${Math.round(performance.now() - started)} ms`);
@@ -381,7 +416,8 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       const shown: Layer[] = [];
       for (const [k, layer] of (["ground", "over"] as const).entries()) {
         const l = layers[i][k];
-        if (!l) {
+        // only the ground differs part way
+        if (!l || (w.stage && layer === "over")) {
           layerOf.set(`${w.name}_${layer}`, "{ nullptr, nullptr }");
           continue;
         }
@@ -464,8 +500,13 @@ export function buildWorld(paths: Paths, sprites: string[]) {
     if (variant) {
       writeBehaviours(variant);
       const condition = map.props.variant === "tide" ? -2 : flag(map.props.variant, where);
+      const stages = creeps(w)
+        ? Array.from({ length: STAGES }, (_, k) => layerOf.get(`${w.name}_stage${k + 1}_ground`) as string)
+        : [];
+      if (stages.length) cpp.push(`const canvas_layer ${w.name}_stages[] = { ${stages.join(", ")} };`);
+      const between = stages.length ? `${w.name}_stages` : "{}";
       cpp.push(
-        `const map_variant ${w.name}_variant = { ${layerOf.get(`${variant.name}_ground`)}, ${layerOf.get(`${variant.name}_over`)}, ${variant.name}_behaviours, ${condition} };`,
+        `const map_variant ${w.name}_variant = { ${layerOf.get(`${variant.name}_ground`)}, ${layerOf.get(`${variant.name}_over`)}, ${variant.name}_behaviours, ${condition}, ${between} };`,
       );
     }
     const connection = (side: string) => {
