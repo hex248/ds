@@ -667,6 +667,35 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   cloak(m, "cloak_shore_count", 28, 14, "down", "badge_tide", true);
   cloak(m, "cloak_shore_call", 30, 13, "down", "badge_tide", true);
   cloak(m, "cloak_shore_wait", 30, 15, "down", "badge_tide", true);
+  // the finale: everyone at the water's edge, once the world has emptied
+  const gathered = (name: string, x: number, y: number, sprite: string) =>
+    m.obj({ name, type: "npc", x, y, props: { sprite, facing: "down", show_if: "world_empty", remains: "true" } });
+  gathered("gil_beach", 20, 18, "gil_unhooded");
+  gathered("dad_beach", 23, 16, "father");
+  gathered("edith_beach", 19, 16, "edith");
+  gathered("lizzy_beach", 25, 16, "lizzy");
+  gathered("willow_beach", 17, 16, "willow");
+  gathered("fishwife_beach", 27, 17, "fishwife");
+  gathered("vicar_beach", 15, 16, "vicar");
+  gathered("gravedigger_beach", 29, 16, "gravedigger");
+  for (const [i, [x, y]] of [
+    [18, 18],
+    [16, 18],
+    [26, 18],
+    [28, 18],
+    [30, 18],
+  ].entries())
+    gathered(`cloak_beach_${i + 1}`, x, y, "cloak");
+  m.obj({ name: "beach_wake", type: "spot", x: 19, y: 8, props: { facing: "down" } });
+  m.obj({
+    name: "gathering",
+    type: "trigger",
+    x: 0,
+    y: 10,
+    w: 40,
+    h: 9,
+    props: { script: "beach_gathering", needs: "world_empty" },
+  });
   m.write("greywash_shore", {
     display: "Greywash Shore",
     encounters: "greywash_dunes",

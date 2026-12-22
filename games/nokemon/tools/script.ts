@@ -24,6 +24,11 @@
 // show who brings on an npc that was hidden, or one placed with hidden: "true". fadeout frames fades to
 // black and stays there until fadein frames; both wait for the fade.
 //
+// pan x y frames moves the view that many pixels off the player (pan 0 0 to come back). shake frames
+// rumbles. startle ! who... (or ?) puts the mark over them all at once, with a jump. back who dirs...
+// steps slowly backwards, like move. rise "text" plays deepcaller's rising over a black screen, ending
+// on the text in the cloaks' speech; sleeper x y leaves its back in the sea there.
+//
 // showmon monster shows a monster's picture, name and types over the field until hidemon.
 //
 // the party and the bag: heal (the whole party), box (opens the storage box), givemon monster level,
@@ -81,6 +86,12 @@ export const OPS = [
   "show",
   "fadeout",
   "fadein",
+  "pan",
+  "shake",
+  "rise",
+  "startle",
+  "back",
+  "sleeper",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -123,6 +134,7 @@ const FLAG_ORDER = [
   "lensgeist_resting",
   "keeper_log_read",
   "world_empty",
+  "beach_seen",
 ];
 
 /** the text box's line width in pixels and its lines per page */
@@ -409,6 +421,36 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           code.push(op("wildbattle"), monster, level);
           return;
         }
+        case "pan": {
+          const [x, y, frames] = args.map(Number);
+          if (![x, y].every((v) => Number.isInteger(v) && Math.abs(v) < 128) || !(frames >= 1 && frames <= 255))
+            throw new Error(`${where}: pan x y frames`);
+          code.push(op("pan"), x & 0xff, y & 0xff, frames);
+          return;
+        }
+        case "shake": {
+          const frames = Number(args[0]);
+          if (!Number.isInteger(frames) || frames < 1 || frames > 255)
+            throw new Error(`${where}: bad frames "${args[0]}"`);
+          code.push(op("shake"), frames);
+          return;
+        }
+        case "rise":
+          code.push(op("rise"));
+          u16(string(wrap(cipher(str(args[0])), where)));
+          return;
+        case "startle": {
+          const kind = ["!", "?"].indexOf(args[0]);
+          if (kind < 0 || args.length < 2) throw new Error(`${where}: startle ! or ?, then who`);
+          code.push(op("startle"), kind, args.length - 1, ...args.slice(1).map(who));
+          return;
+        }
+        case "back":
+          code.push(op("back"), who(args[0]), args.length - 1, ...args.slice(1).map(dir));
+          return;
+        case "sleeper":
+          code.push(op("sleeper"), Number(args[0]), Number(args[1]));
+          return;
         case "wakehere":
           code.push(op("wakehere"));
           return;

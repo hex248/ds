@@ -123,6 +123,25 @@ const SPRITES: [string, Buf[]][] = [];
     "cloak",
     [...still(scene.cloaked(true)), ...still(scene.cloaked(false)), ...still(scene.cloaked(true))],
   ]);
+  // old gil at the beach: the same cloak with its hood down, his own head out of it
+  const gil = dressed.find((p: { name: string }) => p.name === "old_gil");
+  const unhooded = (cloaked: Buf, bare: Buf) => {
+    const b = new P.Buf(16, 32);
+    for (let y = 13; y < 32; y++)
+      for (let x = 0; x < 16; x++) if (cloaked.get(x, y) >>> 24) b.pset(x, y, cloaked.get(x, y));
+    // the hood, lying in folds round his neck
+    for (let x = 3; x <= 12; x++) b.pset(x, 14, R.cloak[x < 8 ? 3 : 2]);
+    for (let y = 0; y < 14; y++) for (let x = 0; x < 16; x++) if (bare.get(x, y) >>> 24) b.pset(x, y, bare.get(x, y));
+    return b;
+  };
+  SPRITES.push([
+    "gil_unhooded",
+    [
+      ...still(unhooded(scene.cloaked(true), gil.front[0])),
+      ...still(unhooded(scene.cloaked(false), gil.back[0])),
+      ...still(unhooded(scene.cloaked(true), gil.side[0])),
+    ],
+  ]);
   // what people leave behind in the empty world
   const { PROPS } = require("./bible/props.cjs");
   for (const [name, b] of Object.entries<Buf>(PROPS)) SPRITES.push([name, [...still(b), ...still(b), ...still(b)]]);
@@ -294,6 +313,34 @@ const UI_TILES = uiTiles();
     height: 64,
     bpp_mode: "bpp_4",
   });
+}
+
+// --- deepcaller, the size of the screen: what's behind it, its head (asleep, and roaring) and the sea in
+// front of it; and its back in the water at the beach, as four 64x64 sprites ----------
+
+const deep = require("./bible/deepcaller.cjs");
+const deepSurfacing: string[] = [];
+{
+  // 16 colours a tile, as a full-screen painting in 256 is more than the video memory holds
+  const { back, front } = deep.surroundings();
+  write("deep_back", back, palette("deep_back", [back], 15), 4, { type: "regular_bg", bpp_mode: "bpp_4_manual" });
+  const pal = write("deep_front", front, palette("deep_front", [front], 15), 4, {
+    type: "regular_bg",
+    bpp_mode: "bpp_4_manual",
+  });
+  const heads: [string, Buf][] = [
+    ["deep_asleep", deep.head()],
+    ["deep_roar", deep.head({ talk: 1, lit: 2 })],
+  ];
+  for (const [name, b] of heads)
+    write(name, b, palette(name, [b], 255), 8, { type: "regular_bg", bpp_mode: "bpp_4_auto" });
+  for (const [risen, calm] of deep.SURFACING) {
+    const [from, to] = colours([rgb(calm), rgb(risen)]).split(/,\s*(?=bn::color)/);
+    deepSurfacing.push(`{ ${pal.of(risen)}, ${from}, ${to} }`);
+  }
+  const behind = deep.fromBehind();
+  const cells = [0, 1, 2, 3].map((i) => P.crop(behind, (i % 2) * 64, (i >> 1) * 64, 64, 64));
+  write("sleeper", column(cells), palette("sleeper", cells, 15), 4, { type: "sprite", height: 64, bpp_mode: "bpp_4" });
 }
 
 // --- the monsters: fronts as 9 32x32 cells a frame (sprites go up to 64x64), two frames; backs 64x64 ----
@@ -553,6 +600,17 @@ writeFileSync(
     "constexpr const bn::color* character_nights[] = {",
     ...SPRITES.map(([name]) => `    char_${name}_night,`),
     "};",
+    "",
+    "// the sea's colours that only show deepcaller once it's up: where they are in its palette, the plain",
+    "// water they start as, and what they become",
+    "struct surfacing_colour",
+    "{",
+    "    int index;",
+    "    bn::color calm;",
+    "    bn::color risen;",
+    "};",
+    "",
+    `constexpr surfacing_colour deep_surfacing[] = { ${deepSurfacing.join(", ")} };`,
     "",
     "// the battle backdrops, by the maps' backdrop ids, and their night colours (nullptr indoors)",
     "constexpr const bn::regular_bg_item* backdrops[] = {",

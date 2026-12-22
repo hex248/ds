@@ -74,3 +74,82 @@ lighthouse_needs_key:
 script wreck
   say "An old fishing boat, run aground long ago. Its name has worn off the bow."
   end
+
+# --- the finale at the water's edge. everyone is here, some cloaked and some not, watching the sea ------
+
+script beach_gathering
+  if beach_seen beach_return
+  walkto player 21 13
+  walkto player 21 15
+  look player down
+  pan 0 40 50
+  wait 40
+  say "They're all here. The whole town, and the next one along, looking out to sea."
+  look gil_beach up
+  wait 20
+  say "{name}! I told it you'd come. Ha ha ha!"
+  look gil_beach down
+  wait 60
+  shake 90
+  say "The sand is moving."
+  shake 120
+  fadeout 40
+  set beach_seen
+  sleeper 21 21
+  rise "come home"
+  wait 30
+  startle ! edith_beach lizzy_beach willow_beach fishwife_beach vicar_beach gravedigger_beach dad_beach
+  wait 20
+  back edith_beach up up up up up
+  back lizzy_beach up up up up up
+  back willow_beach up up up up up
+  back fishwife_beach up up up up up
+  back vicar_beach up up up up up
+  back gravedigger_beach up up up up up
+  back dad_beach up up
+  wait 160
+  hide edith_beach
+  hide lizzy_beach
+  hide willow_beach
+  hide fishwife_beach
+  hide vicar_beach
+  hide gravedigger_beach
+  wait 20
+  look gil_beach up
+  say "Closer, {name}. It can't hear you from there."
+  pan 0 0 60
+  walk player down
+  say "You're walking. You don't remember deciding to."
+  walk player down
+  startle ! dad_beach
+  say "No! {name}, don't do it!"
+  walk player down
+  look gil_beach right
+  say "LET THE BATTLE COMMENCE!!!"
+  run beach_wake
+beach_return:
+  run beach_again
+
+# back after losing: everyone who could leave has left
+script beach_again
+  hide edith_beach
+  hide lizzy_beach
+  hide willow_beach
+  hide fishwife_beach
+  hide vicar_beach
+  hide gravedigger_beach
+  sleeper 21 21
+  walkto player 21 13
+  pan 0 0 60
+  walkto player 21 18
+  look gil_beach right
+  say "Again, {name}! It's still listening!"
+  run beach_wake
+
+script beach_wake
+  fadeout 60
+  heal
+  warp greywash_shore beach_wake
+  fadein 20
+  say "You wake at the top of the beach. Someone has carried you up from the water."
+  end

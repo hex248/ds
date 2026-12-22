@@ -446,7 +446,7 @@ The cloak sightings, badge and night escalation, and four optional notes are com
 ### Milestone 8 plan
 
 1. **Gil's turn and the empty world (done):** reading the keeper's log and returning to Gil starts it.
-2. **The beach:** Deepcaller's art and data, the gathering, the rumble and the rising, and his father's shout.
+2. **The beach (done):** the gathering, the rumble and the rising, and his father's shout. The scene is `beach_gathering` in `scripts/greywash.nks`; `beach_seen` makes a return after losing skip to the walk (`beach_again`). The rising is its own full-screen scene (`source/rising.cpp`), run between two fields as a battle is: the head is a separate background that scrolls up behind the near sea. Its layers are there for the boss battle to use. Until that exists, `beach_wake` ends the scene in a blackout. While `world_empty` is set the clock stays at 23:00.
 3. **The boss battle:** tough but fair, so an untrained party should expect a loss or two. Losing heals the party and leads straight back in.
 4. **The ending:** the cloaks come off, everyone goes home, the dance, the credits and the post-game catch.
 

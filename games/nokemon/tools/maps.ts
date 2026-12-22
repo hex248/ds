@@ -434,7 +434,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
     const signs = of("sign").map((o) => `{ ${o.x}, ${o.y}, ${script(required(o, "script", where), where)} }`);
     const triggers = of("trigger").map(
       (o) =>
-        `{ ${o.x}, ${o.y}, ${o.w}, ${o.h}, ${script(required(o, "script", where), where)}, ${flag(o.props.unless, where)} }`,
+        `{ ${o.x}, ${o.y}, ${o.w}, ${o.h}, ${script(required(o, "script", where), where)}, ${flag(o.props.unless, where)}, ${flag(o.props.needs, where)} }`,
     );
     const lights = of("light").map((o) => `{ ${o.x * TILE + 8}, ${o.y * TILE + 8} }`);
     const darks = of("dark").map(

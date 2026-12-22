@@ -17,6 +17,11 @@ namespace
 {
     using script_data::op;
 
+    // someone backing away stops this long between steps
+    constexpr int back_pause = 14;
+    // a startled "!" or "?" stays up this long
+    constexpr int startle_frames = 50;
+
     [[nodiscard]] int u16(int at)
     {
         return script_data::code[at] | (script_data::code[at + 1] << 8);
@@ -110,8 +115,25 @@ void script::_update_walks(field& host)
         }
         else if(walker && w.step < w.steps.size())
         {
-            walker->step(w.steps[w.step], 1);
-            ++w.step;
+            if(w.pause)
+            {
+                --w.pause;
+            }
+            else
+            {
+                if(w.back)
+                {
+                    walker->step_back(w.steps[w.step], 1);
+                    w.pause = back_pause;
+                }
+                else
+                {
+                    walker->step(w.steps[w.step], 1);
+                }
+
+                ++w.step;
+            }
+
             ++index;
         }
         else
@@ -171,6 +193,7 @@ void script::update(field& host)
             break;
         }
 
+        case op::back_:
         case op::walk_:
         case op::move_:
         {
@@ -182,6 +205,7 @@ void script::update(field& host)
                 w.steps.push_back(direction(code[_pc + 3 + index]));
             }
 
+            w.back = instruction == op::back_;
             _walks.push_back(bn::move(w));
             _walking = instruction == op::walk_;
             _pc += 3 + count;
@@ -247,6 +271,45 @@ void script::update(field& host)
             _wait = code[_pc + 1];
             host.fade_in(_wait);
             _pc += 2;
+            break;
+
+        case op::pan_:
+            _wait = code[_pc + 3];
+            host.pan(int8_t(code[_pc + 1]), int8_t(code[_pc + 2]), _wait);
+            _pc += 4;
+            break;
+
+        case op::shake_:
+            _wait = code[_pc + 1];
+            host.shake(_wait);
+            _pc += 2;
+            break;
+
+        case op::rise_:
+            _pc += 3;
+            host.start_rising(script_data::strings[u16(_pc - 2)]);
+            break;
+
+        case op::startle_:
+        {
+            int count = code[_pc + 2];
+
+            for(int index = 0; index < count; ++index)
+            {
+                if(actor* who = _actor(host, code[_pc + 3 + index]))
+                {
+                    host.startle(*who, code[_pc + 1]);
+                }
+            }
+
+            _wait = startle_frames;
+            _pc += 3 + count;
+            break;
+        }
+
+        case op::sleeper_:
+            host.show_sleeper(code[_pc + 1], code[_pc + 2]);
+            _pc += 3;
             break;
 
         case op::setvar_:

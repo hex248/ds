@@ -59,9 +59,12 @@ private:
         int who;
         bn::vector<direction, 48> steps;
         int step;
+        // backwards, and slowly: frames left before the next step
+        bool back = false;
+        int pause = 0;
     };
 
-    bn::vector<walk, 4> _walks;
+    bn::vector<walk, 10> _walks;
     // a walk waits for every walk to finish; a move doesn't
     bool _walking = false;
 

@@ -127,6 +127,26 @@ public:
 
     void fade_in(int frames);
 
+    // moves the view this many pixels off the player, over this many frames
+    void pan(int x, int y, int frames);
+
+    void shake(int frames);
+
+    // a mark over someone ("!" 0, "?" 1) for a moment, and a jump
+    void startle(actor& who, int mark);
+
+    // deepcaller's back in the sea, its middle over this cell
+    void show_sleeper(int x, int y);
+
+    // a script plays deepcaller's rising, which ends on this text, and carries on afterwards
+    void start_rising(const char* text);
+
+    // what the rising ends on, or null when it's a battle that's ready
+    [[nodiscard]] const char* rising_text() const
+    {
+        return _rising_text;
+    }
+
     // a monster's card over the field, until it's hidden
     void show_monster(int species);
 
@@ -165,6 +185,8 @@ private:
         close
     };
 
+    static constexpr int max_npcs = 24;
+
     struct npc_state
     {
         actor body;
@@ -193,7 +215,7 @@ private:
     const char* _shown_name = nullptr;
     int _map = -1;
     actor _player;
-    bn::vector<npc_state, 16> _npcs;
+    bn::vector<npc_state, max_npcs> _npcs;
     bn::vector<bn::sprite_ptr, 8> _glows;
     // a candlelit map: the sprite window's discs (the player's, then each lit candle's) and the flames
     bn::optional<bn::sprite_ptr> _player_light;
@@ -224,6 +246,20 @@ private:
     int _fade = 0;
     int _warp_map = 0;
     int _warp_index = 0;
+    // the view's offset from the player in pixels: where it's going, and the frames left
+    bn::fixed _pan_x;
+    bn::fixed _pan_y;
+    int _pan_to_x = 0;
+    int _pan_to_y = 0;
+    int _pan_left = 0;
+    int _shake_left = 0;
+    // marks over people's heads, and the frames they've left
+    bn::vector<bn::sprite_ptr, 10> _marks;
+    int _marks_left = 0;
+    bn::vector<bn::sprite_ptr, 4> _sleeper;
+    int _sleeper_x = 0;
+    int _sleeper_y = 0;
+    const char* _rising_text = nullptr;
     // a script's fade: its length, the frames left, and which way
     int _curtain_frames = 0;
     int _curtain_left = 0;
@@ -266,6 +302,7 @@ private:
     void _move_npcs();
     void _update_fade();
     void _update_curtain();
+    void _update_view();
     void _update_transition();
     void _roll_encounter(int encounters);
     [[nodiscard]] bool _spot();

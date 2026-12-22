@@ -81,6 +81,8 @@ struct trigger_data
     int8_t height;
     int16_t script;
     int16_t unless;
+    // and only once this flag is set, or -1
+    int16_t needs;
 };
 
 // a pool of light at night, centred on a point in map pixels

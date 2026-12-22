@@ -19,6 +19,13 @@ void tick()
 {
     game_state& s = state();
 
+    // once everyone has gone, it stays the middle of the night until it's over
+    if(s.flags[script_data::flag::world_empty])
+    {
+        s.minutes = 23 * 60;
+        return;
+    }
+
     if(++s.frames == frames_per_minute)
     {
         s.frames = 0;

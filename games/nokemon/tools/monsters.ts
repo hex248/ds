@@ -245,12 +245,14 @@ export const ART: Record<string, () => Art> = {
 
 // until a monster's art is approved, it borrows a starter's (milestone 5 replaces these one by one)
 /** a monster drawn in the bible, one file each (tools/bible/<id>.cjs) exporting `<id>` (the front) and
- * `<id>Back`; null until its file exists */
+ * `<id>Back`; null until it's drawn */
 export function bibleArt(id: string): (() => Art) | null {
   const file = new URL(`./bible/${id}.cjs`, import.meta.url);
   if (!existsSync(file)) return null;
+  const drawn = require(file.pathname);
+  // deepcaller's file is a full-screen painting, not a sprite
+  if (!drawn[id]) return null;
   return () => {
-    const drawn = require(file.pathname);
     return { front: [fit(drawn[id], FRONT), fit(breathe(drawn[id]), FRONT)], back: fit(drawn[`${id}Back`], BACK) };
   };
 }

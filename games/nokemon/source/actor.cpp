@@ -14,6 +14,8 @@ namespace
     // a hop down a ledge: two tiles, rising and falling 8px
     constexpr int hop_frames = 32;
     constexpr int hop_height = 8;
+    constexpr int bounce_frames = 14;
+    constexpr int bounce_height = 5;
     // actors sit between the ground (3) and the over layer (1), with the fog (2) under them
     constexpr int actor_priority = 2;
 
@@ -103,6 +105,17 @@ void actor::hop(direction facing)
     _show();
 }
 
+void actor::step_back(direction heading, int speed)
+{
+    _backwards = true;
+    step(heading, speed);
+}
+
+void actor::bounce()
+{
+    _bounce = bounce_frames;
+}
+
 void actor::place(int x, int y)
 {
     _x = x;
@@ -150,8 +163,20 @@ bool actor::update()
             _moved = 0;
             _x += step_of(_facing).x;
             _y += step_of(_facing).y;
+
+            if(_backwards)
+            {
+                _backwards = false;
+                _facing = opposite(_facing);
+            }
+
             ended = true;
         }
+    }
+
+    if(_bounce)
+    {
+        --_bounce;
     }
 
     _show();
@@ -169,10 +194,12 @@ void actor::_show()
     }
 
     int lift = _hop ? (_hop * (hop_frames - _hop) * hop_height * 4) / (hop_frames * hop_frames) : 0;
+    lift += (_bounce * (bounce_frames - _bounce) * bounce_height * 4) / (bounce_frames * bounce_frames);
+    direction shown = _backwards ? opposite(_facing) : _facing;
     int x = pixel_x();
     int y = pixel_y() - tile - lift;
-    _sprite.set_tiles(_item.tiles_item(), sheet_row(_facing) * frames_per_direction + frame);
-    _sprite.set_horizontal_flip(_facing == direction::left);
+    _sprite.set_tiles(_item.tiles_item(), sheet_row(shown) * frames_per_direction + frame);
+    _sprite.set_horizontal_flip(shown == direction::left);
     _sprite.set_top_left_position(x, y);
     // further down the map is nearer: in front
     _sprite.set_z_order(-(pixel_y() + tile));

@@ -4,7 +4,9 @@
 // for the boss battle as the whole top of the screen: 240 wide, the sea's edge at SHORE.
 const { P, RAMPS: R, snap } = require("./palette.cjs");
 
-const W = 240;
+// the screen is 240 wide; the layers are painted to 256, so the sea can sway without showing an edge
+const SCREEN = 240;
+const W = 256;
 const SEA = 96; // where the water meets the face
 const SHORE = 122;
 const CX = 106;
@@ -286,32 +288,49 @@ function sky(b) {
   }
 }
 
+// what the sea shows of it, in colours of their own a shade off the ramps': the game holds them to the
+// plain water's until it has risen
+const shade = (c) => {
+  const [r, g, bl] = P.unpack(c);
+  return snap(P.col([r, g, bl > 127 ? bl - 9 : bl + 9]));
+};
+const REFLECTION = R.abyss.slice(0, 3).map(shade);
+const GLINT = [R.lantern[1], R.lantern[3]].map(shade);
+const FOAM = shade(R.surf[1]);
+/** each of those colours with the water's colour it starts as */
+const SURFACING = [
+  ...REFLECTION.map((c, i) => [c, R.water[i ? 1 : 0]]),
+  [GLINT[0], R.water[1]],
+  [GLINT[1], R.water[2]],
+  [FOAM, R.water[1]],
+];
+
 /** the sea: dark, holding a broken red reflection of the face and the lamp's gold path */
-function sea(b, { lit }) {
-  const above = P.crop(b, 0, 0, W, SEA);
+function sea(b, { lit, above = P.crop(b, 0, 0, W, SEA), empty = false }) {
   const lamp = lampAt(0);
   for (let y = 80; y < SHORE + 6; y++)
     for (let x = 0; x < W; x++) {
-      if (y < SEA + 1 && (height(x, y) > 0 || R.abyss.includes(b.get(x, y)))) continue;
+      if (!empty && y < SEA + 1 && (height(x, y) > 0 || R.abyss.includes(b.get(x, y)))) continue;
       const near = (y - 80) / (SHORE - 80);
       const wave = Math.sin(x * (0.16 - near * 0.06) + y * 1.7 + P.fbm(x * 0.03, y * 0.12, 2, 653) * 9);
       let c = R.water[wave > 0.75 ? 2 : wave > -0.2 ? 1 : 0];
       const my = SEA - Math.round((y - SEA) * 1.7);
       const mx = x + Math.round(wave * (1 + near * 2));
-      if (y > SEA && my > 0 && height(mx, my) > 0 && wave < 0.55) {
+      if (!empty && y > SEA && my > 0 && height(mx, my) > 0 && wave < 0.55) {
         const at = skin.indexOf(above.get(mx, my));
-        c = R.abyss[Math.max(0, Math.min(2, at - 1))];
+        c = REFLECTION[Math.max(0, Math.min(2, at - 1))];
       }
-      if (lit > 0 && Math.abs(x - lamp.x + wave * 3) < 5 + near * 4 && wave > 0.1) c = R.lantern[wave > 0.7 ? 3 : 1];
+      if (!empty && lit > 0 && Math.abs(x - lamp.x + wave * 3) < 5 + near * 4 && wave > 0.1) c = GLINT[wave > 0.7 ? 1 : 0];
       b.pset(x, y, c);
     }
+  if (empty) return;
   // foam where the water breaks on it
   for (let x = 0; x < W; x++) {
     if (height(x, SEA - 2) < 0 && height(x - 4, SEA - 2) < 0 && height(x + 4, SEA - 2) < 0) continue;
     const y = SEA + Math.round(Math.sin(x * 0.3) + P.noise(x * 0.2, 1, 654) * 2);
-    b.pset(x, y, R.surf[2]);
-    if (P.hash(x, 2, 655) < 0.7) b.pset(x, y + 1, R.surf[1]);
-    if (P.noise(x * 0.25, 5, 656) > 0.55) b.pset(x, y + 3, R.surf[0]);
+    b.pset(x, y, FOAM);
+    if (P.hash(x, 2, 655) < 0.7) b.pset(x, y + 1, FOAM);
+    if (P.noise(x * 0.25, 5, 656) > 0.55) b.pset(x, y + 3, FOAM);
   }
 }
 
@@ -339,10 +358,106 @@ function scene({ open = 0, talk = 0.2, lit = 1, h = 160 } = {}) {
   sea(b, { lit });
   lure(b, { lit });
   beach(b, h);
+  return P.crop(b, 0, 0, SCREEN, h);
+}
+
+/** the head and its lamp on their own, on a clear ground */
+function head({ open = 0, talk = 0.2, lit = 1 } = {}) {
+  const b = new P.Buf(256, 256);
+  frill(b);
+  face(b, { open, talk, lit: Math.min(1.5, lit) });
+  growth(b);
+  lure(b, { lit });
   return b;
 }
 
-module.exports = { scene, height, SEA, SHORE };
+/** what's behind it (the night and the far sea) and in front (the near sea and the beach), 256x256 */
+function surroundings() {
+  const back = new P.Buf(256, 256);
+  sky(back);
+  sea(back, { lit: 0, empty: true });
+  const whole = new P.Buf(W, 160);
+  sea(whole, { lit: 1, above: head() });
+  beach(whole, 160);
+  const front = new P.Buf(256, 256);
+  for (let y = SEA - 2; y < 160; y++)
+    for (let x = 0; x < W; x++) {
+      const c = whole.get(x, y);
+      if (y > SEA || c === FOAM) front.pset(x, y, c);
+    }
+  return { back, front };
+}
+
+/**
+ * its back, as the beach sees it from above: 128x128, the crown and frill rising out of the sea with
+ * their back to the viewer, the stalk arching over towards the shore with the lamp at its end
+ */
+function fromBehind() {
+  const b = new P.Buf(128, 128);
+  const cx = 60, cy = 98, rx = 50, ry = 34, line = 112;
+  for (const s of [-1, 1])
+    for (const [a, len] of [[-1.0, 24], [-0.62, 27], [-0.25, 26]])
+      for (let d = 0; d < len; d += 0.5) {
+        const x = Math.round(cx + s * (rx - 12 + Math.cos(a) * d)), y = Math.round(cy - 6 + Math.sin(a) * d);
+        for (let w = 0; w < (len - d) * 0.32; w++) if (y + w < line) b.pset(x, y + w, w ? R.abyss[1] : R.abyss[3]);
+      }
+  const dome = (x, y) => {
+    const q = (Math.abs(x - cx) / rx) ** 2.2 + (Math.abs(y - cy) / ry) ** 2;
+    return q >= 1 ? -1 : Math.sqrt(1 - q) * 30 + (P.fbm(x * 0.08, y * 0.1, 2, 661) - 0.5) * 5 - 5 * Math.exp(-(((x - cx) / 3) ** 2));
+  };
+  for (let y = 0; y < line; y++)
+    for (let x = 0; x < 128; x++) {
+      const h = dome(x, y);
+      if (h < 0) continue;
+      const n = norm([-(dome(x + 1, y) - dome(x - 1, y)) / 2, -(dome(x, y + 1) - dome(x, y - 1)) / 2, 1.2]);
+      const v = clamp((n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) * 0.8 - 0.05 - clamp((y - 90) / 60));
+      const edge = [[1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => dome(x + dx, y + dy) < 0);
+      b.pset(x, y, edge ? O : R.abyss[Math.min(4, P.band(v, 5, x, y, 0.22))]);
+    }
+  const box = (x, y, w, h, c) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) b.pset(x + i, y + j, c);
+  };
+  // barnacles down its nape
+  for (const [x, y] of [[40, 80], [46, 84], [38, 87], [78, 76], [84, 82], [72, 90]]) {
+    box(x, y, 3, 2, R.bone[3]);
+    b.pset(x + 1, y, O);
+  }
+  // the water breaking round it
+  for (let x = cx - rx - 3; x <= cx + rx + 3; x++) {
+    const y = line - 1 + Math.round(Math.sin(x * 0.35) + P.noise(x * 0.2, 1, 662) * 2);
+    b.pset(x, y, R.surf[2]);
+    if (P.hash(x, 1, 663) < 0.6) b.pset(x, y + 1, R.surf[1]);
+  }
+  // the stalk and the lamp
+  const lamp = { x: 104, y: 26 };
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200;
+    const x = (1 - t) ** 2 * (cx + 4) + 2 * t * (1 - t) * 80 + t * t * lamp.x;
+    const y = (1 - t) ** 2 * 68 + 2 * t * (1 - t) * -26 + t * t * (lamp.y - 9);
+    const r = 2 * (1 - t) + 0.6;
+    for (let dy = -2; dy <= 2; dy++)
+      for (let dx = -2; dx <= 2; dx++) if (Math.hypot(dx, dy) <= r) b.pset(Math.round(x + dx), Math.round(y + dy), dx + dy < 0 ? R.abyss[4] : R.abyss[2]);
+  }
+  for (let y = -20; y <= 20; y++)
+    for (let x = -20; x <= 20; x++) {
+      const d = Math.hypot(x, y) / 20;
+      const px = lamp.x + x, py = lamp.y + y;
+      if (px < 128 && d < 1 && !(b.get(px, py) >>> 24) && P.bt(px, py) < (1 - d) * 0.9) b.pset(px, py, R.lantern[d < 0.6 ? 2 : 1]);
+    }
+  box(lamp.x - 1, lamp.y - 10, 3, 2, O);
+  box(lamp.x - 3, lamp.y - 8, 7, 1, O);
+  box(lamp.x - 5, lamp.y - 7, 11, 2, O);
+  box(lamp.x - 4, lamp.y - 5, 9, 11, O);
+  box(lamp.x - 3, lamp.y - 5, 7, 10, R.lantern[3]);
+  box(lamp.x - 1, lamp.y - 3, 3, 7, R.bone[4]);
+  // the bars either side of the flame
+  box(lamp.x - 2, lamp.y - 5, 1, 10, O);
+  box(lamp.x + 2, lamp.y - 5, 1, 10, O);
+  box(lamp.x - 5, lamp.y + 6, 11, 1, O);
+  return b;
+}
+
+module.exports = { scene, head, surroundings, fromBehind, SURFACING, height, SEA, SHORE };
 
 if (require.main === module) {
   const { join } = require("node:path");

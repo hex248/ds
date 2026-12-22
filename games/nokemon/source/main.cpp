@@ -11,6 +11,7 @@
 #include "intro.h"
 #include "menu.h"
 #include "nk_assets.h"
+#include "rising.h"
 #include "rng.h"
 #include "save.h"
 #include "state.h"
@@ -151,7 +152,24 @@ int main()
         {
             field->update();
 
-            if(field->battle_ready())
+            if(field->battle_ready() && field->rising_text())
+            {
+                const char* text = field->rising_text();
+                field.reset();
+                next_frame();
+                bn::unique_ptr<nk::rising> scene(new nk::rising(text));
+
+                while(! scene->done())
+                {
+                    scene->update();
+                    next_frame();
+                }
+
+                scene.reset();
+                next_frame();
+                field.reset(new nk::field(true, true));
+            }
+            else if(field->battle_ready())
             {
                 trainer = field->trainer();
                 scripted = field->scripted_battle();

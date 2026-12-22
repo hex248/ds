@@ -13,6 +13,7 @@
 #include "bn_sprite_items_flame.h"
 #include "bn_sprite_items_glow.h"
 #include "bn_sprite_items_light.h"
+#include "bn_sprite_items_sleeper.h"
 #include "bn_sprite_palettes.h"
 #include "bn_window.h"
 
@@ -106,7 +107,12 @@ namespace
 
         int position = -1;
         int self = -1;
-        bn::vector<place, 16> npcs;
+        bn::vector<place, 24> npcs;
+        // the view and the sea, as a scene left them
+        int pan_x = 0;
+        int pan_y = 0;
+        int sleeper_x = 0;
+        int sleeper_y = 0;
     };
 
     suspended_script suspended;
@@ -222,6 +228,14 @@ field::field(bool returning, bool resuming) :
             {
                 hide_npc(index);
             }
+        }
+
+        _pan_x = _pan_to_x = suspended.pan_x;
+        _pan_y = _pan_to_y = suspended.pan_y;
+
+        if(suspended.sleeper_y)
+        {
+            show_sleeper(suspended.sleeper_x, suspended.sleeper_y);
         }
 
         _script.resume(suspended.position, suspended.self);
@@ -532,6 +546,10 @@ void field::_suspend_script()
     _transition = 1;
     suspended.position = _script.position();
     suspended.self = _script.self();
+    suspended.pan_x = _pan_to_x;
+    suspended.pan_y = _pan_to_y;
+    suspended.sleeper_x = _sleeper_x;
+    suspended.sleeper_y = _sleeper_y;
     suspended.npcs.clear();
 
     for(const npc_state& npc : _npcs)
@@ -633,6 +651,56 @@ void field::fade_in(int frames)
     _curtain_frames = frames;
     _curtain_left = frames;
     _curtain_closing = false;
+}
+
+void field::pan(int x, int y, int frames)
+{
+    _pan_to_x = x;
+    _pan_to_y = y;
+    _pan_left = frames;
+}
+
+void field::shake(int frames)
+{
+    _shake_left = frames;
+}
+
+void field::startle(actor& who, int mark)
+{
+    who.bounce();
+    bn::sprite_ptr sprite = bn::sprite_items::emote.create_sprite(0, 0, mark);
+    sprite.set_camera(_camera);
+    sprite.set_top_left_position(who.pixel_x(), who.pixel_y() - tile * 2 - 2);
+    sprite.set_bg_priority(over_priority);
+    _marks.push_back(bn::move(sprite));
+    _marks_left = emote_frames;
+}
+
+void field::show_sleeper(int x, int y)
+{
+    constexpr int size = 64;
+    _sleeper_x = x;
+    _sleeper_y = y;
+    _sleeper.clear();
+
+    for(int index = 0; index < 4; ++index)
+    {
+        bn::sprite_ptr sprite = bn::sprite_items::sleeper.create_sprite(0, 0, index);
+        sprite.set_camera(_camera);
+        sprite.set_top_left_position(x * tile + tile / 2 - size + (index % 2) * size,
+                                     y * tile - size + (index / 2) * size);
+        sprite.set_bg_priority(fog_priority);
+        sprite.set_z_order(glow_z);
+        _sleeper.push_back(bn::move(sprite));
+    }
+}
+
+void field::start_rising(const char* text)
+{
+    _rising_text = text;
+    _suspend_script();
+    // the script has already faded out
+    _transition = transition_end;
 }
 
 int field::find_npc(int name) const
@@ -896,6 +964,7 @@ void field::update()
 
     _update_fade();
     _update_curtain();
+    _update_view();
     _update_layout();
     _update_night_npcs();
 
@@ -1135,7 +1204,8 @@ void field::_stepped()
     for(const trigger_data& trigger : data.triggers)
     {
         if(x >= trigger.x && y >= trigger.y && x < trigger.x + trigger.width && y < trigger.y + trigger.height &&
-           (trigger.unless < 0 || ! state().flags[trigger.unless]))
+           (trigger.unless < 0 || ! state().flags[trigger.unless]) &&
+           (trigger.needs < 0 || state().flags[trigger.needs]))
         {
             _script.start(trigger.script, -1);
             return;
@@ -1709,6 +1779,17 @@ void field::_update_fade()
     {
         const warp_data& dest = maps::all[_warp_map].warps[_warp_index];
         offset out = step_of(dest.exit);
+
+        // a scene warping within its own map starts it afresh: everyone back where they belong
+        if(_warp_map == _map)
+        {
+            _sleeper.clear();
+            _sleeper_y = 0;
+            _pan_x = _pan_y = 0;
+            _pan_to_x = _pan_to_y = 0;
+            _load(_map);
+        }
+
         _arrive(_warp_map, dest.x + out.x, dest.y + out.y, dest.exit);
         _follow();
     }
@@ -1734,6 +1815,26 @@ void field::_update_curtain()
     --_curtain_left;
     int dark = _curtain_closing ? _curtain_frames - _curtain_left : _curtain_left;
     fade(bn::color(0, 0, 0), bn::fixed(dark) / _curtain_frames);
+}
+
+void field::_update_view()
+{
+    if(_pan_left)
+    {
+        _pan_x += (_pan_to_x - _pan_x) / _pan_left;
+        _pan_y += (_pan_to_y - _pan_y) / _pan_left;
+        --_pan_left;
+    }
+
+    if(_shake_left)
+    {
+        --_shake_left;
+    }
+
+    if(_marks_left && ! --_marks_left)
+    {
+        _marks.clear();
+    }
 }
 
 void field::_update_night_npcs()
@@ -1791,8 +1892,9 @@ void field::_update_daylight()
 
 void field::_follow()
 {
-    int camera_x = _player.pixel_x() - screen_x;
-    int camera_y = _player.pixel_y() - screen_y;
+    int rumble = _shake_left ? (_shake_left / 2 % 2 ? 1 : -1) : 0;
+    int camera_x = _player.pixel_x() - screen_x + _pan_x.round_integer() + rumble;
+    int camera_y = _player.pixel_y() - screen_y + _pan_y.round_integer() - rumble;
     _camera.set_position(camera_x, camera_y);
     _ground->update(camera_x, camera_y);
     _over->update(camera_x, camera_y);

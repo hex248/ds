@@ -54,6 +54,12 @@ public:
     // a hop down a ledge: two tiles
     void hop(direction facing);
 
+    // a step backwards: it moves this way still facing the other
+    void step_back(direction heading, int speed);
+
+    // a start: a little jump on the spot
+    void bounce();
+
     // moves it to a cell, standing
     void place(int x, int y);
 
@@ -83,6 +89,9 @@ private:
     int _hop = 0;
     // alternates the stepping foot
     bool _left_foot = false;
+    bool _backwards = false;
+    // frames left of a start
+    int _bounce = 0;
     int _darkness = -1;
 
     void _show();
