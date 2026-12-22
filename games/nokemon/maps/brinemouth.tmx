@@ -183,7 +183,7 @@
    <properties>
     <property name="item" value="counter"/>
     <property name="wood" value="grey"/>
-    <property name="set" value="scales"/>
+    <property name="set" value="fish"/>
    </properties>
   </object>
   <object id="41" name="furniture_3" type="furniture" x="304" y="272" width="32" height="16">

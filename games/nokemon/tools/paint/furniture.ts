@@ -89,9 +89,14 @@ export const FURNITURE = [
   "pegboard",
   "cable_tray",
   "marks",
+  "nets",
+  "wreaths",
+  "hymn_board",
   "switch",
   "stairs_up",
   "stairs_down",
+  "grave_slab",
+  "weed",
   "counter",
   "crate",
   "barrel",
@@ -103,6 +108,9 @@ export const FURNITURE = [
   "transmitter",
   "microscope",
   "bench",
+  "pew",
+  "altar",
+  "lobster_pots",
   "piano",
   "transformer",
   "switchgear",
@@ -116,7 +124,17 @@ export const FURNITURE = [
 export type Furniture = (typeof FURNITURE)[number];
 
 /** flat on the floor: walked over */
-const UNDERFOOT: Furniture[] = ["rug", "mat", "papers", "cables", "hazard", "stairs_up", "stairs_down"];
+const UNDERFOOT: Furniture[] = [
+  "rug",
+  "mat",
+  "papers",
+  "cables",
+  "hazard",
+  "stairs_up",
+  "stairs_down",
+  "grave_slab",
+  "weed",
+];
 /** on the wall: they leave the wall's cells as they are */
 const ON_WALL: Furniture[] = [
   "cobweb",
@@ -130,6 +148,9 @@ const ON_WALL: Furniture[] = [
   "pegboard",
   "cable_tray",
   "marks",
+  "nets",
+  "wreaths",
+  "hymn_board",
 ];
 /** what you can talk or reach across */
 const COUNTERS: Furniture[] = ["table", "counter", "desk", "workbench", "radio_desk", "mixing_desk", "microscope"];
@@ -462,6 +483,7 @@ function tableTop(c: Ctx, x0: number, x1: number, y: number, set: string) {
     case "none":
       break;
     default: {
+      if (set) throw new Error(`nothing called "${set}" can be set on a table`);
       // a little of everything
       if (r() < 0.6) cup(p, x0 + 3 + Math.floor(r() * 4), y - 3);
       if (r() < 0.6) sheet(p, mid, y - 8, 5, 4, 1, R.bone[4]);
@@ -1819,35 +1841,43 @@ const fuseBox: Draw = ({ p, X, Y, B }) => {
   p.pset(X + 4, Y - 6, R.shoe[1]);
 };
 
-const stairsUp: Draw = ({ p, X, Y, W, H, props }) => {
+// a flight going up through the back wall: treads lit from the room above, brightest at the top, between a
+// boarded side and a banister with a turned newel post
+const stairsUp: Draw = ({ canvas, p, X, Y, W, H, props }) => {
   const wood = mat(props.wood, "oak");
-  // steps climbing away into the dark: each a lit nose, its tread, the riser under the next
+  const steps = Math.max(1, Math.floor(H / 5));
   for (let y = Y; y < Y + H; y++) {
     const k = Y + H - 1 - y;
-    const dark = Math.min(0.6, Math.floor(k / 4) * 0.07);
-    const s = k % 4;
-    for (let x = X + 3; x <= X + W - 4; x++) {
-      let c = s === 3 ? wood[4] : s === 0 ? wood[1] : wood[3];
-      if (x === X + 3) c = s === 0 ? wood[1] : wood[4];
-      if (x === X + W - 4) c = wood[1];
-      c = darker(c, dark);
-      if (y < Y + 4) c = y < Y + 2 ? R.night[0] : R.night[1];
+    const step = Math.floor(k / 5);
+    const s = k % 5;
+    // each step up is a little narrower, being further off
+    const inset = Math.round((step / steps) * 2);
+    for (let x = X; x < X + W; x++) {
+      const inside = x >= X + 2 + inset && x <= X + W - 4 - inset;
+      let c: Colour = R.night[1];
+      if (inside) c = s <= 1 ? wood[s === 0 ? 0 : 1] : s === 4 ? wood[4] : wood[3];
+      if (inside && s === 2) c = wood[2];
+      // a worn dip in the middle of every tread
+      if (inside && s === 4 && Math.abs(x - X - W / 2 + 1) < 2) c = wood[3];
+      if (!inside && x > X && x < X + W - 1) c = x < X + W / 2 ? wood[1] : wood[0];
       p.pset(x, y, c);
     }
+    p.pset(X, y, OL);
+    p.pset(X + W - 1, y, OL);
   }
-  // the walls either side of the flight, a handrail on the right
-  for (let y = Y; y < Y + H; y++) {
-    for (const [x, c] of [
-      [X, OL],
-      [X + 1, R.stone[3]],
-      [X + 2, OL],
-      [X + W - 3, OL],
-      [X + W - 2, R.stone[2]],
-      [X + W - 1, OL],
-    ] as [number, Colour][])
-      p.pset(x, y, c);
-    if (y > Y + 3) p.pset(X + W - 5, y, y % 2 ? R.reed[2] : R.reed[1]);
+  // the banister, on its posts
+  for (let y = Y; y < Y + H - 2; y++) {
+    p.pset(X + W - 3, y - 2, wood[4]);
+    p.pset(X + W - 2, y - 2, wood[2]);
+    if ((y - Y) % 4 === 0) p.pset(X + W - 3, y, wood[1]);
   }
+  fill(p, X + W - 4, Y + H - 9, X + W - 1, Y + H - 1, wood[2]);
+  vline(p, X + W - 4, Y + H - 9, Y + H - 1, wood[4]);
+  vline(p, X + W - 1, Y + H - 9, Y + H - 1, OL);
+  fill(p, X + W - 4, Y + H - 12, X + W - 1, Y + H - 10, wood[3]);
+  p.pset(X + W - 4, Y + H - 12, wood[4]);
+  hline(p, X + W - 4, X + W - 1, Y + H - 9, wood[0]);
+  glow(canvas, X + W / 2 - 1, Y + 2, W / 2, 7);
 };
 
 const stairsDown: Draw = ({ p, X, Y, W, H, props }) => {
@@ -1878,6 +1908,17 @@ const stairsDown: Draw = ({ p, X, Y, W, H, props }) => {
   hline(p, x0 - 1, x1 + 1, Y + H - 1, wood[3]);
 };
 
+/** a shop's brass scales, standing on a counter at ty */
+function scales(p: Pen, sx: number, ty: number) {
+  hline(p, sx - 3, sx + 3, ty - 2, R.reed[2]);
+  vline(p, sx, ty - 7, ty - 2, R.reed[3]);
+  hline(p, sx - 4, sx + 4, ty - 7, R.reed[3]);
+  for (const dx of [-4, 4]) {
+    hline(p, sx + dx - 2, sx + dx + 2, ty - 5, R.reed[3]);
+    hline(p, sx + dx - 1, sx + dx + 1, ty - 4, R.reed[1]);
+  }
+}
+
 const counter: Draw = (c) => {
   const { p, X, Y, W, B, props } = c;
   const top = mat(props.wood, "oak");
@@ -1906,17 +1947,42 @@ const counter: Draw = (c) => {
       p.pset(x, ty - 4, R.bone[3]);
     }
     fill(p, tx + 2, ty - 13, tx + 6, ty - 11, R.bone[4]);
-    const sx = x0 + W * 0.55;
-    hline(p, sx - 3, sx + 3, ty - 2, R.reed[2]);
-    vline(p, sx, ty - 7, ty - 2, R.reed[3]);
-    hline(p, sx - 4, sx + 4, ty - 7, R.reed[3]);
-    for (const dx of [-4, 4]) {
-      hline(p, sx + dx - 2, sx + dx + 2, ty - 5, R.reed[3]);
-      hline(p, sx + dx - 1, sx + dx + 1, ty - 4, R.reed[1]);
-    }
+    scales(p, x0 + W * 0.55, ty);
     if (W >= 48) jar(p, x1 - 10, ty, 6, 9, [R.shoe[0], R.shoe[1], R.bone[3]], R.stone[3], false);
     if (W >= 48) sheet(p, x1 - 20, ty - 5, 7, 4, 0, R.bone[4]);
-  } else if (set === "desk") {
+  } else if (set === "chandler") {
+    // what a churchyard town buys: scales, candles by the bundle, a folded black cloth
+    scales(p, x0 + 12, ty);
+    for (let k = 0; k < 7; k++) {
+      const x = x0 + 25 + k * 2;
+      const tall = 7 + (k % 3 === 1 ? 2 : 0);
+      vline(p, x, ty - tall, ty - 2, R.bone[k % 2 ? 3 : 4]);
+      p.pset(x, ty - tall - 1, R.night[1]);
+    }
+    hline(p, x0 + 24, x0 + 38, ty - 4, R.shoe[1]);
+    fill(p, x1 - 17, ty - 6, x1 - 5, ty - 2, R.night[1]);
+    hline(p, x1 - 17, x1 - 5, ty - 6, R.slate[2]);
+    hline(p, x1 - 17, x1 - 5, ty - 4, R.slate[1]);
+  } else if (set === "fish") {
+    // the catch laid out on ice, the scales beside it
+    scales(p, x1 - 8, ty);
+    const ice = x1 - 18;
+    for (let y = ty - 6; y <= ty; y++)
+      for (let x = x0 + 2; x <= ice; x++)
+        p.pset(x, y, hash(x, y, c.seed) < 0.3 ? R.water[4] : hash(x, y, 7) < 0.5 ? R.fog[2] : R.fog[1]);
+    hline(p, x0 + 2, ice, ty + 1, R.stone[1]);
+    for (let k = 0; x0 + 5 + k * 13 + 9 < ice; k++) {
+      const fx = x0 + 5 + k * 13;
+      const back = k % 3 === 1 ? R.wood : k % 3 === 2 ? R.slate : R.stone;
+      hline(p, fx + 1, fx + 7, ty - 4, back[2]);
+      hline(p, fx, fx + 8, ty - 3, back[3]);
+      hline(p, fx + 1, fx + 7, ty - 2, R.bone[4]);
+      p.pset(fx + 1, ty - 3, OL);
+      p.pset(fx + 9, ty - 4, back[2]);
+      p.pset(fx + 9, ty - 2, back[2]);
+    }
+  } else if (set !== "desk") throw new Error(`nothing called "${set}" can be set on a counter`);
+  else {
     // reception: a bell, the visitors' book, a dead telephone
     const bx = x0 + 6;
     hline(p, bx - 2, bx + 2, ty - 2, R.stone[1]);
@@ -2248,6 +2314,259 @@ const bench: Draw = ({ p, X, Y, W, B, props }) => {
   }
   block(p, x0, x1, Y + 1, 6, 3, wood);
   for (let x = x0 + 1; x < x1; x++) p.pset(x, Y + 4, wood[2]);
+};
+
+/** a church pew: a panelled back, a long seat and carved ends */
+const pew: Draw = ({ p, X, Y, W, B, props, seed }) => {
+  const wood = mat(props.wood, "oak");
+  const x0 = X + 1;
+  const x1 = X + W - 2;
+  const lost = props.broken === "true" ? X + Math.floor(W * (0.35 + hash(X, Y, seed) * 0.3)) : -99;
+  castShadow(p, x0, x1, Y, B - 1);
+  for (let y = Y - 9; y <= B - 1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const v = y - Y + 9;
+      const panel = (x - x0) % 14;
+      // the back's top rail, its panels, the seat, then the shade under it
+      let c: Colour;
+      if (v === 0) c = OL;
+      else if (v <= 2) c = wood[v === 1 ? 4 : 3];
+      else if (v <= 9)
+        c = panel === 0 ? wood[1] : v === 3 || v === 9 || panel === 1 || panel === 13 ? wood[1] : wood[2];
+      else if (v === 10) c = wood[0];
+      else if (v <= 14) c = v === 11 ? wood[4] : (x + y * 3) % 11 === 0 ? wood[2] : wood[3];
+      else if (v <= 16) c = wood[1];
+      else c = OL;
+      if (Math.abs(x - lost) < 5 + (hash(x, y, seed) < 0.4 ? 1 : 0) && v > 2 + (x % 3)) {
+        if (v > 9) continue;
+        c = R.night[1];
+      }
+      p.pset(x, y, c);
+    }
+  // the ends stand proud, each with a carved finial
+  for (const x of [x0 - 1, x1 - 2]) {
+    fill(p, x, Y - 11, x + 3, B - 1, wood[2]);
+    vline(p, x, Y - 11, B - 1, wood[4]);
+    vline(p, x + 3, Y - 11, B - 1, OL);
+    hline(p, x + 1, x + 2, Y - 13, wood[4]);
+    hline(p, x, x + 3, Y - 12, wood[3]);
+    p.pset(x + 1, Y - 7, wood[1]);
+    p.pset(x + 2, Y - 6, wood[1]);
+    p.pset(x + 1, Y - 5, wood[1]);
+    hline(p, x, x + 3, B - 1, OL);
+  }
+};
+
+/** an altar: a linen cloth with a worked band, a cross, and two candlesticks. bare: stripped and salt-stained */
+const altar: Draw = ({ canvas, p, X, Y, W, B, props, seed }) => {
+  const bare = props.bare === "true";
+  const x0 = X + 1;
+  const x1 = X + W - 2;
+  const mid = X + Math.floor(W / 2);
+  castShadow(p, x0, x1, Y, B - 1);
+  block(p, x0, x1, Y - 6, 7, B - Y + 4, bare ? mat("steel", "steel") : mat(props.wood, "dark"));
+  if (bare) {
+    // stone, with a crack down it, weed at its foot and a row of limpets
+    for (let y = Y + 2, x = mid + 7; y < B - 1; y++) {
+      p.pset(x, y, R.stone[0]);
+      if (hash(y, 0, seed) < 0.5) x += hash(y, 1, seed) < 0.5 ? -1 : 1;
+    }
+    for (let x = x0 + 1; x < x1; x++) {
+      const up = Math.floor(noise(x * 0.3, 0, seed) * 6);
+      for (let k = 0; k < up; k++) p.pset(x, B - 2 - k, R.marsh[k === up - 1 ? 2 : 1]);
+      if (hash(x, 3, seed) < 0.09) p.pset(x, Y - 3 + (x % 3), R.bone[3]);
+    }
+  } else {
+    const cloth = R.bone;
+    for (let y = Y - 5; y <= B - 3; y++)
+      for (let x = x0 + 1; x <= x1 - 1; x++) {
+        const hang = y > Y + 1;
+        const fold = (x - x0) % 9;
+        const band = y >= B - 7 && y <= B - 5;
+        const diamond = band && Math.abs(((x - x0) % 6) - 3) + Math.abs(y - (B - 6)) < 2;
+        p.pset(
+          x,
+          y,
+          diamond
+            ? R.lantern[2]
+            : band
+              ? R.shoe[0]
+              : hang
+                ? cloth[fold === 0 ? 1 : fold < 3 ? 2 : 3]
+                : cloth[y === Y - 5 ? 4 : 3],
+        );
+      }
+    for (let x = x0 + 1; x < x1; x += 2) p.pset(x, B - 2, cloth[2]);
+    // an open book, and the candlesticks, burning
+    sheet(p, mid + 8, Y - 4, 6, 4, 0, cloth[4]);
+    for (const cx of [x0 + 6, x1 - 6]) {
+      hline(p, cx - 2, cx + 2, Y - 2, R.reed[2]);
+      vline(p, cx, Y - 9, Y - 3, R.reed[3]);
+      hline(p, cx - 1, cx + 1, Y - 9, R.reed[4]);
+      vline(p, cx, Y - 14, Y - 10, cloth[4]);
+      flame(p, cx, Y - 15);
+      glow(canvas, cx, Y - 12, 9, 7);
+    }
+  }
+  // the cross
+  const metal = bare ? R.stone : R.reed;
+  vline(p, mid, Y - 18, Y - 4, metal[4]);
+  vline(p, mid + 1, Y - 18, Y - 4, metal[2]);
+  hline(p, mid - 3, mid + 4, Y - 14, metal[4]);
+  hline(p, mid - 3, mid + 4, Y - 13, metal[2]);
+  hline(p, mid - 2, mid + 3, Y - 3, metal[1]);
+};
+
+/** a grave slab let into the floor: worn smooth, its cross and its lines of lettering nearly gone */
+const graveSlab: Draw = ({ g, X, Y, W, H, seed }) => {
+  const x0 = X + 2;
+  const x1 = X + W - 3;
+  const y0 = Y + 1;
+  const y1 = Y + H - 2;
+  const mid = Math.floor((x0 + x1) / 2);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const edge = x === x0 || x === x1 || y === y0 || y === y1;
+      const lit = x === x0 + 1 || y === y0 + 1;
+      const worn = fbm(x * 0.12, y * 0.12, 2, seed) > 0.56;
+      const line =
+        y > y0 + 12 && y < y1 - 3 && (y - y0) % 4 === 0 && x > x0 + 2 && x < x1 - 2 && hash(x, y, seed) < 0.7;
+      const cross = (x === mid && y > y0 + 2 && y < y0 + 10) || (y === y0 + 5 && Math.abs(x - mid) < 3);
+      const c = edge
+        ? R.stone[0]
+        : (line || cross) && !(worn && line)
+          ? R.stone[1]
+          : lit
+            ? R.stone[4]
+            : worn
+              ? R.stone[4]
+              : R.stone[3];
+      g.pset(x, y, c);
+    }
+  // one corner broken off
+  if (hash(seed, 1, 2) < 0.6) for (let k = 0; k < 5; k++) hline(g, x1 - 5 + k, x1 - 4 + k, y1 - k, R.stone[0]);
+};
+
+/** weed and silt the sea has left on a floor, with a puddle in the middle of it */
+const weed: Draw = ({ g, X, Y, W, H, seed }) => {
+  for (let y = Y; y < Y + H; y++)
+    for (let x = X; x < X + W; x++) {
+      const d =
+        Math.hypot((x - X - W / 2) / (W / 2), (y - Y - H / 2) / (H / 2)) +
+        (fbm(x * 0.13, y * 0.13, 2, seed) - 0.5) * 1.1;
+      if (d < 0.35) g.pset(x, y, noise(x * 0.3, y * 1.3, seed) > 0.7 ? R.water[4] : R.water[1]);
+      else if (d < 0.42) g.pset(x, y, R.stone[0]);
+      else if (d < 0.8 && hash(x, y, seed) < 0.18) g.pset(x, y, R.earth[1]);
+    }
+  for (let i = 0; i < (W * H) / 90; i++) {
+    let x = X + 3 + hash(i, 1, seed) * (W - 6);
+    let y = Y + 2 + hash(i, 2, seed) * (H - 4);
+    const turn = hash(i, 3, seed) * 6.28;
+    for (let k = 0; k < 9; k++) {
+      g.pset(Math.round(x), Math.round(y), R.marsh[k % 3 === 0 ? 3 : k % 2 ? 2 : 1]);
+      g.pset(Math.round(x), Math.round(y) + 1, R.marsh[0]);
+      x += Math.cos(turn + Math.sin(k * 0.9));
+      y += Math.sin(turn + Math.sin(k * 0.9)) * 0.6;
+    }
+  }
+};
+
+/** lobster pots, stacked: barrel hoops, netting and a coil of rope */
+const lobsterPots: Draw = ({ p, X, Y, W, B, seed }) => {
+  const one = (x0: number, base: number, w: number) => {
+    for (let y = base - 10; y <= base; y++)
+      for (let x = x0; x < x0 + w; x++) {
+        const k = base - y;
+        const round = k > 6 ? (k - 6) * 1.1 : 0;
+        if (x < x0 + round || x >= x0 + w - round) continue;
+        const rim = k === 0 || x < x0 + round + 1 || x >= x0 + w - round - 1 || k === 10;
+        const hoop = (x - x0) % 6 === 0;
+        const net = (x + y) % 3 === 0 || (x - y + 60) % 3 === 0;
+        p.pset(x, y, rim ? R.wood[0] : hoop ? R.wood[3] : net ? R.reed[2] : R.night[1]);
+      }
+    hline(p, x0 + 1, x0 + w - 2, base - 1, R.wood[2]);
+  };
+  castShadow(p, X + 1, X + W - 2, Y + 4, B - 1);
+  one(X + 1, B - 1, W - 2);
+  if (W > 20) one(X + 6, B - 11, W - 12);
+  // a rope and its float, hanging down one side
+  const rx = X + W - 6 - Math.floor(hash(seed, 0, 1) * 3);
+  for (let y = B - 9; y < B - 2; y++) p.pset(rx + (y % 2), y, R.bone[2]);
+  fill(p, rx - 1, B - 4, rx + 2, B - 2, R.shoe[1]);
+  hline(p, rx - 1, rx + 2, B - 4, R.bone[4]);
+};
+
+/** nets hung along a wall in swags, with cork floats and glass ones */
+const nets: Draw = ({ g, X, Y, W }) => {
+  for (let x = X + 1; x < X + W - 1; x++) {
+    const swag = Math.abs(Math.sin(((x - X) / 24) * Math.PI));
+    const top = Y + 6 + Math.round(swag * 3);
+    const foot = Y + 14 + Math.round(swag * 9);
+    for (let y = top; y <= foot; y++)
+      if ((x + y) % 4 === 0 || (x - y + 400) % 4 === 0) g.pset(x, y, y > foot - 3 ? R.reed[1] : R.reed[2]);
+    g.pset(x, top - 1, R.bone[2]);
+    if ((x - X) % 24 === 1) fill(g, x - 1, Y + 4, x, Y + 6, R.wood[3]);
+    if ((x - X) % 8 === 4) {
+      fill(g, x - 1, top - 1, x + 1, top, R.wood[4]);
+      g.pset(x + 1, top, R.wood[2]);
+    }
+  }
+  for (let i = 0; i < Math.floor(W / 24); i++) {
+    const cx = X + 12 + i * 24;
+    const glass = i % 2 ? R.shirt : R.water.slice(2);
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) {
+        const d = Math.hypot(dx, dy);
+        if (d < 3.6)
+          g.pset(
+            cx + dx,
+            Y + 20 + dy,
+            d > 2.7 ? R.night[1] : dx + dy < -2 ? R.fog[2] : dx + dy < 1 ? glass[2] : glass[1],
+          );
+      }
+    g.pset(cx, Y + 16, R.bone[2]);
+    g.pset(cx, Y + 15, R.bone[2]);
+  }
+};
+
+/** funeral wreaths on their nails: yew and holly, with a ribbon */
+const wreaths: Draw = ({ g, X, Y, W, seed }) => {
+  for (let i = 0; i < Math.floor(W / 16); i++) {
+    const cx = X + 8 + i * 16;
+    const cy = Y + 12 + (i % 2) * 2;
+    g.pset(cx, cy - 8, R.stone[4]);
+    for (let dy = -7; dy <= 7; dy++)
+      for (let dx = -7; dx <= 7; dx++) {
+        const d = Math.hypot(dx, dy) + (hash(cx + dx, cy + dy, seed) - 0.5) * 1.6;
+        if (d > 6.6 || d < 3.2) continue;
+        g.pset(
+          cx + dx,
+          cy + dy,
+          hash(cx + dx, cy + dy, seed + 1) < 0.07 ? R.shoe[1] : R.marsh[dx + dy < -3 ? 3 : dx + dy < 3 ? 2 : 1],
+        );
+      }
+    const ribbon = i % 2 ? R.bone : R.slate;
+    hline(g, cx - 2, cx + 2, cy + 5, ribbon[3]);
+    for (let k = 0; k < 5; k++) {
+      g.pset(cx - 1 - (k >> 1), cy + 6 + k, ribbon[2]);
+      g.pset(cx + 1 + (k >> 1), cy + 6 + k, ribbon[3]);
+    }
+  }
+};
+
+/** the board that gives the day's hymns, three rows of numbers on cards */
+const hymnBoard: Draw = ({ g, X, Y }) => {
+  fill(g, X + 1, Y + 4, X + 14, Y + 25, R.wood[0]);
+  fill(g, X + 2, Y + 5, X + 13, Y + 24, R.wood[2]);
+  hline(g, X + 2, X + 13, Y + 5, R.wood[4]);
+  for (let row = 0; row < 3; row++)
+    for (let k = 0; k < 3; k++) {
+      const x = X + 3 + k * 4;
+      const y = Y + 8 + row * 6;
+      fill(g, x, y, x + 2, y + 3, R.bone[4]);
+      g.pset(x + 1, y + 1, R.night[1]);
+      g.pset(x + (hash(row, k, 5) < 0.5 ? 0 : 2), y + 2, R.night[1]);
+    }
 };
 
 const piano: Draw = ({ p, X, Y, W, B }) => {
@@ -2610,6 +2929,14 @@ const DRAW: Record<Exclude<Furniture, "partition">, Draw> = {
   switch: fuseBox,
   stairs_up: stairsUp,
   stairs_down: stairsDown,
+  grave_slab: graveSlab,
+  weed,
+  nets,
+  wreaths,
+  hymn_board: hymnBoard,
+  pew,
+  altar,
+  lobster_pots: lobsterPots,
   counter,
   crate,
   barrel,

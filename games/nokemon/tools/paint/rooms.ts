@@ -369,12 +369,30 @@ function floorAt(s: RoomSpec, x: number, y: number, u: number, v: number): Colou
       return t[n - 2];
     }
     default: {
-      // poured concrete, joints every 48 px, stains
-      if (u % 48 === 47 || v % 48 === 47) return t[n - 4];
+      // poured concrete in bays 48 px square, no two the same grey: a patch here and there, cracks, oil
+      const bay = hash(Math.floor(u / 48), Math.floor(v / 48), seed);
+      const j = u % 48;
+      const k = v % 48;
+      if (j === 47 || k === 47) return t[n - 4];
+      if (j === 0 || k === 0) return t[n - 2];
+      // a patch of newer concrete, squared off by whoever dug it up
+      const px = 10 + Math.floor(bay * 16);
+      const py = 8 + Math.floor(((bay * 7) % 1) * 18);
+      if (bay > 0.86 && j >= px && j <= px + 15 && k >= py && k <= py + 11)
+        return j === px || k === py || j === px + 15 || k === py + 11
+          ? t[n - 4]
+          : hash(x, y, seed + 4) < 0.1
+            ? t[n - 3]
+            : t[n - 2];
+      // a crack wandering across the bay
+      const crack = 24 + (noise(j * 0.12, bay * 99, seed + 6) - 0.5) * 40;
+      if (bay < 0.3 && Math.abs(k - crack) < 0.7) return t[n - 5] ?? t[n - 4];
+      if (bay < 0.3 && Math.abs(k - crack - 1) < 0.6) return t[n - 2];
       const m = fbm(x * 0.03, y * 0.03, 3, seed);
-      const stain = m < 0.26 && (x + y) % 2 === 0;
-      if (hash(x, y, seed + 1) < 0.012) return t[n - 4];
-      return stain ? t[n - 4] : t[n - 3];
+      const oil = fbm(x * 0.055, y * 0.07, 2, seed + 8);
+      if (oil < 0.24) return oil < 0.21 && noise(x * 0.25, y * 0.5, seed) > 0.72 ? t[n - 3] : t[n - 4];
+      if (hash(x, y, seed + 1) < 0.01) return t[n - 4];
+      return pick([t[n - 4], t[n - 3], t[n - 3], t[n - 2]], 0.42 + (m - 0.5) * 1.1 + (bay - 0.5) * 0.3, x, y, 0.2);
     }
   }
 }

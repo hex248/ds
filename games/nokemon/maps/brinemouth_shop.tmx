@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="12" height="10" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="11">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="12" height="10" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="18">
  <properties>
   <property name="indoor" value="true"/>
   <property name="border" value="void"/>
@@ -36,21 +36,60 @@
    <properties>
     <property name="item" value="counter"/>
     <property name="wood" value="grey"/>
-    <property name="set" value="scales"/>
+    <property name="set" value="fish"/>
    </properties>
   </object>
   <object id="5" name="furniture_4" type="furniture" x="112" y="64" width="48" height="16">
    <properties>
-    <property name="item" value="bench"/>
+    <property name="item" value="counter"/>
     <property name="wood" value="grey"/>
+    <property name="tint" value="teal"/>
+    <property name="set" value="fish"/>
    </properties>
   </object>
-  <object id="6" name="furniture_5" type="furniture" x="32" y="96" width="16" height="16">
+  <object id="6" name="furniture_5" type="furniture" x="80" y="0" width="48" height="32">
+   <properties>
+    <property name="item" value="nets"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="32" y="96" width="16" height="16">
    <properties>
     <property name="item" value="barrel"/>
    </properties>
   </object>
-  <object id="7" name="furniture_6" type="furniture" x="128" y="96" width="32" height="16">
+  <object id="8" name="furniture_7" type="furniture" x="128" y="112" width="32" height="16">
+   <properties>
+    <property name="item" value="lobster_pots"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_8" type="furniture" x="32" y="112" width="16" height="16">
+   <properties>
+    <property name="item" value="barrel"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_9" type="furniture" x="48" y="96" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_10" type="furniture" x="96" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="mat"/>
+   </properties>
+  </object>
+  <object id="12" name="furniture_11" type="furniture" x="160" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="dead"/>
+    <property name="pot" value="steel"/>
+   </properties>
+  </object>
+  <object id="13" name="furniture_12" type="furniture" x="48" y="112" width="48" height="32">
+   <properties>
+    <property name="item" value="weed"/>
+   </properties>
+  </object>
+  <object id="14" name="furniture_13" type="furniture" x="160" y="128" width="16" height="16">
    <properties>
     <property name="item" value="crate"/>
     <property name="kind" value="box"/>
@@ -58,21 +97,21 @@
   </object>
  </objectgroup>
  <objectgroup id="3" name="objects">
-  <object id="8" name="clerk" type="npc" x="64" y="48" width="16" height="16">
+  <object id="15" name="clerk" type="npc" x="64" y="48" width="16" height="16">
    <properties>
     <property name="sprite" value="clerk"/>
     <property name="facing" value="down"/>
     <property name="script" value="brinemouth_market"/>
    </properties>
   </object>
-  <object id="9" name="shop_exit" type="warp" x="96" y="144" width="16" height="16">
+  <object id="16" name="shop_exit" type="warp" x="96" y="144" width="16" height="16">
    <properties>
     <property name="to" value="brinemouth"/>
     <property name="dest" value="shop_door"/>
     <property name="exit" value="up"/>
    </properties>
   </object>
-  <object id="10" name="self_service" type="sign" x="64" y="48" width="16" height="16">
+  <object id="17" name="self_service" type="sign" x="64" y="48" width="16" height="16">
    <properties>
     <property name="script" value="brinemouth_market_empty"/>
    </properties>

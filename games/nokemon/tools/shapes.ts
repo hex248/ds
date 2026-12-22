@@ -2425,7 +2425,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   m.rect("walk", 22, 25, 28, 25, { state: "alternate" });
   m.rect("encounter", 25, 25, 26, 25, { table: "pool", state: "alternate" });
   m.rect("furniture", 16, 15, 18, 15, { item: "bench", wood: "dark" });
-  m.rect("furniture", 17, 16, 19, 16, { item: "counter", wood: "grey", set: "scales" });
+  m.rect("furniture", 17, 16, 19, 16, { item: "counter", wood: "grey", set: "fish" });
   m.rect("furniture", 19, 17, 20, 17, { item: "crate", kind: "box" });
   m.rect("furniture", 21, 20, 21, 20, { item: "barrel" });
   m.rect("furniture", 23, 21, 23, 21, { item: "crate" });
@@ -2941,13 +2941,20 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   });
   m.rect("furniture", 6, 0, 8, 1, { item: "window", view: "stained" });
   m.rect("furniture", 4, 5, 4, 5, { item: "broken_chair" });
-  m.rect("furniture", 2, 7, 5, 7, { item: "bench", wood: "grey" });
-  m.rect("furniture", 9, 7, 12, 7, { item: "bench", wood: "grey" });
-  m.rect("furniture", 2, 9, 4, 9, { item: "bench", wood: "grey" });
+  m.rect("furniture", 2, 7, 5, 7, { item: "pew", wood: "grey" });
+  m.rect("furniture", 9, 7, 12, 7, { item: "pew", wood: "grey", broken: "true" });
+  m.rect("furniture", 2, 9, 4, 9, { item: "pew", wood: "grey", broken: "true" });
   m.rect("furniture", 10, 10, 10, 10, { item: "broken_chair" });
-  m.rect("furniture", 5, 3, 9, 3, { item: "table", wood: "grey", set: "cloth" });
+  m.rect("furniture", 5, 3, 9, 3, { item: "altar", bare: "true" });
   m.rect("furniture", 10, 1, 12, 1, { item: "marks" });
-  m.rect("furniture", 2, 6, 3, 9, { item: "cables" });
+  m.rect("furniture", 6, 9, 9, 10, { item: "weed" });
+  m.rect("furniture", 2, 11, 4, 12, { item: "weed" });
+  m.rect("furniture", 10, 4, 12, 5, { item: "weed" });
+  m.rect("furniture", 4, 0, 4, 1, { item: "hymn_board" });
+  m.rect("furniture", 3, 4, 3, 5, { item: "grave_slab" });
+  m.rect("furniture", 11, 11, 11, 12, { item: "grave_slab" });
+  m.rect("furniture", 5, 11, 5, 12, { item: "grave_slab" });
+  m.rect("furniture", 8, 5, 8, 6, { item: "grave_slab" });
   m.rect("furniture", 12, 3, 12, 3, { item: "crate", kind: "box" });
   m.rect("furniture", 5, 4, 5, 4, { item: "font" });
   m.rect("furniture", 11, 5, 11, 5, { item: "hagstone" });
@@ -2977,10 +2984,20 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     damp: "0.4",
   });
   m.rect("furniture", 2, 0, 4, 1, { item: "window", view: "fog", curtains: "wine" });
-  m.rect("furniture", 6, 0, 8, 1, { item: "map" });
+  m.rect("furniture", 9, 0, 9, 1, { item: "picture", kind: "portrait" });
+  m.rect("furniture", 5, 0, 5, 1, { item: "picture", kind: "sea" });
+  m.rect("furniture", 1, 0, 1, 1, { item: "clock" });
   m.rect("furniture", 6, 2, 8, 2, { item: "dresser" });
   m.rect("furniture", 2, 2, 2, 2, { item: "stove" });
   m.rect("furniture", 3, 5, 7, 6, { item: "rug", tint: "wine" });
+  m.rect("furniture", 9, 3, 9, 3, { item: "lamp" });
+  m.rect("furniture", 1, 2, 1, 2, { item: "plant", kind: "fern" });
+  m.rect("furniture", 9, 6, 9, 6, { item: "radio", lit: "false" });
+  m.rect("furniture", 1, 5, 1, 5, { item: "bookcase" });
+  m.rect("furniture", 1, 7, 1, 7, { item: "plant", kind: "rubber" });
+  m.rect("furniture", 9, 7, 9, 7, { item: "crate", kind: "box" });
+  m.rect("furniture", 5, 7, 5, 7, { item: "mat" });
+  m.rect("furniture", 3, 4, 3, 4, { item: "chair", wood: "dark" });
   m.rect("furniture", 4, 5, 6, 5, { item: "table", wood: "dark", set: "tea" });
   m.rect("furniture", 7, 4, 7, 4, { item: "armchair" });
   m.obj({
@@ -3008,10 +3025,17 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   });
   m.rect("furniture", 2, 2, 5, 2, { item: "shop_shelf" });
   m.rect("furniture", 7, 2, 9, 2, { item: "shop_shelf" });
-  m.rect("furniture", 2, 4, 5, 4, { item: "counter", wood: "grey", set: "scales" });
-  m.rect("furniture", 7, 4, 9, 4, { item: "bench", wood: "grey" });
+  m.rect("furniture", 2, 4, 5, 4, { item: "counter", wood: "grey", set: "fish" });
+  m.rect("furniture", 7, 4, 9, 4, { item: "counter", wood: "grey", tint: "teal", set: "fish" });
+  m.rect("furniture", 5, 0, 7, 1, { item: "nets" });
   m.rect("furniture", 2, 6, 2, 6, { item: "barrel" });
-  m.rect("furniture", 8, 6, 9, 6, { item: "crate", kind: "box" });
+  m.rect("furniture", 8, 7, 9, 7, { item: "lobster_pots" });
+  m.rect("furniture", 2, 7, 2, 7, { item: "barrel" });
+  m.rect("furniture", 3, 6, 3, 6, { item: "crate" });
+  m.rect("furniture", 6, 8, 6, 8, { item: "mat" });
+  m.rect("furniture", 10, 2, 10, 2, { item: "plant", kind: "dead", pot: "steel" });
+  m.rect("furniture", 3, 7, 5, 8, { item: "weed" });
+  m.rect("furniture", 10, 8, 10, 8, { item: "crate", kind: "box" });
   m.obj({
     name: "clerk",
     type: "npc",
@@ -3036,15 +3060,25 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     damp: "0.3",
   });
   m.rect("furniture", 6, 0, 8, 1, { item: "window", view: "stained", wood: "dark" });
-  m.rect("furniture", 6, 3, 8, 3, { item: "table", wood: "dark", set: "cloth" });
+  m.rect("furniture", 6, 3, 8, 3, { item: "altar", wood: "dark" });
   m.rect("furniture", 6, 4, 8, 5, { item: "rug", tint: "wine" });
+  m.rect("furniture", 4, 0, 4, 1, { item: "hymn_board" });
+  m.rect("furniture", 10, 0, 11, 1, { item: "wreaths" });
+  m.rect("furniture", 1, 2, 1, 2, { item: "tall_clock", wood: "dark" });
+  m.rect("furniture", 12, 2, 12, 2, { item: "plant", kind: "fern" });
+  m.rect("furniture", 4, 4, 4, 5, { item: "grave_slab" });
+  m.rect("furniture", 11, 4, 11, 5, { item: "grave_slab" });
+  m.rect("furniture", 9, 11, 9, 12, { item: "grave_slab" });
+  m.rect("furniture", 3, 15, 3, 16, { item: "grave_slab" });
+  m.rect("furniture", 11, 15, 11, 16, { item: "grave_slab" });
+  m.rect("furniture", 2, 10, 2, 11, { item: "grave_slab" });
   for (const [y, left, right] of [
     [7, 3, 10],
     [10, 5, 11],
     [13, 2, 8],
   ]) {
-    m.rect("furniture", left, y, left + 3, y, { item: "bench", wood: "dark" });
-    m.rect("furniture", right, y, Math.min(right + 2, 12), y, { item: "bench", wood: "dark" });
+    m.rect("furniture", left, y, left + 3, y, { item: "pew", wood: "dark" });
+    m.rect("furniture", right, y, Math.min(right + 2, 12), y, { item: "pew", wood: "dark" });
   }
   for (const [index, x, y] of [
     [1, 7, 15],
@@ -3147,10 +3181,15 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   });
   m.rect("furniture", 1, 2, 5, 2, { item: "shop_shelf" });
   m.rect("furniture", 7, 2, 9, 2, { item: "shop_shelf" });
-  m.rect("furniture", 1, 4, 4, 4, { item: "counter", wood: "dark", set: "scales" });
+  m.rect("furniture", 1, 4, 4, 4, { item: "counter", wood: "dark", tint: "plum", set: "chandler" });
   m.rect("furniture", 8, 5, 9, 5, { item: "crate", kind: "box" });
   m.rect("furniture", 1, 6, 1, 6, { item: "barrel" });
   m.rect("furniture", 5, 7, 5, 7, { item: "mat" });
+  m.rect("furniture", 6, 0, 6, 1, { item: "wreaths" });
+  m.rect("furniture", 9, 4, 9, 4, { item: "crate", kind: "box", stack: "true" });
+  m.rect("furniture", 9, 6, 9, 6, { item: "plant", kind: "fern" });
+  m.rect("furniture", 1, 7, 1, 7, { item: "crate" });
+  m.rect("furniture", 2, 6, 2, 6, { item: "plant", kind: "herb" });
   m.obj({ name: "shop_exit", type: "warp", x: 5, y: 8, props: { to: "gravenhurst", dest: "shop_door", exit: "up" } });
   m.obj({
     name: "clerk",
