@@ -19,7 +19,7 @@ const require = createRequire(import.meta.url);
 type Buf = any;
 const { P, RAMPS: R } = require("./bible/palette.cjs");
 const scene = require("./bible/scene.cjs");
-const { all: player, toBuf } = require("./bible/player.cjs");
+const { all: player, running, toBuf } = require("./bible/player.cjs");
 const ui = require("./bible/ui.cjs");
 const { f0: frog } = require("./bible/frog.cjs");
 const trainerBack = require("./bible/backsprite.cjs");
@@ -110,7 +110,9 @@ const SPRITES: [string, Buf[]][] = [];
 {
   const { edith } = require("./bible/edith.cjs");
   const still = (b: Buf) => [b, b, b];
-  SPRITES.push(["player", [...player.front, ...player.back, ...player.side].map(toBuf)]);
+  // the player alone runs: nine more frames, after the nine walking
+  const ways = (set: typeof player) => [...set.front, ...set.back, ...set.side].map(toBuf);
+  SPRITES.push(["player", [...ways(player), ...ways(running)]]);
   SPRITES.push(["edith", [...edith.front, ...edith.back, ...edith.side]]);
   // the people dressed on the player's body (bible/people.cjs)
   const { PEOPLE: dressed } = require("./bible/people.cjs");
