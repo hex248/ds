@@ -32,6 +32,9 @@
 // dress who sprite puts someone in another sprite. credits plays the ending over a black screen, and
 // doesn't come back: the player wakes up at home. sleeper 0 0 takes its back out of the sea.
 //
+// music song (or none) plays that instead of the map's own until the script ends, or music map. sting
+// name plays one of the short sounds (tools/music/stings.ts) over it.
+//
 // showmon monster shows a monster's picture, name and types over the field until hidemon.
 //
 // the party and the bag: heal (the whole party), box (opens the storage box), givemon monster level,
@@ -46,6 +49,8 @@ import { ITEMS } from "../data/items.ts";
 import { MONSTERS } from "../data/monsters.ts";
 import { SHOPS } from "../data/shops.ts";
 import { TRAINERS } from "../data/trainers.ts";
+import { SONGS } from "./music/songs/index.ts";
+import { STINGS } from "./music/stings.ts";
 
 const require = createRequire(import.meta.url);
 const ui = require("./bible/ui.cjs");
@@ -99,6 +104,8 @@ export const OPS = [
   "dress",
   "credits",
   "ifnight",
+  "music",
+  "sting",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -469,6 +476,19 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
         case "wakehere":
           code.push(op("wakehere"));
           return;
+        case "music": {
+          // map is 0, none 1, then the songs
+          const song = ["map", "none", ...SONGS.map((s) => s.name)].indexOf(args[0]);
+          if (song < 0) throw new Error(`${where}: no song "${args[0]}"`);
+          code.push(op("music"), song);
+          return;
+        }
+        case "sting": {
+          const sting = Object.keys(STINGS).indexOf(args[0]);
+          if (sting < 0) throw new Error(`${where}: no sting "${args[0]}"`);
+          code.push(op("sting"), sting);
+          return;
+        }
         case "credits":
           code.push(op("credits"));
           return;

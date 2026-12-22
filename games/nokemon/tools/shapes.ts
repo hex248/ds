@@ -16,6 +16,24 @@ type Obj = {
   props?: Record<string, string>;
 };
 
+/** what plays where. the road's changes after dark, and everything's does once the world has emptied */
+const MUSIC: Record<string, string[]> = {
+  hollowmere: ["hollowmere", "home", "edith_house"],
+  road: ["route1", "route2", "route3", "route4"],
+  wirefield: ["wirefield", "wirefield_gym", "wirefield_shop", "wirefield_house_a", "wirefield_house_b"],
+  gravenhurst: ["gravenhurst", "gravenhurst_chapel", "gravenhurst_shop"],
+  brinemouth: ["brinemouth", "brinemouth_gym", "brinemouth_widow", "brinemouth_shop"],
+  greywash: ["greywash_shore"],
+  abandoned: [
+    "wirefield_station_1f",
+    "wirefield_station_2f",
+    "gravenhurst_school",
+    "brinemouth_chapel",
+    "lighthouse_landing",
+    "lighthouse_lantern",
+  ],
+};
+
 class Map_ {
   shapes: any[] = [];
   objects: any[] = [];
@@ -108,10 +126,12 @@ class Map_ {
     });
   }
   write(file: string, props: Record<string, string>) {
+    const music = Object.keys(MUSIC).find((song) => MUSIC[song].includes(file));
+    if (!music) throw new Error(`${file} has no music`);
     const xml = writeTmx({
       width: this.W,
       height: this.H,
-      props,
+      props: { ...props, music },
       shapes: this.shapes,
       objects: this.objects,
       preview: { source: `../gen/previews/${file}.png`, x: 0, y: 0, w: this.W * 16, h: this.H * 16 },

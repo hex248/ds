@@ -6,6 +6,7 @@
 
 #include "actor.h"
 #include "field.h"
+#include "music.h"
 #include "monster.h"
 #include "nk_script_data.h"
 #include "state.h"
@@ -288,6 +289,29 @@ void script::update(field& host)
         case op::rise_:
             _pc += 3;
             host.start_rising(script_data::strings[u16(_pc - 2)]);
+            break;
+
+        case op::music_:
+        {
+            int song = code[_pc + 1];
+            _pc += 2;
+
+            if(song)
+            {
+                // none, then the songs
+                host.set_music(music::track(song - 2));
+            }
+            else
+            {
+                host.reset_music();
+            }
+
+            break;
+        }
+
+        case op::sting_:
+            music::stings[code[_pc + 1]].play();
+            _pc += 2;
             break;
 
         case op::dress_:

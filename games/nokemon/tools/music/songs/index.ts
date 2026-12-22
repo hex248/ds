@@ -1,5 +1,6 @@
 import * as battles from "./battles.ts";
 import * as places from "./places.ts";
+import * as story from "./story.ts";
 
-/** every song, by the name the game knows it by */
-export const SONGS = [...Object.values(places), ...Object.values(battles)];
+/** every song. the game knows them by their names */
+export const SONGS = [...Object.values(story), ...Object.values(places), ...Object.values(battles)];

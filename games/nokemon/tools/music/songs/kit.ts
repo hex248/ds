@@ -12,6 +12,12 @@ const set = {
   crackle: { wave: "noise", gain: 0.24, pan: -0.45 },
   tick: { wave: "metal", gain: 0.26, pan: 0.3 },
   heart: { wave: "sine", gain: 0.85, pan: 0 },
+  reed: { wave: "saw", gain: 0.3, pan: -0.2 },
+  hum: { wave: "saw", gain: 0.2, pan: 0 },
+  surf: { wave: "noise", gain: 0.3, pan: -0.15 },
+  wind: { wave: "noise", gain: 0.3, pan: 0.1 },
+  knock: { wave: "sine", gain: 0.45, pan: 0.25 },
+  drum: { wave: "sine", gain: 0.75, pan: 0 },
 } as const;
 export const pick = <K extends keyof typeof set>(...names: K[]) =>
   Object.fromEntries(names.map((n) => [n, { ...set[n] }]));

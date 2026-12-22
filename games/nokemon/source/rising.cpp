@@ -4,6 +4,8 @@
 #include "bn_math.h"
 #include "bn_sprite_palettes.h"
 
+#include "music.h"
+
 namespace nk
 {
 
@@ -14,6 +16,7 @@ namespace
     constexpr int rise_start = 130;
     constexpr int rise_frames = 420;
     constexpr int risen = rise_start + rise_frames;
+    constexpr int rumble_every = 80;
     constexpr int roar_start = risen + 70;
     constexpr int roar_frames = 100;
     constexpr int speech = roar_start + roar_frames + 40;
@@ -33,6 +36,7 @@ rising::rising(const char* text) :
     _view.place(sleeper_view::depth, 0);
     _view.surface(0);
     fade(bn::color(0, 0, 0), 1);
+    music::cut(music::track::none);
 }
 
 void rising::update()
@@ -70,8 +74,14 @@ void rising::update()
         rumble = _frame / 3 % 2;
     }
 
+    if(_frame >= rise_start - 50 && _frame < risen - rumble_every / 2 && _frame % rumble_every == 0)
+    {
+        bn::sound_items::sting_rumble.play();
+    }
+
     if(_frame == roar_start)
     {
+        bn::sound_items::sting_roar.play();
         _view.set_pose(sleeper_view::pose::roar);
     }
     else if(_frame == roar_start + roar_frames)
@@ -90,6 +100,7 @@ void rising::update()
     if(_frame == speech)
     {
         _text.show(_said);
+        music::play(music::track::sleeper);
         _speaking = true;
     }
     else if(_speaking && ! _text.active())

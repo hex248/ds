@@ -6,6 +6,7 @@
   <property name="border" value="void"/>
   <property name="backdrop" value="lantern_room"/>
   <property name="rare" value="lensgeist"/>
+  <property name="music" value="abandoned"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/lighthouse_lantern.png" width="176" height="160"/>

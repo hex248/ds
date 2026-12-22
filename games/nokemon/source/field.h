@@ -11,6 +11,7 @@
 #include "actor.h"
 #include "canvas_bg.h"
 #include "map_data.h"
+#include "music.h"
 #include "menu.h"
 #include "popup.h"
 #include "screens.h"
@@ -154,6 +155,17 @@ public:
 
     void hide_sleeper();
 
+    // a script's choice of music over the map's, until it ends
+    void set_music(music::track song)
+    {
+        _script_song = song;
+    }
+
+    void reset_music()
+    {
+        _script_song.reset();
+    }
+
     // the ending, which the field doesn't come back from
     void start_ending();
 
@@ -283,6 +295,7 @@ private:
     const char* _rising_text = nullptr;
     bool _boss_waiting = false;
     bool _ending_waiting = false;
+    bn::optional<music::track> _script_song;
     // a script's fade: its length, the frames left, and which way
     int _curtain_frames = 0;
     int _curtain_left = 0;
@@ -327,6 +340,7 @@ private:
     void _update_curtain();
     void _update_view();
     void _update_resting_sleeper();
+    void _update_music();
     void _update_transition();
     void _roll_encounter(int encounters);
     [[nodiscard]] bool _spot();

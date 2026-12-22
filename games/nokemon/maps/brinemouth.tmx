@@ -9,6 +9,7 @@
   <property name="west" value="route4 21"/>
   <property name="west_locked" value="badge_tide"/>
   <property name="pool_encounters" value="brinemouth_shallows"/>
+  <property name="music" value="brinemouth"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/brinemouth.png" width="640" height="512"/>

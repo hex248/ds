@@ -114,10 +114,12 @@ script gil_turns
   wait 50
   say "I've got a voice that carries. Everyone says so."
   say "It was calling every night, {name}, and nobody was answering. It seemed rude."
+  music none
   fadeout 20
   hide old_gil
   show gil_cloaked
-  wait 40
+  sting reveal
+  wait 65
   fadein 20
   wait 40
   say "Ha."

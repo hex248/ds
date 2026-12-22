@@ -11,6 +11,7 @@
 
 #include "combat.h"
 #include "daylight.h"
+#include "music.h"
 #include "nk_assets.h"
 #include "rng.h"
 #include "state.h"
@@ -1077,6 +1078,7 @@ void battle::_throw_jar()
         return;
     }
 
+    _push(event_kind::caught);
     _say(sentence("Got it! ", _enemy().data().name, " is in the jar!"), true);
     bool to_party = s.party_count < party_size;
     add_monster(_enemy());
@@ -1793,6 +1795,11 @@ bool battle::_play_event(event& current)
         _shown_hp[0] = current.extra;
         _shown_exp = exp_for_level(state().party[_shown_active].data(), _shown_level);
         _draw_panel(0);
+        bn::sound_items::sting_level_up.play();
+        return true;
+
+    case event_kind::caught:
+        bn::sound_items::sting_caught.play();
         return true;
 
     case event_kind::learn:

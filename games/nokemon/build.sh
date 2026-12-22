@@ -21,6 +21,7 @@ fi
 git -C "$vendor" checkout -q "$BUTANO_COMMIT"
 
 bun tools/assets.ts
+bun tools/music.ts >/dev/null
 
 engine="$(command -v docker || command -v podman)"
 "$engine" run --rm --user "$(id -u):$(id -g)" -v "$here":/work -w /work "$IMAGE" make -j"$(nproc)"

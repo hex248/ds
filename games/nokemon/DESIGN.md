@@ -268,18 +268,11 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 - **The style is eerie**, chosen over a melodic classic one after hearing both: a worn music box, drones, static and long gaps, everywhere in the game. It ships as GBA modules.
 - **One tune runs through it:** Hollowmere's (a c d c a, g f d). Deepcaller's theme is that tune backwards, as the cloaks' speech is.
 - **How they're made:** songs are text (`tools/music/songs`) in the format the other games here share (`games/shared/tools/music`), whose compiler checks key, range, chord tones and loop seams. `tools/music/voices.ts` synthesises the instruments as small samples and `tools/music/xm.ts` writes the modules, which Butano plays through Maxmod: 16 channels at most, echoes included. `tools/music/record.sh` builds a jukebox cart and records it through the emulator, to hear and measure what the console plays.
-- **Tracks:**
-  - title
-  - Hollowmere
-  - route (day and night)
-  - Wirefield, Gravenhurst and Brinemouth
-  - Greywash Shore
-  - abandoned places, with the whispers worked in
-  - wild battle, trainer battle and gym leader
-  - the empty world
-  - the sea monster
-  - the ending dance
-- **Stings:** catch, level up, evolution, the reveal and the roar.
+- **Songs:** `title` (the opening menu and Edith's introduction), `hollowmere`, `road` and `night` (every route, by the clock), `wirefield`, `gravenhurst`, `brinemouth`, `greywash`, `abandoned` (the station, the school, the drowned chapel, the lighthouse), `battle`, `trainer`, `leader`, `empty` (everywhere, once the world has emptied), `sleeper` and `awake` (Deepcaller, before and after its eyes open) and `dance` (the ending).
+- **Stings:** `caught`, `level_up`, `evolved`, `reveal` (Gil in the cloak), `roar` and `rumble`, from `tools/music/stings.ts`, over the music. Kept round and soft: nothing distorted.
+- **In the game** (`source/music.cpp`): a map's `music` property says what plays there (the `MUSIC` table in `tools/shapes.ts`); rooms carry on their town's. A change fades the old song out first; battles cut straight in. Scripts can take over with `music` and `sting`.
+- **Cost:** the music mixes in under a third of the console's time in ordinary play, and adds about 600 KB to the cart.
+- Still silent: menus, footsteps, moves and hits.
 
 ## Tech
 
@@ -416,7 +409,6 @@ Built in this order, committing after each step: systems with stand-in monsters,
 - Trainers (sight, walking up, the `!`, one battle each), trainer battles (portraits sliding in and out, no running, tiered AI), money and prizes, the shop, evolution (the fog scene), the gym's switches and dark sections, the name entry, the intro, and scripted walks for Edith.
 - **Art:** overworld sprites and battle portraits for the three Route 1 classes, the lineworker, Lizzy and Edith (her portrait exists for the intro); battle backdrops for the shore, a Wirefield street and the substation, each day and night (done: the shore's sea and far lighthouse, the town's rooftops, tower and wires, the substation's wall, cabinets and lamplit floor).
 - **Painter:** new shapes: `sand`, `surf` (animated by palette cycling), `dune_grass`, `rock_pool`, `wreck`, `lighthouse`, `cliff`, `radio_tower`, town buildings (`shop`, `gym`, a style with a hanging sign), `wire` and `pole`, `gravel`, and coastal pines; a third house size.
-- Still silent: audio is milestone 9. The dex screen is milestone 6.
 
 ### Milestone 6 plan
 

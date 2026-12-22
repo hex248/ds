@@ -4,6 +4,7 @@
   <property name="indoor" value="true"/>
   <property name="backdrop" value="substation"/>
   <property name="border" value="void"/>
+  <property name="music" value="abandoned"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/wirefield_station_1f.png" width="288" height="176"/>

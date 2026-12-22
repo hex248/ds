@@ -12,6 +12,7 @@
 #include "bn_sprite_palettes.h"
 #include "bn_string.h"
 
+#include "music.h"
 #include "ui_text.h"
 
 namespace nk
@@ -113,6 +114,7 @@ ending::ending() :
     _player(bn::sprite_items::player_dance)
 {
     fade(1);
+    music::cut(music::track::dance);
     _sky.set_priority(sky_priority);
     _sky.set_top_left_position(0, 0);
     _shore.set_priority(shore_priority);

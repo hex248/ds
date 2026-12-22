@@ -10,6 +10,7 @@
   <property name="west_locked" value="badge_tide"/>
   <property name="east" value="brinemouth -21"/>
   <property name="east_locked" value="badge_tide"/>
+  <property name="music" value="road"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/route4.png" width="960" height="704"/>

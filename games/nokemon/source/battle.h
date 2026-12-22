@@ -95,6 +95,8 @@ private:
         jar_throw,
         jar_shake,
         jar_break,
+        // the lid stays on
+        caught,
         // redraws a side's panel: its status has changed
         refresh,
         finish

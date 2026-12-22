@@ -7,6 +7,7 @@
 #include "bn_sprite_palettes.h"
 #include "bn_string.h"
 
+#include "music.h"
 #include "nk_assets.h"
 #include "state.h"
 
@@ -175,6 +176,7 @@ void evolution::_animate()
 
     if(f == new_glint)
     {
+        bn::sound_items::sting_evolved.play();
         _place_glint(_to);
     }
 

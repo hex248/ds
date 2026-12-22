@@ -5,6 +5,7 @@
   <property name="border" value="void"/>
   <property name="backdrop" value="substation"/>
   <property name="variant" value="brine_lower_drained"/>
+  <property name="music" value="brinemouth"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/brinemouth_gym.png" width="272" height="304"/>

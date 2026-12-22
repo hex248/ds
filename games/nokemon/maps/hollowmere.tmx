@@ -5,6 +5,7 @@
   <property name="border" value="forest"/>
   <property name="north" value="route1 3"/>
   <property name="south" value="greywash_shore -4"/>
+  <property name="music" value="hollowmere"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/hollowmere.png" width="480" height="416"/>

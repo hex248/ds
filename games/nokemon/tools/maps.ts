@@ -18,6 +18,7 @@ import { TRAINERS } from "../data/trainers.ts";
 import { BACKDROPS } from "./battle.ts";
 import { bankPalette, decodeLayer, encodeLayer, from15, type Layer, planBanks, to15 } from "./canvas.ts";
 import { colours, night, type Rgb } from "./daylight.ts";
+import { SONGS } from "./music/songs/index.ts";
 import { type Canvas, P, R } from "./paint/kit.ts";
 import { BEHAVIOURS, type Rect, Scene, type Shape } from "./paint/scene.ts";
 import { compile, DIRECTIONS, OPS } from "./script.ts";
@@ -472,6 +473,8 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       if (!l && gate >= 0) throw new Error(`${where}: ${side}_locked has no connection`);
       return l ? `{ ${world.findIndex((m) => m.name === l.name)}, ${l.offset}, ${gate} }` : "{ -1, 0, -1 }";
     };
+    const music = map.props.music;
+    if (!SONGS.some((s) => s.name === music)) throw new Error(`${where}: no song "${music}"`);
     const display = map.props.display ? `"${map.props.display}"` : "nullptr";
     const encounters = map.props.encounters ? Object.keys(ENCOUNTERS).indexOf(map.props.encounters) : -1;
     if (map.props.encounters && encounters < 0)
@@ -496,7 +499,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("candle_data", "candles", candles)}, ${candlelit},`,
         `      ${SIDES.map(connection).join(", ")},`,
         `      ${w.indoor}, ${encounters}, ${pools}, ${backdrop}, ${variant ? `&${w.name}_variant` : "nullptr"},`,
-        `      ${map.props.sleeper ? map.props.sleeper.split(" ").map(Number).join(", ") : "-1, -1"} }`,
+        `      ${map.props.sleeper ? map.props.sleeper.split(" ").map(Number).join(", ") : "-1, -1"}, music::track::${music} }`,
       ].join("\n"),
     );
   }

@@ -5,6 +5,7 @@
 #include "bn_span.h"
 
 #include "direction.h"
+#include "nk_music.h"
 
 // the shape of the maps' data; tools/maps.ts generates it from maps/*.tmx into gen/source/nk_maps.cpp
 namespace nk
@@ -183,6 +184,7 @@ struct map_data
     // where deepcaller rests at night once the story's over, or -1
     int8_t sleeper_x;
     int8_t sleeper_y;
+    music::track song;
 };
 
 }

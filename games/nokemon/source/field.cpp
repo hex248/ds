@@ -113,6 +113,7 @@ namespace
         int pan_y = 0;
         int sleeper_x = 0;
         int sleeper_y = 0;
+        bn::optional<music::track> song;
     };
 
     suspended_script suspended;
@@ -238,6 +239,7 @@ field::field(bool returning, bool resuming) :
             show_sleeper(suspended.sleeper_x, suspended.sleeper_y);
         }
 
+        _script_song = suspended.song;
         _script.resume(suspended.position, suspended.self);
     }
 
@@ -550,6 +552,7 @@ void field::_suspend_script()
     suspended.pan_y = _pan_to_y;
     suspended.sleeper_x = _sleeper_x;
     suspended.sleeper_y = _sleeper_y;
+    suspended.song = _script_song;
     suspended.npcs.clear();
 
     for(const npc_state& npc : _npcs)
@@ -999,6 +1002,7 @@ void field::update()
         return;
     }
 
+    _update_music();
     _update_fade();
     _update_curtain();
     _update_view();
@@ -1399,6 +1403,15 @@ void field::_update_approach()
 void field::_update_transition()
 {
     ++_transition;
+
+    // straight into the battle's music, with the first flash
+    if(_transition == 2)
+    {
+        music::cut(_boss_waiting ? music::track::sleeper :
+                   _trainer < 0 ? music::track::battle :
+                   data::trainer_classes[data::trainers[_trainer].kind].thinking == data::ai::leader ?
+                       music::track::leader : music::track::trainer);
+    }
 
     if(_transition <= flashes_end)
     {
@@ -1871,6 +1884,29 @@ void field::_update_view()
     if(_marks_left && ! --_marks_left)
     {
         _marks.clear();
+    }
+}
+
+void field::_update_music()
+{
+    if(! _script.running())
+    {
+        _script_song.reset();
+    }
+
+    if(_script_song)
+    {
+        music::play(*_script_song);
+    }
+    else if(state().flags[script_data::flag::world_empty])
+    {
+        music::play(music::track::empty);
+    }
+    else
+    {
+        music::track song = _data().song;
+        bool night = song == music::track::road && clock::darkness() >= clock::darkest / 2;
+        music::play(night ? music::track::night : song);
     }
 }
 

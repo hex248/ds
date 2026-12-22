@@ -3,6 +3,7 @@
  <properties>
   <property name="indoor" value="true"/>
   <property name="border" value="void"/>
+  <property name="music" value="hollowmere"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/home.png" width="176" height="160"/>

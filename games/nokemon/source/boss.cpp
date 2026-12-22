@@ -6,6 +6,7 @@
 #include "bn_sprite_items_wave.h"
 #include "bn_sprite_palettes.h"
 
+#include "music.h"
 #include "rng.h"
 #include "ui_text.h"
 
@@ -1373,6 +1374,7 @@ bool boss::_play_event(const event& current)
         if(f == 0)
         {
             _view.set_pose(_awake ? sleeper_view::pose::awake_roar : sleeper_view::pose::roar);
+            bn::sound_items::sting_roar.play();
         }
 
         _rumble = f < roar_frames ? (f / 2 % 2 ? 2 : -2) : 0;
@@ -1455,6 +1457,11 @@ bool boss::_play_event(const event& current)
             sprite.set_visible(! over);
         }
 
+        if(f == 0)
+        {
+            bn::sound_items::sting_rumble.play();
+        }
+
         _rumble = over ? 0 : (f / 3 % 2 ? 1 : -1);
         return over;
     }
@@ -1462,6 +1469,8 @@ bool boss::_play_event(const event& current)
     case event_kind::wake:
         if(f == 0)
         {
+            music::cut(music::track::awake);
+            bn::sound_items::sting_rumble.play();
             _view.set_pose(sleeper_view::pose::awake);
         }
 
@@ -1474,6 +1483,8 @@ bool boss::_play_event(const event& current)
         {
             _view.glow(0);
             _view.set_pose(sleeper_view::pose::awake_roar);
+            bn::sound_items::sting_roar.play();
+            music::play(music::track::none);
         }
 
         if(f < roar_frames)

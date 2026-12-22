@@ -6,6 +6,7 @@
   <property name="border" value="void"/>
   <property name="backdrop" value="classroom"/>
   <property name="encounters" value="gravenhurst_school"/>
+  <property name="music" value="abandoned"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/gravenhurst_school.png" width="240" height="192"/>

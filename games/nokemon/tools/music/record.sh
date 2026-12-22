@@ -10,6 +10,7 @@ cd "$root"
 bun tools/music.ts
 mkdir -p "$cart/source" "$cart/graphics"
 cp tools/music/jukebox.cpp "$cart/source/main.cpp"
+# the stings are in there too, and only the songs are played
 sed -e 's/^TARGET .*/TARGET := jukebox/' -e 's/^BUILD .*/BUILD := build/' \
   -e 's#^LIBBUTANO .*#LIBBUTANO := ../../vendor/butano/butano#' -e 's/^SOURCES .*/SOURCES := source/' \
   -e 's/^INCLUDES .*/INCLUDES := source/' -e 's/^DATA  .*/DATA :=/' -e 's/^GRAPHICS .*/GRAPHICS := graphics/' \

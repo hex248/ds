@@ -95,12 +95,16 @@ script beach_gathering
   say "{name}! I told it you'd come. Ha ha ha!"
   look gil_beach down
   wait 60
+  music none
+  sting rumble
   shake 90
   say "The sand is moving."
+  sting rumble
   shake 120
   fadeout 40
   set beach_seen
   sleeper 21 21
+  music sleeper
   rise "come home"
   wait 30
   startle ! edith_beach lizzy_beach willow_beach fishwife_beach vicar_beach gravedigger_beach dad_beach
@@ -137,6 +141,7 @@ beach_return:
 
 # back after losing: everyone who could leave has left
 script beach_again
+  music sleeper
   hide edith_beach
   hide lizzy_beach
   hide willow_beach
@@ -250,6 +255,7 @@ script beach_ending
 
 script beach_wake
   fadeout 60
+  music map
   warp greywash_shore beach_wake
   fadein 20
   say "You wake at the top of the beach. Someone has carried you up from the water."

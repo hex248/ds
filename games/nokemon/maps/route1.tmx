@@ -6,6 +6,7 @@
   <property name="border" value="forest"/>
   <property name="south" value="hollowmere -3"/>
   <property name="north" value="wirefield -4"/>
+  <property name="music" value="road"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/route1.png" width="384" height="640"/>

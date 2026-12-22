@@ -4,6 +4,7 @@
   <property name="indoor" value="true"/>
   <property name="border" value="void"/>
   <property name="backdrop" value="substation"/>
+  <property name="music" value="gravenhurst"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/gravenhurst_shop.png" width="176" height="144"/>

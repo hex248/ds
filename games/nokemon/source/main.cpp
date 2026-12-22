@@ -12,6 +12,7 @@
 #include "field.h"
 #include "intro.h"
 #include "menu.h"
+#include "music.h"
 #include "nk_assets.h"
 #include "nk_maps.h"
 #include "rising.h"
@@ -24,6 +25,7 @@ namespace
     void next_frame()
     {
         nk::clock::tick();
+        nk::music::update();
         // so how long the player takes changes what happens
         static_cast<void>(nk::rng().get());
         bn::core::update();
@@ -45,6 +47,7 @@ namespace
         {
             int chosen = choice.update();
             layer.update();
+            nk::music::update();
             bn::core::update();
 
             if(chosen >= 0)
@@ -83,6 +86,7 @@ int main()
     // the fog and the lights at night blend over what's under them
     bn::blending::set_transparency_alpha(0.375);
 
+    nk::music::play(nk::music::track::title);
     bool new_game = ! choose_game();
 
     if(new_game)
@@ -226,6 +230,7 @@ int main()
                 if(nk::last_battle_won)
                 {
                     field->hide_sleeper();
+                    field->set_music(nk::music::track::none);
                 }
                 else
                 {

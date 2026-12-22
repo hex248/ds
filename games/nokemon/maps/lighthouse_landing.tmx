@@ -5,6 +5,7 @@
   <property name="indoor" value="true"/>
   <property name="border" value="void"/>
   <property name="backdrop" value="chapel"/>
+  <property name="music" value="abandoned"/>
  </properties>
  <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
   <image source="../gen/previews/lighthouse_landing.png" width="176" height="160"/>

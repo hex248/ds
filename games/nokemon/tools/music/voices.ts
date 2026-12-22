@@ -219,6 +219,52 @@ export const VOICES = {
   ),
   tick: hit(0.05, (t, random) => Math.sin(TAU * 2300 * t) * Math.exp(-t * 170) + random() * 0.4 * Math.exp(-t * 500)),
   heart: hit(0.36, (t) => Math.sin(TAU * (46 * t + 1.6 * (1 - Math.exp(-t * 28)))) * Math.exp(-t * 12)),
+  // a harmonium with a slow leak, in a cold room
+  reed: held(
+    57,
+    [
+      [1, 1],
+      [2, 0.62],
+      [3, 0.5],
+      [4, 0.2],
+      [5, 0.24],
+      [6, 0.12],
+      [7, 0.1],
+    ],
+    { copies: [0, 1], cycles: 140, attack: 120, release: 260 },
+  ),
+  // the mains, through a wall
+  hum: held(
+    40,
+    [
+      [1, 0.5],
+      [2, 1],
+      [4, 0.42],
+      [6, 0.3],
+      [8, 0.12],
+      [10, 0.16],
+      [14, 0.08],
+    ],
+    { copies: [0, 1], cycles: 90, attack: 600, release: 700 },
+  ),
+  // a wave coming in and drawing back over shingle
+  surf: hit(
+    3.4,
+    coloured(0.22, 0.02, (t) => Math.sin(Math.min(1, t / 3.4) ** 0.6 * Math.PI) ** 2),
+    41,
+  ),
+  wind: hit(
+    3.8,
+    coloured(0.09, 0.012, (t) => Math.sin((t / 3.8) * Math.PI) ** 2 * (0.7 + 0.3 * Math.sin(t * 5))),
+    67,
+  ),
+  knock: hit(0.12, (t) => (Math.sin(TAU * 310 * t) + 0.5 * Math.sin(TAU * 742 * t)) * Math.exp(-t * 46)),
+  drum: hit(
+    0.3,
+    (t, random) =>
+      Math.sin(TAU * (78 * t + 0.9 * (1 - Math.exp(-t * 40)))) * Math.exp(-t * 14) +
+      random() * 0.12 * Math.exp(-t * 60),
+  ),
 } satisfies Record<string, Voice>;
 
 export type VoiceName = keyof typeof VOICES;
