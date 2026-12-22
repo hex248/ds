@@ -145,6 +145,7 @@ Old Gil is the Brinemouth harbourmaster and everyone's grandad, which is what ma
 ## The boss battle
 
 - The giant red sea monster is Water/Dark, #64.
+- **Design (approved):** the Sleeper, a face the size of a whale, half out of the water with its eyes shut, a finned frill at each side and a lure shaped like a magic lantern (`tools/bible/deepcaller.cjs`). It talks in its sleep, and people dream along with it. The lamp flares to warn of Red Tide and goes out for Submerge; its eyes open at 33%, when it starts using The Call.
 - **Layout:** the whole party (up to 4) stands in a row of back sprites along the bottom. The monster fills the top of the screen as a background-layer painting, so it can be far bigger than any sprite. It sways and breathes using the scroll registers and per-scanline effects.
 - **Turns:** each party member acts, then the monster makes one big move.
 - **Moves:**
