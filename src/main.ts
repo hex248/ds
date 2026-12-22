@@ -213,7 +213,7 @@ async function choose(cart: Cart) {
     if (!response.ok) throw new Error(`${response.status}`);
     const owner = stage.consoleOf(cart);
     const file = new File([await response.blob()], `${cart.spec.id}${CONSOLES[owner].extensions[0]}`);
-    await play(cart, { kind: "rom", file, console: owner });
+    await play(cart, { kind: "rom", file, console: owner, title: cart.spec.title });
   } catch (error) {
     console.error(error);
     ui.message("couldn't read that cartridge");

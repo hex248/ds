@@ -144,9 +144,9 @@ export const CONSOLES: Record<ConsoleId, ConsoleSpec> = {
       front: { tilt: 0.95, spin: TURN, lid: Math.PI, y: 0 },
       play: { tilt: (72 * Math.PI) / 180, spin: TURN, lid: (32 * Math.PI) / 180, y: 0.05 },
     },
-    // all the way into the slot along the front edge, label down: its end sits flush,
-    // just inside the front face, showing in the slot's opening
-    seated: at(5.5 * MM, (79.5 - 17.5 - 0.5) * MM, new Euler(Math.PI, 0, 0)),
+    // in the slot along the front edge, label down. the slot is a black panel on the front
+    // face, not a hole, so the cartridge's end stands a little proud of it to be seen
+    seated: at(5.5 * MM, (79.5 - 17.5 + 3) * MM, new Euler(Math.PI, 0, 0)),
     entry: at(5.5 * MM, (79.5 + 17.5 + 30) * MM, new Euler(Math.PI, 0, 0)),
     shelfScale: 1.05,
     shelfSpacing: 0.78,

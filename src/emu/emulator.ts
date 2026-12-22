@@ -15,9 +15,15 @@ export interface Game {
   title: string;
 }
 
-/** What to boot: a ROM from the player for one of the consoles, or a native game built for this site's 3DS XL. */
+/** What to boot: a ROM for one of the consoles, or a native game built for this site's 3DS XL. */
 export type BootSource =
-  | { kind: "rom"; file: File; console: ConsoleId }
+  | {
+      kind: "rom";
+      file: File;
+      console: ConsoleId;
+      /** A built-in game's title; the player's own are named from the ROM. */
+      title?: string;
+    }
   | {
       kind: "native";
       /** Saves and states are kept under this, so they survive rebuilds of the game. */
@@ -116,7 +122,7 @@ export class Emulator {
       throw new BootError(`that file is too small to be a ${source.console === "ds" ? "DS" : "GBA"} ROM`);
     }
     // read before the rom is handed to the worker, which detaches it
-    const title = romTitle(rom, source.console) ?? source.file.name.replace(/\.\w+$/, "").toLowerCase();
+    const title = source.title ?? romTitle(rom, source.console) ?? source.file.name.replace(/\.\w+$/, "").toLowerCase();
     return { rom, id: await hashRom(rom), title };
   }
 
