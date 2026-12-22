@@ -57,6 +57,10 @@ let busy = false;
 let sentKeys = -1;
 let sentTouch = "";
 let shelfKeys = 0;
+/** Whether the gate has been opened, so the shelf can be used. */
+let entered = false;
+/** Milliseconds the sound is given to start before the gate asks for a click instead. */
+const SOUND_WAIT = 300;
 /** The ending, while it plays. */
 let scare: Scare | null = null;
 let dawn: Dawn | null = null;
@@ -98,6 +102,11 @@ const ui = new Ui({
 const input = new Input({
   action: runAction,
   navigate: (direction) => ui.navigate(direction),
+  controllerFound() {
+    // on the shelf, where it can also reach the other consoles
+    const shelf = entered && stage.director.phase === "shelf";
+    ui.message(shelf ? "controller found: press down for the consoles" : "controller found");
+  },
 });
 
 const stage = await Stage.create(
@@ -152,6 +161,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 await ui.gate();
+entered = true;
 await emulator.audio.resume();
 void ambience.start();
 ui.message("pick a cartridge");
@@ -179,13 +189,57 @@ function impact() {
   ambience.thump();
 }
 
-/** The d-pad and a (or start) pick a cartridge from the shelf too. */
+/**
+ * Opens the gate from a controller. Some browsers only allow sound after a click or a key, so it stays
+ * shut, and says so, unless the sound can start.
+ */
+async function enterWithController() {
+  const { context } = emulator.audio;
+  void context.resume();
+  await new Promise((resolve) => setTimeout(resolve, SOUND_WAIT));
+  if (entered) return;
+  if (context.state === "running") ui.enter();
+  else ui.message("click, or press a key, to start");
+}
+
+/**
+ * The d-pad and a (or start) pick a cartridge from the shelf too, and down brings out the consoles, to
+ * pick from the same way.
+ */
 function browseShelf(keys: number) {
   const pressed = keys & ~shelfKeys;
   shelfKeys = keys;
-  const { director } = stage;
+  if (!entered) {
+    if (pressed & (DS.a | DS.start)) void enterWithController();
+    return;
+  }
+  const { director, selector } = stage;
   if (director.phase !== "shelf" || busy || input.menuOpen || !pressed) return;
   const carts = director.carts;
+  const { entries } = selector;
+  if (selector.open && selector.hovered) {
+    const at = entries.indexOf(selector.hovered);
+    if (pressed & (DS.left | DS.right)) {
+      const step = pressed & DS.left ? -1 : 1;
+      selector.hovered = entries[Math.min(entries.length - 1, Math.max(0, at + step))];
+    } else if (pressed & (DS.a | DS.start)) {
+      const { id } = selector.hovered;
+      showConsoles(false);
+      void switchConsole(id).then(() => {
+        stage.director.hovered = stage.director.carts[0];
+      });
+    } else if (pressed & (DS.up | DS.b)) {
+      showConsoles(false);
+      director.hovered = carts[0];
+    }
+    return;
+  }
+  if (pressed & DS.down) {
+    showConsoles(true);
+    director.hovered = null;
+    selector.hovered = entries.find((entry) => entry.id === selector.selected) ?? entries[0];
+    return;
+  }
   const index = director.hovered ? carts.indexOf(director.hovered) : -1;
   if (pressed & (DS.left | DS.right)) {
     const step = pressed & DS.left ? -1 : 1;

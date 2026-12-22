@@ -16,6 +16,13 @@ namespace
 {
     constexpr int tile = 16;
     constexpr int frames_per_direction = 3;
+    // the player's sheet goes on to the same nine frames running
+    constexpr int walking_frames = 9;
+    // how far into a step the stride's held, in pixels: half of it, or five frames of eight running
+    constexpr int walk_stride = 8;
+    constexpr int run_stride = 11;
+    // the whole figure drops into its stride, and comes up as the legs pass
+    constexpr int dip = 1;
     // a hop down a ledge: two tiles, rising and falling 8px
     constexpr int hop_frames = 32;
     constexpr int hop_height = 8;
@@ -106,7 +113,15 @@ void actor::step(direction facing, int speed)
     _facing = facing;
     _speed = speed;
     _moved = speed;
+    _carried = false;
     _left_foot = ! _left_foot;
+    _show();
+}
+
+void actor::slide(direction facing, int speed)
+{
+    step(facing, speed);
+    _carried = true;
     _show();
 }
 
@@ -114,6 +129,7 @@ void actor::hop(direction facing)
 {
     _facing = facing;
     _hop = 1;
+    _speed = 1;
     _left_foot = ! _left_foot;
     _show();
 }
@@ -203,6 +219,7 @@ void actor::set_darkness(int darkness)
 bool actor::update()
 {
     bool ended = false;
+    _landed = false;
 
     if(_hop)
     {
@@ -221,6 +238,7 @@ bool actor::update()
         if(_moved >= tile)
         {
             _moved = 0;
+            _landed = true;
             _x += step_of(_facing).x;
             _y += step_of(_facing).y;
 
@@ -248,16 +266,25 @@ void actor::_show()
     int frame = 0;
     int progress = _hop ? _hop / 2 : _moved;
 
-    if(progress && progress < tile / 2)
+    bool running = _speed > 1 && ! _carried && (progress || _landed) && _item->tiles_item().graphics_count() > walking_frames;
+
+    if(progress && ! (_carried && ! _hop) && progress < (running && ! _hop ? run_stride : walk_stride))
     {
         frame = _left_foot ? 1 : 2;
+    }
+
+    bool striding = frame && ! _hop;
+
+    if(running)
+    {
+        frame += walking_frames;
     }
 
     int lift = _hop ? (_hop * (hop_frames - _hop) * hop_height * 4) / (hop_frames * hop_frames) : 0;
     lift += (_bounce * (bounce_frames - _bounce) * bounce_height * 4) / (bounce_frames * bounce_frames);
     direction shown = _backwards ? opposite(_facing) : _facing;
     int x = pixel_x();
-    int y = pixel_y() - tile - lift;
+    int y = pixel_y() - tile - lift + (striding ? dip : 0);
     _sprite.set_tiles(_item->tiles_item(), sheet_row(shown) * frames_per_direction + frame);
     _sprite.set_horizontal_flip(shown == direction::left);
     _sprite.set_top_left_position(x, y);

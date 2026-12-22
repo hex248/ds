@@ -1344,7 +1344,7 @@ void field::_stepped()
         offset step = step_of(facing);
         if(_free(x + step.x, y + step.y))
         {
-            _player.step(facing, run_speed);
+            _player.slide(facing, run_speed);
         }
         return;
     }

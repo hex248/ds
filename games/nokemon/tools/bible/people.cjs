@@ -3,7 +3,7 @@
 // while walking) and draws its own things on top: hats, bags, nets. only the arms and legs move in a
 // step, so things on the chest stay put.
 const { P, RAMPS: R, out } = require("./palette.cjs");
-const { all: body } = require("./player.cjs");
+const { all: body, carrying } = require("./player.cjs");
 
 const W = 16;
 const H = 32;
@@ -23,14 +23,21 @@ const PLAYER = {
 /**
  * dress the body: `colours` overrides letters (and adds new ones), `heads` replaces rows 0 to 13 of a
  * view, `rows` remaps letters from a row down (shorts, rolled sleeves), and `draw(view, put, frame)`
- * adds things on top. returns the nine grids, front, back and side, three frames each.
+ * adds things on top. `holds` lists the hands with something in them ("left", "right", as seen from in
+ * front), which stay still while the rest of the body walks. returns the nine grids, front, back and side, three frames each.
  */
 function dress(costume) {
   const colours = { ...PLAYER, ...costume.colours };
   const frames = {};
   for (const view of VIEWS) {
-    frames[view] = body[view].map((source, frame) => {
+    const holds = costume.holds ?? [];
+    frames[view] = (view === "side" && holds.length ? carrying : body[view]).map((source, frame) => {
       const g = source.map((r) => [...r]);
+      if (view !== "side")
+        for (const hand of holds) {
+          const x0 = (hand === "left") === (view === "front") ? 0 : 12;
+          for (let y = 15; y <= 21; y++) for (let x = x0; x < x0 + 4; x++) g[y][x] = body[view][0][y][x];
+        }
       const head = costume.heads?.[view];
       for (const r of head ?? []) if (r.length !== W) throw new Error(`${costume.name} ${view}: "${r}" isn't ${W} wide`);
       if (head) head.forEach((r, y) => (g[y] = [...r]));
@@ -141,6 +148,7 @@ const alma = dress({
 // --- wren, the moth catcher: a kid in a jumper, shorts and wellies, with a net held up -----------
 const wren = dress({
   name: "moth_catcher",
+  holds: ["left"],
   colours: {
     H: R.earth[2], h: R.earth[3], j: R.earth[4],
     G: R.slate[1], g: R.slate[2], l: R.slate[3],
@@ -636,6 +644,7 @@ function line(put, x0, y0, x1, y1, ch, opt) {
 // chest waders on braces, and the long turf spade over his shoulder -------------------------------
 const peatCutter = dress({
   name: "peat_cutter",
+  holds: ["right"],
   colours: {
     A: R.reed[1], a: R.reed[2], q: R.reed[3],
     H: R.hair[0], h: R.hair[1],
@@ -694,6 +703,7 @@ const peatCutter = dress({
 // gauntlets and a billhook -----------------------------------------------------------------------
 const hedger = dress({
   name: "hedger",
+  holds: ["left"],
   colours: {
     H: R.hair[0], h: R.hair[1], j: R.hair[1],
     G: R.marsh[1], g: R.marsh[2], l: R.marsh[3],
@@ -743,6 +753,7 @@ const hedger = dress({
 // its hood down, and a long brass candle snuffer held up like a staff -------------------------------
 const acolyte = dress({
   name: "acolyte",
+  holds: ["right"],
   colours: {
     S: R.skin[2], s: R.skin[3], k: R.bone[4],
     H: R.slate[1], h: R.stone[1], j: R.stone[2],
@@ -804,6 +815,7 @@ const acolyte = dress({
 // charcoal coat, mud to the shins; a spade planted beside him and a lantern held low ----------------
 const gravedigger = dress({
   name: "gravedigger",
+  holds: ["left", "right"],
   colours: {
     S: R.skin[1], s: R.skin[2], k: R.skin[2],
     A: R.earth[1], a: R.earth[2], q: R.earth[3],
@@ -916,6 +928,7 @@ const climber = dress({
 // gilet with pockets, a satchel of finds on its strap and a geologist's hammer ------------------------
 const fossilHunter = dress({
   name: "fossil_hunter",
+  holds: ["left"],
   colours: {
     A: R.bone[2], a: R.bone[3], q: R.bone[4], n: R.bone[4], W: R.bone[4],
     H: R.bone[3], h: R.bone[4],
@@ -1009,6 +1022,7 @@ const deckhand = dress({
 // rod held up with its line hanging, and a tackle box -------------------------------------------
 const fisher = dress({
   name: "fisher",
+  holds: ["left", "right"],
   colours: {
     H: R.stone[3], h: R.stone[4], j: R.stone[4],
     G: R.water[1], g: R.water[2], l: R.water[3],
@@ -1070,6 +1084,7 @@ const fisher = dress({
 // full (a shell sticking out), jeans, and a galvanised bucket -------------------------------------
 const beachcomber = dress({
   name: "beachcomber",
+  holds: ["right"],
   colours: {
     H: R.bone[1], h: R.bone[2], j: R.bone[3],
     G: R.earth[1], g: R.earth[2], l: R.earth[3],
@@ -1125,6 +1140,7 @@ function taller(g, at, n = 1) {
 // cassock-like coat buttoned to its high collar, a ring of iron keys at his belt and a lit taper ----
 const willow = dress({
   name: "willow",
+  holds: ["left", "right"],
   colours: {
     S: R.skin[2], s: R.skin[3], k: R.bone[4],
     H: R.hair[0], h: R.hair[0], j: R.hair[1],
@@ -1302,6 +1318,7 @@ const schoolKid = dress({
 // green rubber apron over a dark skirt, wellies, and a basket of fish on her hip ----------------------
 const fishwife = dress({
   name: "fishwife",
+  holds: ["right"],
   colours: {
     H: R.hair[1], h: R.hair[2], j: R.hair[2],
     G: R.slate[1], g: R.bone[4], l: R.bone[4],

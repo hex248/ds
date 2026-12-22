@@ -12,7 +12,8 @@ namespace nk
 {
 
 // someone on the 16px grid: the player or an npc. 16x32, feet on their tile. steps a tile at a time,
-// with the gen 3 walk: the stepping foot for the first half of a step.
+// with a stride for the first half of a step and the passing pose for the rest, as gen 3 does; the
+// player has other frames for running, and holds the stride longer.
 class actor
 {
 
@@ -51,6 +52,9 @@ public:
 
     // a step: speed in pixels a frame (1 walking, 2 running)
     void step(direction facing, int speed);
+
+    // a step it doesn't take itself: it stands, and is carried
+    void slide(direction facing, int speed);
 
     // a hop down a ledge: two tiles
     void hop(direction facing);
@@ -106,9 +110,12 @@ private:
     // pixels into the current step; 0 when standing
     int _moved = 0;
     int _speed = 1;
+    // a step has just ended, and another may follow straight on
+    bool _landed = false;
+    bool _carried = false;
     // frames into a hop down a ledge; 0 when not hopping
     int _hop = 0;
-    // alternates the stepping foot
+    // alternates the leg that strides
     bool _left_foot = false;
     bool _backwards = false;
     // frames left of a start

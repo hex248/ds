@@ -365,6 +365,10 @@ Route 4 art review: the sea wall follows the shore in short right-angle runs.
 
 Milestone 7 art review: night-only cloaks appear and disappear at the light threshold without a transition.
 
+### Walking and running
+
+Learned from gen 3's sheets and timing tables, with our own drawings (`tools/bible/player.cjs`): a stride plants one leg forward near the middle, tucks the other behind it and swings the opposite arm across; from the side the legs open wide and the back foot comes up on its toe. The game drops the whole figure a pixel on each stride (`source/actor.cpp`). A stride is held for 8 frames of a 16 frame step, or 5 of 8 running. Running has nine frames of its own, for the player only: leaning in, head down, elbows bent, the back leg kicked up. A costume's `holds` keeps a hand that's carrying something still. Sliding, he stands and is carried.
+
 ### Milestone 11 plan
 
 Four groups, each compared with gen 3 for quality, shown before and after, and committed once approved. Flaws are fixed and only what clearly falls short is redrawn; approved art is otherwise left alone.

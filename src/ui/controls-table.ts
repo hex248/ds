@@ -52,6 +52,7 @@ export function renderControls(root: HTMLElement) {
     fill(actions, Object.values(ACTION_BINDINGS), [
       row("load ROM", "drop a .nds file", "–"),
       row("in menus", "tab, enter, esc", "d-pad, a / cross, b / circle"),
+      row("change console", "↓ on the shelf", "d-pad down on the shelf"),
     ]);
   }
 }

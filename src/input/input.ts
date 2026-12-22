@@ -12,6 +12,7 @@ import {
   STICK_DEADZONE,
   TRIGGER_THRESHOLD,
 } from "./bindings";
+import { type PadState, readPads } from "./pads";
 
 export type Navigation = "up" | "down" | "left" | "right" | "activate" | "back";
 
@@ -19,6 +20,8 @@ export interface InputEvents {
   action(action: Action): void;
   /** Controller presses while a menu has focus. */
   navigate(direction: Navigation): void;
+  /** A controller has been plugged in, or woken by its first press. */
+  controllerFound(): void;
 }
 
 export interface InputState {
@@ -62,6 +65,7 @@ export class Input {
     window.addEventListener("keyup", (event) => this.onKey(event, false));
     // keys held while the window loses focus would otherwise stick
     window.addEventListener("blur", () => this.held.clear());
+    window.addEventListener("gamepadconnected", () => this.events.controllerFound());
   }
 
   private onKey(event: KeyboardEvent, down: boolean) {
@@ -96,24 +100,23 @@ export class Input {
       if (binding.keys.some((code) => this.held.has(code))) keys |= DS[button];
     }
 
-    const pad = this.readPad();
+    const pad = readPads();
     let padTouch = false;
     if (pad) {
-      const pressed = new Set(pad.buttons.flatMap((b, i) => (b.pressed ? [i] : [])));
+      const { pressed, left, right } = pad;
       this.padActions(pressed);
 
       if (this.menuOpen) {
-        this.padNavigate(pressed, pad.axes);
+        this.padNavigate(pressed, left);
       } else {
         for (const [button, binding] of Object.entries(DS_BINDINGS) as [DsButton, (typeof DS_BINDINGS)[DsButton]][]) {
           if (binding.pad.some((index) => pressed.has(index))) keys |= DS[button];
         }
-        const [lx = 0, ly = 0, rx = 0, ry = 0] = pad.axes;
-        if (lx < -STICK_DEADZONE) keys |= DS.left;
-        if (lx > STICK_DEADZONE) keys |= DS.right;
-        if (ly < -STICK_DEADZONE) keys |= DS.up;
-        if (ly > STICK_DEADZONE) keys |= DS.down;
-        padTouch = this.moveCursor(rx, ry, (pad.buttons[PAD.rt]?.value ?? 0) > TRIGGER_THRESHOLD, dt);
+        if (left.x < -STICK_DEADZONE) keys |= DS.left;
+        if (left.x > STICK_DEADZONE) keys |= DS.right;
+        if (left.y < -STICK_DEADZONE) keys |= DS.up;
+        if (left.y > STICK_DEADZONE) keys |= DS.down;
+        padTouch = this.moveCursor(right.x, right.y, pad.trigger > TRIGGER_THRESHOLD, dt);
       }
       this.padPrevious = pressed;
     }
@@ -125,29 +128,21 @@ export class Input {
     return { keys, touch, cursor };
   }
 
-  private readPad(): Gamepad | null {
-    for (const pad of navigator.getGamepads?.() ?? []) {
-      if (pad?.connected) return pad;
-    }
-    return null;
-  }
-
   private padActions(pressed: Set<number>) {
     for (const [action, binding] of Object.entries(ACTION_BINDINGS) as [Action, (typeof ACTION_BINDINGS)[Action]][]) {
       if (binding.pad.some((index) => pressed.has(index) && !this.padPrevious.has(index))) this.events.action(action);
     }
   }
 
-  private padNavigate(pressed: Set<number>, axes: readonly number[]) {
+  private padNavigate(pressed: Set<number>, { x, y }: PadState["left"]) {
     for (const [index, direction] of NAVIGATION) {
       if (pressed.has(index) && !this.padPrevious.has(index)) this.events.navigate(direction);
     }
-    const [lx = 0, ly = 0] = axes;
     let stick: Navigation | null = null;
-    if (ly < -STICK_DEADZONE) stick = "up";
-    else if (ly > STICK_DEADZONE) stick = "down";
-    else if (lx < -STICK_DEADZONE) stick = "left";
-    else if (lx > STICK_DEADZONE) stick = "right";
+    if (y < -STICK_DEADZONE) stick = "up";
+    else if (y > STICK_DEADZONE) stick = "down";
+    else if (x < -STICK_DEADZONE) stick = "left";
+    else if (x > STICK_DEADZONE) stick = "right";
     if (stick && stick !== this.stickPrevious) this.events.navigate(stick);
     this.stickPrevious = stick;
   }

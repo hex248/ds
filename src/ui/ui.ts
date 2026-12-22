@@ -96,6 +96,11 @@ export class Ui {
     });
   }
 
+  /** Opens the gate, as pressing its button does. */
+  enter() {
+    $<HTMLButtonElement>(".gate button").click();
+  }
+
   pickFile() {
     this.fileInput.click();
   }
