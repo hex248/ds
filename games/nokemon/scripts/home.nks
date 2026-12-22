@@ -1,0 +1,80 @@
+# home: the player's house
+
+script radio
+  if world_empty radio_empty
+  if game_finished radio_after
+  say "The radio hisses. Under the static, someone is whispering."
+  end
+radio_empty:
+  say "The radio is on, but there's no hiss. No whispering, either. It sounds like it's listening."
+  end
+radio_after:
+  say "The radio is playing a brass band, quite badly. There's nothing underneath."
+  end
+
+script table
+  unless world_empty table_radio
+  say "Dad's cup of tea. It's stone cold, and he hasn't touched it."
+  end
+table_radio:
+  run radio
+
+script armchair
+  if world_empty armchair_empty
+  say "Dad's chair. It has worn to the shape of him."
+  end
+armchair_empty:
+  say "Dad's chair is empty. The cushion hasn't finished rising."
+  end
+
+script bed
+  if game_finished bed_after
+  say "Your bed. You slept badly."
+  end
+bed_after:
+  say "Your bed. You slept like a stone."
+  end
+
+script clock
+  say "The clock stopped at twelve. Nobody remembers when."
+  end
+
+script hearth
+  say "The fire is low, but it's warm."
+  end
+
+script shelf
+  say "Field guides, tide tables and a book about lighthouses."
+  end
+
+# dad: good morning on the first step out of bed, then directions until the player has a monster
+script father_morning
+  set met_father
+  look player left
+  say "Morning, {name}. You were talking in your sleep again. Something about the tide."
+  say "Edith came by earlier, from the house at the marsh edge. She was asking after you."
+  say "She wouldn't say what for. Go and see her, would you? And mind the water."
+  end
+
+script father
+  face
+  if game_finished father_after
+  if chose_starter father_later
+  say "Edith's house is out past the pond, at the edge of the marsh. You can't miss it."
+  say "Well. You can, in this fog."
+  end
+father_later:
+  say "Out with one of Edith's monsters, are you? Mind how you go. And be home for your tea."
+  end
+father_after:
+  say "Something big's asleep out past the beach, they say. Only shows itself at night. Leave it be, I'd have said, but I know you."
+  end
+
+# the first step out of bed after the ending
+script father_after_all
+  set morning_after
+  look player left
+  say "Morning, {name}. You slept in! Not a word out of you all night."
+  say "Funny. I don't think I dreamt either. Everyone's saying the same."
+  say "There's tea in the pot. Oh, and Edith says there's something asleep in the bay. She sounded pleased."
+  end

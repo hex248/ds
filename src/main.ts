@@ -18,7 +18,7 @@ import { type Command, SLOT_COUNT, Ui } from "./ui/ui";
 const QUICK_SLOT = 1;
 
 const BASE = import.meta.env.BASE_URL;
-/** Games on the shelf, built from games/ in this repo. */
+/** DS games on the shelf, built from games/ in this repo. */
 const BUILT_IN: CartSpec[] = [
   {
     id: "sweet-slasher",
@@ -38,6 +38,10 @@ const BUILT_IN: CartSpec[] = [
     events: { 1: "dawn" },
     skipWord: "daybreak",
   },
+];
+/** Game Boy Advance games on the shelf, built from games/ in this repo as real ROMs. */
+const BUILT_IN_GBA: CartSpec[] = [
+  { id: "nokemon", title: "Nokémon", rom: `${BASE}carts/nokemon.gba`, label: `${BASE}carts/nokemon.png` },
 ];
 /** The see-through cartridges that take the player's own ROMs, one for each console. */
 const GHOSTS: Record<ConsoleId, CartSpec> = {
@@ -131,8 +135,7 @@ const stage = await Stage.create(
   },
   {
     ds: { carts: BUILT_IN, ghost: GHOSTS.ds },
-    // the player's own games only, for now
-    gbasp: { carts: [], ghost: GHOSTS.gbasp },
+    gbasp: { carts: BUILT_IN_GBA, ghost: GHOSTS.gbasp },
   },
 );
 /** A console's ghost cartridge, for the player's own ROMs. */

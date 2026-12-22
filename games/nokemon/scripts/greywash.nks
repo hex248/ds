@@ -1,0 +1,296 @@
+# greywash shore, and edith's house
+
+# edith's old palowl against the player's new monster. win or lose, she heals them and takes the
+# player back to her house. the cloak down the beach is gone by the time the battle's over
+script shore_battle
+  look edith up
+  look player down
+  say "Here we are. Greywash. I used to come down here every morning, before my knees went."
+  say "My Palowl's getting on a bit, but she'll give yours a proper go. Ready?"
+  battle edith_shore
+  hide cloak_beach
+  heal
+  say "There. All patched up. It's got a good heart, that one. You'll do well together."
+  look edith right
+  wait 40
+  say "Hm. I thought I saw someone down by the water. Just the fog, I expect."
+  look edith up
+  say "Come on, back to the house. I've a few things you'll need."
+  set shore_done
+  warp edith_house edith_back
+  look edith_home down
+  run edith_gives
+
+script edith_gives
+  say "Jars, for catching more of them. And salves for when they get hurt. Don't be shy with either."
+  giveitem jar 5
+  giveitem salve 2
+  say "You got five jars and two salves!"
+  say "Go on, then. Up the north road, past the fields, there's Wirefield. Mind the wires."
+  set got_jars
+  end
+
+script edith_home
+  face
+  if game_finished edith_after
+  unless got_jars edith_gives_now
+  say "The tide's higher every night. I've been marking it on the wall. Don't tell your dad."
+  end
+edith_gives_now:
+  run edith_gives
+edith_after:
+  say "I woke up with sand in my slippers, {name}. At my age."
+  say "The tide's gone back to where it should be. Something big still comes into the bay at night, though. It looks peaceful."
+  end
+
+script edith_notes
+  if world_empty edith_notes_empty
+  say "Notes in a careful hand. Tide heights, every night for a month. The numbers keep going up."
+  end
+edith_notes_empty:
+  say "Tonight's entry has no number. She's drawn a line straight off the top of the page."
+  end
+
+script edith_shelf
+  say "Jars, books on marsh birds, and a radio with its back off."
+  end
+
+script beach_sign
+  say "Greywash Shore. Bathing not advised."
+  end
+
+script cloak_beach
+  whisper "the water remembers"
+  end
+
+script lighthouse_door
+  if badge_tide lighthouse_check_key
+  say "The lighthouse door is locked. Salt has crusted over the keyhole."
+  end
+lighthouse_check_key:
+  unless lighthouse_key lighthouse_needs_key
+  clear lensgeist_resting
+  warp lighthouse_landing landing_exit
+  end
+lighthouse_needs_key:
+  say "The dead lighthouse is locked. The keeper's widow in Brinemouth might still have the key."
+  end
+
+script wreck
+  say "An old fishing boat, run aground long ago. Its name has worn off the bow."
+  end
+
+# --- the finale at the water's edge. everyone is here, some cloaked and some not, watching the sea ------
+
+script beach_gathering
+  if beach_seen beach_return
+  walkto player 21 13
+  walkto player 21 15
+  look player down
+  pan 0 40 50
+  wait 40
+  say "They're all here. The whole town, and the next one along, looking out to sea."
+  look gil_beach up
+  wait 20
+  say "{name}! I told it you'd come. Ha ha ha!"
+  look gil_beach down
+  wait 60
+  music none
+  sting rumble
+  shake 90
+  say "The sand is moving."
+  sting rumble
+  shake 120
+  fadeout 40
+  set beach_seen
+  sleeper 21 21
+  music sleeper
+  rise "come home"
+  wait 30
+  startle ! edith_beach lizzy_beach willow_beach fishwife_beach vicar_beach gravedigger_beach dad_beach
+  wait 20
+  back edith_beach up up up up up
+  back lizzy_beach up up up up up
+  back willow_beach up up up up up
+  back fishwife_beach up up up up up
+  back vicar_beach up up up up up
+  back gravedigger_beach up up up up up
+  back dad_beach up up
+  wait 160
+  hide edith_beach
+  hide lizzy_beach
+  hide willow_beach
+  hide fishwife_beach
+  hide vicar_beach
+  hide gravedigger_beach
+  wait 20
+  look gil_beach up
+  say "Closer, {name}. It can't hear you from there."
+  pan 0 0 60
+  walk player down
+  say "You're walking. You don't remember deciding to."
+  walk player down
+  startle ! dad_beach
+  say "No! {name}, don't do it!"
+  walk player down
+  look gil_beach right
+  say "LET THE BATTLE COMMENCE!!!"
+  run beach_battle
+beach_return:
+  run beach_again
+
+# back after losing: everyone who could leave has left
+script beach_again
+  music sleeper
+  hide edith_beach
+  hide lizzy_beach
+  hide willow_beach
+  hide fishwife_beach
+  hide vicar_beach
+  hide gravedigger_beach
+  sleeper 21 21
+  walkto player 21 13
+  pan 0 0 60
+  walkto player 21 18
+  look gil_beach right
+  say "Again, {name}! It's still listening!"
+  run beach_battle
+
+script beach_battle
+  boss
+  won beach_won
+  say "The water closes over your head. Then someone has you by the arms."
+  run beach_wake
+beach_won:
+  set sleeper_beaten
+  run beach_ending
+
+# whoever left the beach is put in the cloaks' colours while they're out of sight, so there's room in
+# the sprite palettes for everyone who's about to take theirs off
+script beach_ending
+  dress edith cloak
+  dress edith_beach cloak
+  dress lizzy_beach cloak
+  dress willow_beach cloak
+  dress fishwife_beach cloak
+  dress vicar_beach cloak
+  dress gravedigger_beach cloak
+  look gil_beach down
+  wait 70
+  say "The sea is flat and black. Nobody is laughing."
+  startle ? cloak_beach_1 cloak_beach_2 cloak_beach_3 cloak_beach_4 cloak_beach_5 gil_beach
+  look gil_beach left
+  wait 30
+  look gil_beach right
+  wait 30
+  look gil_beach down
+  wait 20
+  startle ! cloak_beach_4
+  say "WHY AM I WEARING THIS???"
+  startle ! cloak_beach_1 cloak_beach_2 cloak_beach_3 cloak_beach_5 gil_beach
+  dress gil_beach old_gil
+  wait 16
+  dress cloak_beach_1 clerk
+  show dropped_1
+  wait 16
+  dress cloak_beach_2 hedger
+  show dropped_2
+  wait 16
+  dress cloak_beach_3 widow
+  show dropped_3
+  wait 16
+  dress cloak_beach_4 townsfolk_a
+  show dropped_4
+  wait 16
+  dress cloak_beach_5 school_kid
+  show dropped_5
+  wait 16
+  wait 40
+  look cloak_beach_1 right
+  look cloak_beach_2 right
+  look cloak_beach_3 left
+  look cloak_beach_4 left
+  look cloak_beach_5 left
+  look gil_beach right
+  say "I was in bed. I was definitely in bed."
+  say "Is this the BEACH? I've left the shop open!"
+  say "{name}? What are we all doing down here? And where are my good boots?"
+  look gil_beach down
+  wait 40
+  say "Lovely calm night for it, mind."
+  look player up
+  walkto dad_beach 23 17
+  look dad_beach left
+  look player right
+  say "{name}! I was shouting something at you. I can't for the life of me think what."
+  look gil_beach up
+  move cloak_beach_1 up up up up up up up up
+  move cloak_beach_2 up up up up up up up up
+  move cloak_beach_3 up up up up up up up up
+  move cloak_beach_4 up up up up up up up up
+  move cloak_beach_5 up up up up up up up up
+  move gil_beach up up up up up up up up
+  wait 150
+  hide cloak_beach_1
+  hide cloak_beach_2
+  hide cloak_beach_3
+  hide cloak_beach_4
+  hide cloak_beach_5
+  hide gil_beach
+  look dad_beach down
+  look player down
+  wait 40
+  say "Would you look at that. It's getting light."
+  look dad_beach left
+  look player right
+  say "I'll put the kettle on. Don't be long, will you?"
+  move dad_beach up up up up up up up
+  wait 130
+  hide dad_beach
+  look player down
+  wait 60
+  fadeout 90
+  credits
+  end
+
+script beach_wake
+  fadeout 60
+  music map
+  warp greywash_shore beach_wake
+  fadein 20
+  say "You wake at the top of the beach. Someone has carried you up from the water."
+  end
+
+# --- afterwards: it comes back to the bay at night, calm, still asleep ------------------------------------
+
+script sleeper_sea
+  unless game_finished sleeper_sea_empty
+  if deepcaller_caught sleeper_sea_quiet
+  if deepcaller_resting sleeper_sea_empty
+  ifnight sleeper_there
+sleeper_sea_empty:
+  say "Grey water, a long way out."
+  end
+sleeper_sea_quiet:
+  say "Grey water. It's only the sea."
+  end
+sleeper_there:
+  say "It's here, fast asleep in the shallows. It isn't calling anyone. It's just snoring."
+  ask "Wade in?" sleeper_left
+  wildbattle deepcaller 40
+  caught sleeper_caught
+  won sleeper_felled
+  end
+sleeper_left:
+  say "You leave it to sleep."
+  end
+sleeper_caught:
+  set deepcaller_caught
+  sleeper 0 0
+  say "You hold the jar up to your ear. Very faintly, it says: goodnight."
+  end
+sleeper_felled:
+  set deepcaller_resting
+  sleeper 0 0
+  say "It rolls over and sinks, still asleep. It'll be back another night."
+  end

@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="17" height="19" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="36">
+ <properties>
+  <property name="indoor" value="true"/>
+  <property name="border" value="void"/>
+  <property name="backdrop" value="substation"/>
+  <property name="variant" value="brine_lower_drained"/>
+  <property name="music" value="brinemouth"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/brinemouth_gym.png" width="272" height="304"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room_1" type="room" x="0" y="0" width="272" height="304">
+   <properties>
+    <property name="doors" value="8"/>
+    <property name="wall" value="concrete"/>
+    <property name="wall_tint" value="slate"/>
+    <property name="dado" value="tile"/>
+    <property name="dado_tint" value="teal"/>
+    <property name="floor" value="concrete"/>
+    <property name="floor_tint" value="slate"/>
+    <property name="damp" value="0.55"/>
+   </properties>
+  </object>
+  <object id="2" name="furniture_1" type="furniture" x="16" y="0" width="240" height="32">
+   <properties>
+    <property name="item" value="cable_tray"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_2" type="furniture" x="16" y="32" width="48" height="16">
+   <properties>
+    <property name="item" value="switchgear"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_3" type="furniture" x="208" y="32" width="48" height="16">
+   <properties>
+    <property name="item" value="switchgear"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_4" type="furniture" x="32" y="176" width="96" height="48">
+   <properties>
+    <property name="item" value="basin"/>
+    <property name="lane" value="3"/>
+    <property name="flooded" value="true"/>
+    <property name="state" value="normal"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_5" type="furniture" x="144" y="80" width="96" height="64">
+   <properties>
+    <property name="item" value="basin"/>
+    <property name="lane" value="3"/>
+    <property name="flooded" value="false"/>
+    <property name="state" value="normal"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="32" y="176" width="96" height="48">
+   <properties>
+    <property name="item" value="basin"/>
+    <property name="lane" value="3"/>
+    <property name="flooded" value="false"/>
+    <property name="state" value="alternate"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_7" type="furniture" x="144" y="80" width="96" height="64">
+   <properties>
+    <property name="item" value="basin"/>
+    <property name="lane" value="3"/>
+    <property name="flooded" value="true"/>
+    <property name="state" value="alternate"/>
+   </properties>
+  </object>
+  <object id="9" name="solid_1" type="solid" x="0" y="80" width="144" height="64"/>
+  <object id="10" name="solid_2" type="solid" x="240" y="80" width="32" height="64"/>
+  <object id="11" name="solid_3" type="solid" x="0" y="176" width="32" height="48"/>
+  <object id="12" name="solid_4" type="solid" x="128" y="176" width="144" height="48"/>
+  <object id="13" name="furniture_8" type="furniture" x="0" y="80" width="144" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="14" name="furniture_9" type="furniture" x="0" y="128" width="144" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="15" name="furniture_10" type="furniture" x="240" y="80" width="32" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="16" name="furniture_11" type="furniture" x="240" y="128" width="32" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="17" name="furniture_12" type="furniture" x="0" y="176" width="32" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="18" name="furniture_13" type="furniture" x="128" y="176" width="144" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="19" name="furniture_14" type="furniture" x="128" y="208" width="144" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="20" name="furniture_15" type="furniture" x="16" y="64" width="240" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="21" name="furniture_16" type="furniture" x="16" y="160" width="240" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="22" name="furniture_17" type="furniture" x="16" y="224" width="240" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="23" name="furniture_18" type="furniture" x="112" y="240" width="16" height="16">
+   <properties>
+    <property name="item" value="switch"/>
+   </properties>
+  </object>
+  <object id="24" name="furniture_19" type="furniture" x="128" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="switch"/>
+   </properties>
+  </object>
+  <object id="25" name="furniture_20" type="furniture" x="128" y="272" width="16" height="16">
+   <properties>
+    <property name="item" value="mat"/>
+   </properties>
+  </object>
+  <object id="26" name="furniture_21" type="furniture" x="32" y="256" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+   </properties>
+  </object>
+  <object id="27" name="furniture_22" type="furniture" x="224" y="256" width="32" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="28" name="gym_exit" type="warp" x="128" y="288" width="16" height="16">
+   <properties>
+    <property name="to" value="brinemouth"/>
+    <property name="dest" value="gym_door"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="29" name="guide" type="sign" x="144" y="272" width="16" height="16">
+   <properties>
+    <property name="script" value="brine_gym_sign"/>
+   </properties>
+  </object>
+  <object id="30" name="pump_lower" type="sign" x="112" y="240" width="16" height="16">
+   <properties>
+    <property name="script" value="brine_pump"/>
+   </properties>
+  </object>
+  <object id="31" name="pump_middle" type="sign" x="128" y="144" width="16" height="16">
+   <properties>
+    <property name="script" value="brine_pump"/>
+   </properties>
+  </object>
+  <object id="32" name="nellie" type="npc" x="64" y="256" width="16" height="16">
+   <properties>
+    <property name="sprite" value="deckhand"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="nellie_gym"/>
+    <property name="trainer" value="nellie"/>
+    <property name="sight" value="2"/>
+   </properties>
+  </object>
+  <object id="33" name="kit" type="npc" x="160" y="144" width="16" height="16">
+   <properties>
+    <property name="sprite" value="deckhand"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="kit_gym"/>
+    <property name="trainer" value="kit"/>
+    <property name="sight" value="1"/>
+   </properties>
+  </object>
+  <object id="34" name="old_gil" type="npc" x="176" y="48" width="16" height="16">
+   <properties>
+    <property name="sprite" value="old_gil"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="old_gil_gym"/>
+   </properties>
+  </object>
+  <object id="35" name="gil_cloaked" type="npc" x="176" y="48" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="down"/>
+    <property name="hidden" value="true"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

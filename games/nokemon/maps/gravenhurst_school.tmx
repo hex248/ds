@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="15" height="12" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="30">
+ <properties>
+  <property name="display" value="Old School"/>
+  <property name="indoor" value="true"/>
+  <property name="border" value="void"/>
+  <property name="backdrop" value="classroom"/>
+  <property name="encounters" value="gravenhurst_school"/>
+  <property name="music" value="abandoned"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/gravenhurst_school.png" width="240" height="192"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room_1" type="room" x="16" y="0" width="208" height="192">
+   <properties>
+    <property name="doors" value="10"/>
+    <property name="wall" value="plaster"/>
+    <property name="wall_tint" value="stone"/>
+    <property name="dado" value="panelling"/>
+    <property name="dado_tint" value="wood"/>
+    <property name="floor" value="boards"/>
+    <property name="floor_tint" value="grey"/>
+    <property name="trim" value="dark"/>
+    <property name="damp" value="0.8"/>
+   </properties>
+  </object>
+  <object id="2" name="furniture_1" type="furniture" x="32" y="0" width="48" height="32">
+   <properties>
+    <property name="item" value="window"/>
+    <property name="view" value="fog"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_2" type="furniture" x="96" y="0" width="64" height="32">
+   <properties>
+    <property name="item" value="blackboard"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_3" type="furniture" x="176" y="32" width="32" height="16">
+   <properties>
+    <property name="item" value="cupboard"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_4" type="furniture" x="96" y="48" width="48" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="set" value="papers"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_5" type="furniture" x="48" y="80" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="48" y="96" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_7" type="furniture" x="112" y="80" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_8" type="furniture" x="112" y="96" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_9" type="furniture" x="160" y="80" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_10" type="furniture" x="160" y="96" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="12" name="furniture_11" type="furniture" x="48" y="128" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="13" name="furniture_12" type="furniture" x="48" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="14" name="furniture_13" type="furniture" x="112" y="128" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="15" name="furniture_14" type="furniture" x="112" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="16" name="furniture_15" type="furniture" x="160" y="128" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="17" name="furniture_16" type="furniture" x="160" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="wood" value="pine"/>
+   </properties>
+  </object>
+  <object id="18" name="furniture_17" type="furniture" x="32" y="32" width="48" height="16">
+   <properties>
+    <property name="item" value="coat_hooks"/>
+   </properties>
+  </object>
+  <object id="19" name="furniture_18" type="furniture" x="64" y="112" width="80" height="16">
+   <properties>
+    <property name="item" value="papers"/>
+   </properties>
+  </object>
+  <object id="20" name="furniture_19" type="furniture" x="64" y="144" width="64" height="32">
+   <properties>
+    <property name="item" value="papers"/>
+   </properties>
+  </object>
+  <object id="21" name="furniture_20" type="furniture" x="192" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="cobweb"/>
+    <property name="corner" value="right"/>
+   </properties>
+  </object>
+  <object id="22" name="encounter_1" type="encounter" x="64" y="160" width="64" height="16"/>
+  <object id="23" name="encounter_2" type="encounter" x="64" y="112" width="80" height="16"/>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="24" name="classroom_exit" type="warp" x="176" y="176" width="16" height="16">
+   <properties>
+    <property name="to" value="gravenhurst"/>
+    <property name="dest" value="school_return"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="25" name="register_6" type="sign" x="96" y="48" width="16" height="16">
+   <properties>
+    <property name="script" value="rollcall"/>
+   </properties>
+  </object>
+  <object id="26" name="register_7" type="sign" x="112" y="48" width="16" height="16">
+   <properties>
+    <property name="script" value="rollcall"/>
+   </properties>
+  </object>
+  <object id="27" name="register_8" type="sign" x="128" y="48" width="16" height="16">
+   <properties>
+    <property name="script" value="rollcall"/>
+   </properties>
+  </object>
+  <object id="28" name="blackboard" type="sign" x="112" y="16" width="16" height="16">
+   <properties>
+    <property name="script" value="school_blackboard"/>
+   </properties>
+  </object>
+  <object id="29" name="exercise_book" type="sign" x="176" y="80" width="16" height="16">
+   <properties>
+    <property name="script" value="school_note"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="34" height="30" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="54">
+ <properties>
+  <property name="display" value="Gravenhurst"/>
+  <property name="border" value="forest"/>
+  <property name="backdrop" value="town"/>
+  <property name="encounters" value="gravenhurst"/>
+  <property name="west" value="route2 1"/>
+  <property name="south" value="route3 18"/>
+  <property name="music" value="gravenhurst"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/gravenhurst.png" width="544" height="480"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="forest_1" type="forest" x="0" y="0">
+   <polygon points="0,0 544,0 544,64 480,48 416,48 400,32 272,32 224,48 128,32 80,80 0,80"/>
+  </object>
+  <object id="2" name="forest_2" type="forest" x="0" y="144">
+   <polygon points="0,0 48,0 64,64 48,112 80,176 64,256 112,320 0,336"/>
+  </object>
+  <object id="3" name="forest_3" type="forest" x="512" y="64">
+   <polygon points="0,0 32,0 32,416 -32,416 -16,320 -32,240 0,176"/>
+  </object>
+  <object id="4" name="forest_4" type="forest" x="0" y="448">
+   <polygon points="0,0 128,-16 192,0 256,-32 336,-16 384,16 384,32 0,32"/>
+  </object>
+  <object id="5" name="path_1" type="path" x="-16" y="112">
+   <properties>
+    <property name="width" value="32"/>
+   </properties>
+   <polyline points="0,0 80,0 104,32 104,80 160,96 208,112 256,144 320,160 384,208 448,288 448,384"/>
+  </object>
+  <object id="6" name="gravel_1" type="gravel" x="160" y="224">
+   <polygon points="0,0 80,-16 160,0 176,64 128,96 32,80 0,48"/>
+  </object>
+  <object id="7" name="path_2" type="path" x="136" y="280">
+   <properties>
+    <property name="width" value="16"/>
+   </properties>
+   <polyline points="0,0 0,24 24,32 72,8"/>
+  </object>
+  <object id="8" name="path_3" type="path" x="256" y="256">
+   <properties>
+    <property name="width" value="25"/>
+   </properties>
+   <polyline points="0,0 -16,-48 0,-80 8,-128 8,-160"/>
+  </object>
+  <object id="9" name="path_4" type="path" x="304" y="272">
+   <properties>
+    <property name="width" value="24"/>
+   </properties>
+   <polyline points="0,0 64,-16 112,-64 136,-112"/>
+  </object>
+  <object id="10" name="path_5" type="path" x="432" y="192">
+   <properties>
+    <property name="width" value="14"/>
+   </properties>
+   <polyline points="0,0 61,-16 67,-64 66,-96 40,-112"/>
+  </object>
+  <object id="11" name="wall_1" type="wall" x="120" y="184">
+   <polyline points="0,0 0,-128 272,-128 272,0 176,0"/>
+  </object>
+  <object id="12" name="wall_2" type="wall" x="120" y="184">
+   <polyline points="0,0 112,0"/>
+  </object>
+  <object id="13" name="house_1" type="house" x="192" y="64" width="144" height="64">
+   <properties>
+    <property name="style" value="chapel"/>
+    <property name="door" value="4"/>
+    <property name="windows" value="1,2,6,7"/>
+   </properties>
+  </object>
+  <object id="14" name="house_2" type="house" x="384" y="96" width="112" height="80">
+   <properties>
+    <property name="style" value="shut"/>
+    <property name="door" value="3"/>
+    <property name="windows" value="1,5"/>
+   </properties>
+  </object>
+  <object id="15" name="house_3" type="house" x="96" y="224" width="80" height="64">
+   <properties>
+    <property name="style" value="shop"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="16" name="house_4" type="house" x="96" y="336" width="80" height="64">
+   <properties>
+    <property name="style" value="home"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="17" name="house_5" type="house" x="240" y="336" width="80" height="64">
+   <properties>
+    <property name="style" value="home"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="18" name="house_6" type="house" x="400" y="272" width="80" height="64">
+   <properties>
+    <property name="style" value="home"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="19" name="tall_grass_1" type="tall_grass" x="128" y="80">
+   <properties>
+    <property name="kind" value="heather"/>
+   </properties>
+   <polygon points="0,0 48,0 48,64 16,80 0,64"/>
+  </object>
+  <object id="20" name="tall_grass_2" type="tall_grass" x="336" y="80">
+   <properties>
+    <property name="kind" value="heather"/>
+   </properties>
+   <polygon points="0,0 48,16 48,80 0,80"/>
+  </object>
+  <object id="21" name="gravestone_1" type="gravestone" x="152" y="88">
+   <point/>
+  </object>
+  <object id="22" name="gravestone_2" type="gravestone" x="152" y="136">
+   <point/>
+  </object>
+  <object id="23" name="gravestone_3" type="gravestone" x="168" y="152">
+   <point/>
+  </object>
+  <object id="24" name="gravestone_4" type="gravestone" x="344" y="104">
+   <point/>
+  </object>
+  <object id="25" name="gravestone_5" type="gravestone" x="360" y="152">
+   <point/>
+  </object>
+  <object id="26" name="gravestone_6" type="gravestone" x="376" y="120">
+   <point/>
+  </object>
+  <object id="27" name="yew_1" type="yew" x="136" y="72">
+   <point/>
+  </object>
+  <object id="28" name="yew_2" type="yew" x="184" y="104">
+   <point/>
+  </object>
+  <object id="29" name="yew_3" type="yew" x="376" y="88">
+   <point/>
+  </object>
+  <object id="30" name="yew_4" type="yew" x="344" y="168">
+   <point/>
+  </object>
+  <object id="31" name="yew_5" type="yew" x="88" y="312">
+   <point/>
+  </object>
+  <object id="32" name="yew_6" type="yew" x="344" y="392">
+   <point/>
+  </object>
+  <object id="33" name="lantern_1" type="lantern" x="248" y="280">
+   <point/>
+  </object>
+  <object id="34" name="signpost_1" type="signpost" x="72" y="104">
+   <point/>
+  </object>
+  <object id="35" name="signpost_2" type="signpost" x="424" y="424">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="36" name="lantern" type="sign" x="240" y="272" width="16" height="16">
+   <properties>
+    <property name="script" value="lantern"/>
+   </properties>
+  </object>
+  <object id="37" name="lantern_glow" type="light" x="240" y="272" width="16" height="16"/>
+  <object id="38" name="town_sign" type="sign" x="64" y="96" width="16" height="16">
+   <properties>
+    <property name="script" value="gravenhurst_sign"/>
+   </properties>
+  </object>
+  <object id="39" name="route3_sign" type="sign" x="416" y="416" width="16" height="16">
+   <properties>
+    <property name="script" value="gravenhurst_south"/>
+   </properties>
+  </object>
+  <object id="40" name="tea" type="sign" x="272" y="384" width="16" height="16">
+   <properties>
+    <property name="script" value="gravenhurst_home"/>
+   </properties>
+  </object>
+  <object id="41" name="chapel_door" type="warp" x="256" y="112" width="16" height="16">
+   <properties>
+    <property name="to" value="gravenhurst_chapel"/>
+    <property name="dest" value="chapel_exit"/>
+    <property name="exit" value="down"/>
+   </properties>
+  </object>
+  <object id="42" name="shop_door" type="warp" x="128" y="272" width="16" height="16">
+   <properties>
+    <property name="to" value="gravenhurst_shop"/>
+    <property name="dest" value="shop_exit"/>
+    <property name="exit" value="down"/>
+   </properties>
+  </object>
+  <object id="43" name="school_front" type="sign" x="432" y="160" width="16" height="16">
+   <properties>
+    <property name="script" value="school_front"/>
+   </properties>
+  </object>
+  <object id="44" name="school_board" type="sign" x="464" y="96" width="16" height="16">
+   <properties>
+    <property name="script" value="school_board"/>
+   </properties>
+  </object>
+  <object id="45" name="school_return" type="spot" x="464" y="80" width="16" height="16">
+   <properties>
+    <property name="facing" value="up"/>
+   </properties>
+  </object>
+  <object id="46" name="school_kid" type="npc" x="448" y="176" width="16" height="16">
+   <properties>
+    <property name="sprite" value="school_kid"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="school_kid_gravenhurst"/>
+   </properties>
+  </object>
+  <object id="47" name="vicar" type="npc" x="224" y="144" width="16" height="16">
+   <properties>
+    <property name="sprite" value="vicar"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="gravenhurst_vicar"/>
+   </properties>
+  </object>
+  <object id="48" name="gravedigger" type="npc" x="352" y="128" width="16" height="16">
+   <properties>
+    <property name="sprite" value="gravedigger"/>
+    <property name="facing" value="left"/>
+    <property name="script" value="gravenhurst_gravedigger"/>
+   </properties>
+  </object>
+  <object id="49" name="cloak_grave_name" type="npc" x="208" y="160" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_grave_name"/>
+    <property name="show_if" value="badge_vigil"/>
+    <property name="hide_if" value="game_finished"/>
+    <property name="night_only" value="false"/>
+   </properties>
+  </object>
+  <object id="50" name="cloak_school_eaves" type="npc" x="480" y="128" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_school_eaves"/>
+    <property name="show_if" value="badge_vigil"/>
+    <property name="hide_if" value="game_finished"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="51" name="cloak_grave_hush" type="npc" x="192" y="160" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_grave_hush"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="52" name="cloak_grave_bell" type="npc" x="304" y="160" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="cloak_grave_bell"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="53" name="spade" type="npc" x="304" y="144" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_spade"/>
+    <property name="script" value="gravenhurst_spade"/>
+    <property name="facing" value="down"/>
+    <property name="show_if" value="world_empty"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

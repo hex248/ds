@@ -1,0 +1,41 @@
+# route 1: north out of hollowmere, towards wirefield
+
+script route1_sign
+  say "Route 1\nNorth: Wirefield. South: Hollowmere."
+  end
+
+script route1_north_sign
+  say "Route 1\nNorth: Wirefield."
+  end
+
+# the trainers
+
+script wren
+  face
+  beaten wren wren_done
+  say "Mind the lamp! I've been out here since dusk waiting for them to come to it."
+  say "You'll do while I wait."
+  battle wren
+wren_done:
+  say "They only come to a light that's off. Don't ask me how they know."
+  end
+
+script hal
+  face
+  beaten hal hal_done
+  say "Wirefield's just up the road. I walk to the town sign every morning and back."
+  say "Keeps the legs going. So do battles."
+  battle hal
+hal_done:
+  say "The fog's thicker up by the wires. Thicker every week, I'd say."
+  end
+
+script alma
+  face
+  beaten alma alma_done
+  say "Shh! Seven magpies on that branch. Seven's for a secret never to be told."
+  say "Now there's none. Thanks for that. Let's battle."
+  battle alma
+alma_done:
+  say "I count them every morning. There's always one more than yesterday."
+  end

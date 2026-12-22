@@ -1,0 +1,199 @@
+# brinemouth: the working harbour, the pump house and the drowned chapel
+
+script brinemouth_sign
+  say "Brinemouth\nFish market and quay this way. Gravenhurst up the cliff road."
+  end
+
+script brinemouth_market
+  face
+  say "Best get your jars before the tide turns. It's surprising what gets left behind."
+  shop brinemouth
+  end
+
+script brinemouth_fishwife
+  face
+  say "Gil taught half of us to swim. The other half he taught to keep out of the water."
+  say "I used to hear the chapel bell from here. Now I hear it with my head under."
+  end
+
+script brinemouth_fisher
+  face
+  say "A silver fish jumped over the line this morning. It hadn't got wet."
+  end
+
+script brinemouth_route4
+  if badge_tide brinemouth_route4_tide
+  say "Coast road closed. Speak to Old Gil at the pump house."
+  end
+brinemouth_route4_tide:
+  say "The coast road runs west to Greywash."
+  end
+
+script brinemouth_tide
+  iflowtide brinemouth_tide_low
+  say "High tide. The causeway is under water."
+  say "It lies dry from five to eight, morning and evening. The raised walk is the way back."
+  end
+brinemouth_tide_low:
+  say "Low tide. The causeway is showing. If it goes under, use the raised walk to come back."
+  end
+
+script brinemouth_widow
+  face
+  if lighthouse_key widow_done
+  say "That's my husband's chart. He kept the lighthouse, back when you could see the light from here."
+  say "He always kept the key on its own hook. Take it. It hasn't done me much good."
+  set lighthouse_key
+  say "You got the lighthouse key!"
+  end
+widow_done:
+  say "If you go up there, listen before you open the door. He always did."
+  end
+
+script brine_pump
+  if brine_lower_drained brine_pump_upper
+  set brine_lower_drained
+  say "The lower pool drains. Water rises in the upper pool."
+  end
+brine_pump_upper:
+  clear brine_lower_drained
+  say "The upper pool drains. Water rises in the lower pool."
+  end
+
+script brine_gym_sign
+  say "One pump serves both pools. When one drains, the other fills."
+  say "The exposed planks are slick. Line yourself up with the dry landing before stepping on."
+  end
+
+script nellie_gym
+  face
+  beaten nellie nellie_done
+  say "Mind your footing! You've time for a battle while the pump warms up."
+  battle nellie
+nellie_done:
+  say "Work the lower switch to get across the first pool."
+  end
+
+script kit_gym
+  face
+  beaten kit kit_done
+  say "I hope you've a good grip. The floor's dry only where I'm standing."
+  battle kit
+kit_done:
+  say "Pump it back the other way before you try the upper planks."
+  end
+
+script old_gil_gym
+  face
+  if badge_tide old_gil_gym_done
+  say "You made it across dry, more or less! Old Gil. You may know me from the jetty."
+  say "There are good things under this harbour. Come on, then. Let's see how they take to you."
+  battle old_gil
+  set badge_tide
+  say "You got the Tide Badge!"
+  say "The coast road's yours. Keep to the stones when the sea starts talking."
+  end
+old_gil_gym_done:
+  if game_finished gil_after
+  if keeper_log_read gil_answers
+  say "Funny thing. That lighthouse has been dark for years, and some nights I still see it lit."
+  say "The keeper's widow has his key. Go up and read the last page of his log, would you?"
+  say "Then come and tell me what it says."
+  end
+gil_answers:
+  run gil_turns
+gil_after:
+  say "Best night's sleep I've had in years, {name}. And I woke up in a field."
+  say "I've still got the voice, mind. I'm giving it to the choir."
+  end
+
+# the finale begins: gil was the one answering. the lights dip, and he's in a cloak
+script gil_turns
+  say "You've read it, then. The last page."
+  look old_gil up
+  wait 50
+  say "I've got a voice that carries. Everyone says so."
+  say "It was calling every night, {name}, and nobody was answering. It seemed rude."
+  music none
+  fadeout 20
+  hide old_gil
+  show gil_cloaked
+  sting reveal
+  wait 65
+  fadein 20
+  wait 40
+  say "Ha."
+  wait 30
+  say "Ha ha. Ha ha ha ha!"
+  say "Meet me at the beach..."
+  wait 20
+  fadeout 90
+  set world_empty
+  hide gil_cloaked
+  hide nellie
+  hide kit
+  wait 120
+  fadein 90
+  wait 30
+  say "The pump has stopped. There's nobody here."
+  end
+
+script brinemouth_market_empty
+  say "Nobody's behind the counter. A card on the scales says: Take what you need. Leave what you can."
+  shop brinemouth
+  end
+
+script brinemouth_basket
+  say "The fishwife's basket, on its side. The fish are fresh. Every one of them is facing the sea."
+  end
+
+script drowned_door
+  iflowtide drowned_enter
+  say "The sea presses against the chapel door. Come back at low tide."
+  end
+drowned_enter:
+  clear psalmon_resting
+  clear hagstone_resting
+  warp brinemouth_chapel chapel_exit
+  end
+
+script psalmon_chapel
+  if psalmon_caught psalmon_quiet
+  if psalmon_resting psalmon_quiet
+  say "A note comes out of the empty font. It holds, even after you stop breathing."
+  wildbattle psalmon 28
+  caught psalmon_taken
+  won psalmon_felled
+  end
+psalmon_taken:
+  set psalmon_caught
+  say "The note cuts off. Water beads on the inside of the jar."
+  end
+psalmon_felled:
+  set psalmon_resting
+psalmon_quiet:
+  say "There's nothing in the font but a little salt water."
+  end
+
+script hagstone_chapel
+  if hagstone_caught hagstone_quiet
+  if hagstone_resting hagstone_quiet
+  say "A holed stone sits beneath the window. Something on the other side blinks first."
+  wildbattle hagstone 29
+  caught hagstone_taken
+  won hagstone_felled
+  end
+hagstone_taken:
+  set hagstone_caught
+  say "The hole in the stone looks empty now, even when you hold it to the light."
+  end
+hagstone_felled:
+  set hagstone_resting
+hagstone_quiet:
+  say "The salt has left a ring on the sill."
+  end
+
+script drowned_note
+  say "A note in a tin. At first we could only hear it at low tide. Now some of us hear it in our sleep."
+  whisper "the tide no longer waits for the moon"
+  end

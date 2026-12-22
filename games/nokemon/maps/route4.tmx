@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="60" height="44" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="48">
+ <properties>
+  <property name="display" value="Route 4"/>
+  <property name="border" value="water"/>
+  <property name="backdrop" value="shore"/>
+  <property name="encounters" value="route4_dunes"/>
+  <property name="pool_encounters" value="route4_salt_pools"/>
+  <property name="west" value="greywash_shore 26"/>
+  <property name="west_locked" value="badge_tide"/>
+  <property name="east" value="brinemouth -21"/>
+  <property name="east_locked" value="badge_tide"/>
+  <property name="music" value="road"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/route4.png" width="960" height="704"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="forest_1" type="forest" x="0" y="0">
+   <polygon points="0,0 896,0 880,48 800,64 752,96 704,96 656,160 576,192 512,240 432,272 400,336 320,352 272,400 208,432 144,464 80,480 0,512"/>
+  </object>
+  <object id="2" name="forest_2" type="forest" x="912" y="0">
+   <polygon points="0,0 48,0 48,32 0,32"/>
+  </object>
+  <object id="3" name="sand_1" type="sand" x="0" y="528">
+   <polygon points="0,0 112,-16 192,-64 272,-96 352,-128 432,-192 528,-256 624,-288 720,-368 832,-400 912,-464 960,-464 960,176 0,176"/>
+  </object>
+  <object id="4" name="sea_1" type="sea" x="0" y="656">
+   <polygon points="0,0 80,0 160,-32 224,-32 304,-96 368,-112 432,-176 496,-192 560,-240 640,-240 688,-288 752,-336 800,-368 848,-448 896,-480 960,-512 992,-512 992,80 -32,80 -32,0"/>
+  </object>
+  <object id="5" name="path_1" type="path" x="-16" y="592">
+   <properties>
+    <property name="width" value="25"/>
+   </properties>
+   <polyline points="0,0 80,0 144,-32 208,-32 272,-64 336,-80 400,-144 480,-208 544,-224 608,-272 688,-304 768,-368 816,-416 880,-480 944,-528 992,-528"/>
+  </object>
+  <object id="6" name="path_2" type="path" x="384" y="448">
+   <properties>
+    <property name="width" value="14"/>
+   </properties>
+   <polyline points="0,0 -64,-16 -144,32 -176,80"/>
+  </object>
+  <object id="7" name="path_3" type="path" x="624" y="304">
+   <properties>
+    <property name="width" value="15"/>
+   </properties>
+   <polyline points="0,0 48,16 48,64 32,96 16,128"/>
+  </object>
+  <object id="8" name="wall_1" type="wall" x="40" y="632">
+   <polyline points="0,0 112,0 112,-16 192,-16 192,-32 240,-32"/>
+  </object>
+  <object id="9" name="wall_2" type="wall" x="312" y="568">
+   <polyline points="0,0 48,0 48,-32 96,-32 96,-64 128,-64"/>
+  </object>
+  <object id="10" name="wall_3" type="wall" x="456" y="472">
+   <polyline points="0,0 48,0 48,-32 128,-32"/>
+  </object>
+  <object id="11" name="wall_4" type="wall" x="744" y="312">
+   <polyline points="0,0 32,0 32,-32 64,-32"/>
+  </object>
+  <object id="12" name="rock_pool_1" type="rock_pool" x="176" y="480">
+   <polygon points="0,0 64,-32 128,-56 176,-48 176,-16 112,16 80,48 16,48 -8,32"/>
+  </object>
+  <object id="13" name="rock_pool_2" type="rock_pool" x="464" y="304">
+   <polygon points="0,0 64,-24 128,-48 176,-40 176,-16 112,16 64,32 16,40"/>
+  </object>
+  <object id="14" name="rock_pool_3" type="rock_pool" x="704" y="304">
+   <polygon points="0,0 32,-8 64,-48 80,-56 96,-48 64,0 16,32"/>
+  </object>
+  <object id="15" name="dune_grass_1" type="dune_grass" x="16" y="528">
+   <polygon points="0,0 80,-24 128,-32 128,8 80,32 16,32"/>
+  </object>
+  <object id="16" name="dune_grass_2" type="dune_grass" x="384" y="368">
+   <polygon points="0,0 64,-48 112,-48 112,-16 48,16 16,48"/>
+  </object>
+  <object id="17" name="dune_grass_3" type="dune_grass" x="576" y="368">
+   <polygon points="0,0 32,-32 64,-32 64,16 48,32 0,32"/>
+  </object>
+  <object id="18" name="dune_grass_4" type="dune_grass" x="800" y="128">
+   <polygon points="0,0 64,-40 96,-32 80,0 32,32 0,32"/>
+  </object>
+  <object id="19" name="dune_grass_5" type="dune_grass" x="832" y="208">
+   <polygon points="0,0 32,-32 64,-32 48,0 16,32 -16,32"/>
+  </object>
+  <object id="20" name="pine_1" type="pine" x="88" y="536">
+   <point/>
+  </object>
+  <object id="21" name="pine_2" type="pine" x="168" y="536">
+   <point/>
+  </object>
+  <object id="22" name="pine_3" type="pine" x="376" y="408">
+   <point/>
+  </object>
+  <object id="23" name="pine_4" type="pine" x="440" y="392">
+   <point/>
+  </object>
+  <object id="24" name="pine_5" type="pine" x="584" y="360">
+   <point/>
+  </object>
+  <object id="25" name="pine_6" type="pine" x="712" y="216">
+   <point/>
+  </object>
+  <object id="26" name="pine_7" type="pine" x="840" y="104">
+   <point/>
+  </object>
+  <object id="27" name="pine_8" type="pine" x="936" y="120">
+   <point/>
+  </object>
+  <object id="28" name="rock_1" type="rock" x="56" y="616">
+   <point/>
+  </object>
+  <object id="29" name="rock_2" type="rock" x="168" y="600">
+   <point/>
+  </object>
+  <object id="30" name="rock_3" type="rock" x="376" y="520">
+   <point/>
+  </object>
+  <object id="31" name="rock_4" type="rock" x="520" y="424">
+   <point/>
+  </object>
+  <object id="32" name="rock_5" type="rock" x="568" y="408">
+   <point/>
+  </object>
+  <object id="33" name="rock_6" type="rock" x="728" y="280">
+   <point/>
+  </object>
+  <object id="34" name="rock_7" type="rock" x="872" y="184">
+   <point/>
+  </object>
+  <object id="35" name="rock_8" type="rock" x="936" y="136">
+   <point/>
+  </object>
+  <object id="36" name="house_1" type="house" x="656" y="208" width="80" height="64">
+   <properties>
+    <property name="style" value="shut"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="37" name="steps_1" type="steps" x="640" y="384" width="48" height="32"/>
+  <object id="38" name="boardwalk_1" type="boardwalk" x="640" y="416" width="48" height="48">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="39" name="signpost_1" type="signpost" x="56" y="584">
+   <point/>
+  </object>
+  <object id="40" name="signpost_2" type="signpost" x="904" y="88">
+   <point/>
+  </object>
+  <object id="41" name="signpost_3" type="signpost" x="696" y="376">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="42" name="greywash_sign" type="sign" x="48" y="576" width="16" height="16">
+   <properties>
+    <property name="script" value="route4_west"/>
+   </properties>
+  </object>
+  <object id="43" name="brinemouth_sign" type="sign" x="896" y="80" width="16" height="16">
+   <properties>
+    <property name="script" value="route4_east"/>
+   </properties>
+  </object>
+  <object id="44" name="lifeboat_slip" type="sign" x="688" y="368" width="16" height="16">
+   <properties>
+    <property name="script" value="route4_slip"/>
+   </properties>
+  </object>
+  <object id="45" name="boathouse" type="sign" x="688" y="256" width="16" height="16">
+   <properties>
+    <property name="script" value="route4_boathouse"/>
+   </properties>
+  </object>
+  <object id="46" name="ossie" type="npc" x="128" y="544" width="16" height="16">
+   <properties>
+    <property name="sprite" value="beachcomber"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="ossie"/>
+    <property name="trainer" value="ossie"/>
+    <property name="sight" value="3"/>
+   </properties>
+  </object>
+  <object id="47" name="netta" type="npc" x="528" y="384" width="16" height="16">
+   <properties>
+    <property name="sprite" value="fisher"/>
+    <property name="facing" value="up"/>
+    <property name="script" value="netta"/>
+    <property name="trainer" value="netta"/>
+    <property name="sight" value="3"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

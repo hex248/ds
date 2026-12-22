@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="15" height="18" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="34">
+ <properties>
+  <property name="indoor" value="true"/>
+  <property name="border" value="void"/>
+  <property name="backdrop" value="chapel"/>
+  <property name="candlelit" value="true"/>
+  <property name="music" value="gravenhurst"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/gravenhurst_chapel.png" width="240" height="288"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room_1" type="room" x="16" y="0" width="208" height="288">
+   <properties>
+    <property name="doors" value="6"/>
+    <property name="wall" value="stone"/>
+    <property name="wall_tint" value="slate"/>
+    <property name="floor" value="flagstones"/>
+    <property name="floor_tint" value="stone"/>
+    <property name="damp" value="0.3"/>
+   </properties>
+  </object>
+  <object id="2" name="furniture_1" type="furniture" x="96" y="0" width="48" height="32">
+   <properties>
+    <property name="item" value="window"/>
+    <property name="view" value="stained"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_2" type="furniture" x="96" y="48" width="48" height="16">
+   <properties>
+    <property name="item" value="altar"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_3" type="furniture" x="96" y="64" width="48" height="32">
+   <properties>
+    <property name="item" value="rug"/>
+    <property name="tint" value="wine"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_4" type="furniture" x="64" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="hymn_board"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_5" type="furniture" x="160" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="wreaths"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="16" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="tall_clock"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_7" type="furniture" x="192" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="fern"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_8" type="furniture" x="64" y="64" width="16" height="32">
+   <properties>
+    <property name="item" value="grave_slab"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_9" type="furniture" x="176" y="64" width="16" height="32">
+   <properties>
+    <property name="item" value="grave_slab"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_10" type="furniture" x="144" y="176" width="16" height="32">
+   <properties>
+    <property name="item" value="grave_slab"/>
+   </properties>
+  </object>
+  <object id="12" name="furniture_11" type="furniture" x="48" y="240" width="16" height="32">
+   <properties>
+    <property name="item" value="grave_slab"/>
+   </properties>
+  </object>
+  <object id="13" name="furniture_12" type="furniture" x="176" y="240" width="16" height="32">
+   <properties>
+    <property name="item" value="grave_slab"/>
+   </properties>
+  </object>
+  <object id="14" name="furniture_13" type="furniture" x="32" y="160" width="16" height="32">
+   <properties>
+    <property name="item" value="grave_slab"/>
+   </properties>
+  </object>
+  <object id="15" name="furniture_14" type="furniture" x="48" y="112" width="64" height="16">
+   <properties>
+    <property name="item" value="pew"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="16" name="furniture_15" type="furniture" x="160" y="112" width="48" height="16">
+   <properties>
+    <property name="item" value="pew"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="17" name="furniture_16" type="furniture" x="80" y="160" width="64" height="16">
+   <properties>
+    <property name="item" value="pew"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="18" name="furniture_17" type="furniture" x="176" y="160" width="32" height="16">
+   <properties>
+    <property name="item" value="pew"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="19" name="furniture_18" type="furniture" x="32" y="208" width="64" height="16">
+   <properties>
+    <property name="item" value="pew"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="20" name="furniture_19" type="furniture" x="128" y="208" width="48" height="16">
+   <properties>
+    <property name="item" value="pew"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="21" name="furniture_20" type="furniture" x="112" y="240" width="16" height="16">
+   <properties>
+    <property name="item" value="candle_stand"/>
+   </properties>
+  </object>
+  <object id="22" name="furniture_21" type="furniture" x="96" y="192" width="16" height="16">
+   <properties>
+    <property name="item" value="candle_stand"/>
+   </properties>
+  </object>
+  <object id="23" name="furniture_22" type="furniture" x="144" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="candle_stand"/>
+   </properties>
+  </object>
+  <object id="24" name="furniture_23" type="furniture" x="128" y="96" width="16" height="16">
+   <properties>
+    <property name="item" value="candle_stand"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="25" name="candle_1" type="candle" x="112" y="240" width="16" height="16"/>
+  <object id="26" name="candle_2" type="candle" x="96" y="192" width="16" height="16"/>
+  <object id="27" name="candle_3" type="candle" x="144" y="144" width="16" height="16"/>
+  <object id="28" name="candle_4" type="candle" x="128" y="96" width="16" height="16"/>
+  <object id="29" name="chapel_exit" type="warp" x="112" y="272" width="16" height="16">
+   <properties>
+    <property name="to" value="gravenhurst"/>
+    <property name="dest" value="chapel_door"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="30" name="guide" type="sign" x="112" y="240" width="16" height="16">
+   <properties>
+    <property name="script" value="chapel_guide"/>
+   </properties>
+  </object>
+  <object id="31" name="iris" type="npc" x="160" y="192" width="16" height="16">
+   <properties>
+    <property name="sprite" value="acolyte"/>
+    <property name="facing" value="left"/>
+    <property name="script" value="iris_chapel"/>
+    <property name="trainer" value="iris"/>
+    <property name="sight" value="3"/>
+   </properties>
+  </object>
+  <object id="32" name="rowena" type="npc" x="96" y="128" width="16" height="16">
+   <properties>
+    <property name="sprite" value="acolyte"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="rowena_chapel"/>
+    <property name="trainer" value="rowena"/>
+    <property name="sight" value="3"/>
+   </properties>
+  </object>
+  <object id="33" name="willow" type="npc" x="112" y="64" width="16" height="16">
+   <properties>
+    <property name="sprite" value="willow"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="willow"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

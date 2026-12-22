@@ -1,0 +1,731 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nokémon art bible</title>
+<style>
+  body { background: #0e0d14; color: #c5bdac; font: 14px/1.5 ui-monospace, monospace; margin: 0; }
+  header { position: sticky; top: 0; z-index: 1; background: #0e0d14; border-bottom: 1px solid #29204a; padding: 12px 24px; }
+  h1 { font-size: 18px; margin: 0 0 6px; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px; }
+  nav a { color: #ac9c7b; text-decoration: none; padding: 3px 10px; border: 1px solid #29204a; }
+  nav a:hover { color: #e6ac4a; }
+  nav a.on { color: #0e0d14; background: #e6ac4a; border-color: #e6ac4a; }
+  nav a.review { border-color: #5a8b52; }
+  main { margin: 0 24px 48px; max-width: 1500px; }
+  section { display: none; }
+  section.on { display: block; }
+  h2 { font-size: 16px; margin: 24px 0 4px; color: #e6ac4a; }
+  h3 { font-size: 14px; margin: 20px 0 4px; color: #c5bdac; scroll-margin-top: 90px; }
+  p { margin: 0 0 10px; color: #ac9c7b; }
+  img { image-rendering: pixelated; max-width: 100%; border: 1px solid #29204a; background: #181829; display: block; margin-bottom: 8px; }
+  .new { color: #5a8b52; }
+  .sounds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sounds button { font: inherit; color: #c5bdac; background: #181829; border: 1px solid #29204a; padding: 8px 12px; cursor: pointer; }
+  .sounds button:hover { border-color: #e6ac4a; }
+  audio { display: block; margin: 0 0 14px; width: min(100%, 480px); }
+  .toc { margin: 0 0 12px; }
+  .toc a { color: #ac9c7b; margin-right: 12px; }
+</style>
+<header>
+<h1>Nokémon art bible</h1>
+<nav>
+  <a href="#review" class="review">For review</a>
+  <a href="#palette">Palette</a>
+  <a href="#people">People</a>
+  <a href="#monsters">Monsters</a>
+  <a href="#roster">Roster</a>
+  <a href="#maps">Maps</a>
+  <a href="#interiors">Interiors</a>
+  <a href="#battle">Battle</a>
+  <a href="#ui">UI</a>
+  <a href="#music">Music</a>
+</nav>
+</header>
+<main>
+
+<section data-page="review">
+<h2>For review</h2>
+<p>What's waiting for your approval. Once approved, a piece moves to its own page.</p>
+<p>Nothing waiting right now.</p>
+</section>
+
+<section data-page="palette">
+<h2>Master palette</h2>
+<p>Hue-shifted ramps, snapped to GBA 15-bit colour. Cloak purple and abyss red are reserved; the surf ramp is only for the sea's foam, which the game cycles.</p>
+<img src="palette.png">
+</section>
+
+<section data-page="people">
+<h2>People</h2>
+<p class="toc"><a href="#people/player">Player</a><a href="#people/edith">Edith</a><a href="#people/route1">Route 1's trainers</a><a href="#people/gym">The gym's people</a><a href="#people/town">The townsfolk</a><a href="#people/m6">Milestone 6's people</a><a href="#people/portraits">Battle portraits</a><a href="#people/cloak">Cloaked figure</a><a href="#people/whispers">Decoding the whispers</a><a href="#people/gil-turns">Gil's turn</a><a href="#people/empty">The empty world</a><a href="#people/beach">The beach</a><a href="#people/ending">The ending</a></p>
+<h3 id="people/player">Player</h3>
+<p>Front, back and side: idle plus two steps each. Strap across the chest, no bag.</p>
+<img src="player.png">
+<p>Walk loop:</p>
+<img src="player-walk.gif">
+<p>The battle back sprite: idle, wind-up, release and follow-through, traced from our own posed 3D figure:</p>
+<img src="people.png">
+<p>Throw loop:</p>
+<img src="throw.gif">
+<p>The name-screen portrait, 64x80, traced from the same 3D figure in a front 3/4 view:</p>
+<img src="portrait.png">
+<h3 id="people/edith">Edith</h3>
+<p>Front, back and side, standing and two steps each, with the cloaked figure below her:</p>
+<img src="edith-cloak.png">
+<h3 id="people/route1">Route 1's trainers</h3>
+<p>Each is the player's body (first row, for comparison) dressed as someone else, so they all get front, back and side views with walking frames. Alma the birdwatcher: olive bucket hat and anorak, binoculars, a plait. Wren the moth catcher: a kid in a jumper, shorts and wellies, holding up a moth net. Hal the rambler: a flat cap, grey moustache and beard, a waterproof and a big rucksack with a bedroll. Shown at 5x, then at 1x and 2x in the grass.</p>
+<img src="people-route1.png">
+<p>Walking: down, sideways and up.</p>
+<img src="people-route1-walk.gif">
+<h3 id="people/gym">The gym's people</h3>
+<p>Dressed on the player's body (first row) like Route 1's trainers. The lineworkers (Pell, Rhys and Nell share this one): a cream hard hat, a hi-vis vest with a reflective stripe over navy overalls, a tool belt. Lizzy: a pale bob with goggles pushed up (their lenses lit), a slate boiler suit, a cable across her chest coiled at her hip. Shown at 5x, then at 1x and 2x in the grass.</p>
+<img src="people-gym.png">
+<p>Walking: down, sideways and up.</p>
+<img src="people-gym-walk.gif">
+<h3 id="people/town">The townsfolk</h3>
+<p>Dressed on the player's body (first row). In order: the player's father (neat dark hair, stubble, a knit jumper); the villager, Hollowmere's gate and Wirefield's gardener (a headscarf, a cardigan, a long skirt); the shop clerk (a side parting, a moustache, an apron); the guard (a peaked cap with a brass badge, a greatcoat with brass buttons); townsfolk A, the lineman and Hollowmere's south gate (a ribbed beanie, a work jacket, jeans); townsfolk B, the radio listener and the gym's guide (long hair, headphones on, a green cardigan); townsfolk C, the child and the shopper (pigtails, a striped top, dungarees, three pixels shorter); townsfolk D, new, Wirefield's walker, who was wearing the father's sprite (an old man, bald with a white fringe, a long coat and a scarf).</p>
+<img src="people-town.png">
+<p>Walking: down, sideways and up.</p>
+<img src="people-town-walk.gif">
+<h3 id="people/m6">Milestone 6's people</h3>
+<p>The nine new trainer classes (peat cutter, hedger, acolyte, gravedigger, climber, fossil hunter, deckhand, fisher, beachcomber), Willow (a young verger in a high-collared cassock, iron keys, a lit taper) and Old Gil (a grandad fisherman: white beard, navy jumper, yellow oilskins, a pipe), with their battle portraits; and four townsfolk: the vicar, the school kid, the fishwife and the keeper's widow. Per place: <a href="people-route2.png">Route 2</a>, <a href="people-gravenhurst.png">Gravenhurst</a>, <a href="people-route3.png">Route 3</a>, <a href="people-brinemouth.png">Brinemouth</a>.</p>
+<img src="people-m6.png">
+<h3 id="people/portraits">Battle portraits</h3>
+<p>Now 64x96 (shown in battle as a 64x64 sprite over a 64x32 one): the whole figure, as gen 3 shows a trainer. Traced from our own 3D figure, re-dressed for each (simple meshes for hats, hair, the beard, the rucksack, binoculars and the net) and given gen 3's proportions: thicker limbs, a bigger head. Wren has a child's proportions and stands lower. Alma looks up through her binoculars; Wren holds the moth net up; Hal leans on his stick, rucksack and bedroll on his back. The lineworker has a hand on his hip and a coil of cable; Lizzy holds up a lit bulb, goggles pushed up; Edith holds out a monster jar (the intro uses hers too). Shown at 4x, then at 1x and 2x in the grass.</p>
+<img src="trainers.png">
+<h3 id="people/cloak">Cloaked figure</h3>
+<p>Back and front:</p>
+<img src="cloak.png">
+<p>The first figure is down the beach at Greywash. Later sightings are tied to the badges and the time of day, from a figure at Wirefield's radio station to little night gatherings by the quay and the churchyard.</p>
+<img src="cloak-first-sighting.png" alt="The first cloaked figure at Greywash Shore">
+<img src="cloak-after-filament.png" alt="A cloaked figure beside the Wirefield radio station after the Filament Badge">
+<img src="cloak-quay-night.png" alt="Three cloaked figures on the quay in Brinemouth at night">
+<img src="cloak-quay-morning.png" alt="Only one cloaked figure remains on the quay in the morning">
+<h3 id="people/whispers">Decoding the whispers</h3>
+<p>The station log gives one worked example. Optional notes in the old school, drowned chapel and lighthouse connect the voices to sleep and the tide. The keeper's last entry hints that someone ashore has started to answer.</p>
+<img src="cloak-radio-note-2.png" alt="The phrase copied from the broadcast: ew raeh eht aes">
+<img src="cloak-radio-note-3.png" alt="The radio log gives the plain reading: We hear the sea">
+<h3 id="people/gil-turns">Gil's turn</h3>
+<p>Once you have the Tide Badge, Gil asks you to read the last page of the keeper's log. When you come back, he admits he's the one who has been answering. The lights dip, he's in a cloak, and you black out.</p>
+<img src="fin-gil-2.png" alt="Gil turns his back and says he has been answering the voice">
+<img src="fin-gil-3.png" alt="Gil, now cloaked, says: Meet me at the beach">
+<img src="fin-gil-7.png" alt="You wake alone in the pump house">
+<h3 id="people/empty">The empty world</h3>
+<p>Everyone has gone. Shops are self-service and the lanterns still heal. Each town has one thing left where its owner stood:</p>
+<img src="props.png" alt="The spade, boots, basket and slippers">
+<img src="fin-trace-gravenhurst.png" alt="The gravedigger's spade in Gravenhurst">
+<img src="fin-trace-wirefield.png" alt="The lineman's boots in Wirefield">
+<img src="fin-trace-brinemouth.png" alt="The fishwife's basket in Brinemouth">
+<img src="fin-trace-hollowmere.png" alt="Dad's slippers beside the boardwalk to the shore">
+<img src="fin-home.png" alt="Home without Dad">
+<img src="fin-shop.png" alt="The self-service shop in Wirefield">
+<h3 id="people/beach">The finale: the beach</h3>
+<p>Once the world has emptied, everyone is at Greywash Shore, some cloaked and some not, with Gil closest to the water, his hood down. Coming from Hollowmere or from Route 4 sets it off.</p>
+<img src="beach-gathering.png"> <img src="beach-gil.png">
+<p>The sand shakes, the screen goes black, and it comes up lamp first, still asleep. It roars, then talks in its sleep, in the cloaks' backwards speech:</p>
+<img src="beach-rising.gif">
+<p>Back on the beach, seen from behind. Everyone uncloaked starts, then backs away without turning round, until only Dad is left:</p>
+<img src="beach-back.png"> <img src="beach-gone.png">
+<p>You walk to it on your own, past Dad's shout, to Gil's "LET THE BATTLE COMMENCE!!!" Coming back after a loss skips straight to the walk.</p>
+<img src="beach-dad.png">
+<h3 id="people/ending">The ending</h3>
+<p>It has gone under for good. The cloaks look round, nobody knows why they're there, and off they come. Then everyone walks home, and Dad goes to put the kettle on.</p>
+<img src="ending-why.png"> <img src="ending-cloaks-off.png">
+<p>The sun comes up. You dance with each of your party in turn while the credits rise out of the sea (hold A to hurry them), then all together:</p>
+<img src="ending-dance.gif"> <img src="ending-together.gif">
+<p>The dance: four new poses of the 3D figure, traced like the trainers' portraits.</p>
+<img src="dance.png">
+<p>You wake at home the next morning, the cloaks gone everywhere. At night Deepcaller sleeps in the bay at Greywash, calm, and can be caught.</p>
+<img src="ending-bay.png"> <img src="ending-battle.png">
+<img src="monster-deepcaller.png">
+</section>
+
+<section data-page="monsters">
+<h2>Monsters</h2>
+<p><a href="#monsters/lineup">The whole cast</a> <a href="#monsters/dex">The rest of the dex</a></p>
+<p>Stage 1, head-on, 96x96. Fog-frog (Water), lantern-tailed newt (Fire), moss-backed mole (Grass).</p>
+<img src="starters.png">
+<p>Fog-frog breathing:</p>
+<img src="fogfrog.png">
+<img src="fogfrog.gif">
+<p>The starters' back sprites, 64x64, beside their fronts' breathing frame:</p>
+<img src="backs.png">
+<h3 id="monsters/moldermole">#2 Moldermole</h3>
+<p>Mossling's evolution. It sits up now like a small bear, and its moss has grown into a shaggy cloak hanging from its crown over its shoulders and down its back, ragged strands at the hem, toadstools all through it. The same grey-violet fur, pink star-nose and no eyes. Its spade hands rest at its sides with claws longer than Mossling's, curving inwards and hanging to the ground. From behind it's all cloak. Shown beside Mossling, then at 1x and 2x on the marsh backdrop where battle places it.</p>
+<img src="monster-moldermole.png">
+<h3 id="monsters/barrowking">#3 Barrowking</h3>
+<p>Moldermole's evolution. Down on all fours again under a grassy burial mound on its back, ringed by eleven small standing stones like a crown, with a stone doorway in the mound's face, dark inside. The same grey-violet fur and pink star-nose, no eyes; the snout pokes out under the mound and the spade hands are planted wide, claws dug in. It's drawn low and wide so the crown fits the screen above the foe's pad (a first, taller draft lost its stones off the top). From behind: the mound and its ring of stones, hind feet below. Shown after its line, then in battle.</p>
+<img src="monster-barrowking.png">
+<h3 id="monsters/cindernewt">#5 Cindernewt</h3>
+<p>Ashling's evolution, drawn three-quarters on so its length shows: longer and leaner, low to the ground, the same glossy eyes in a flat wide head, ember spots down its throat and flank, and fingers longer than Ashling's. Its tail has grown into a long thin stalk that rises off its hips and arches over to dangle the lantern in front of it like an angler's lure. The flame is warm but its heart is a small cold blue (it burns blue when nobody's looking). From behind: a leaner back, the stalk rising and the lure hanging past its head.</p>
+<img src="monster-cindernewt.png">
+<h3 id="monsters/lineup">The whole cast</h3>
+<p>Every monster with its own art, in dex order: fronts at 2x, backs at 1x.</p>
+<img src="lineup.png">
+
+<h3 id="monsters/wispwyrm">#6 Wispwyrm</h3>
+<p>Cindernewt's final stage: long, low and wingless, with gill frills swept back like horns, a ridge of spines and even longer fingers. Its tail rises into the old stalk but turns to smoke and breaks up well short of the lantern, which hangs before its face held by nothing. From behind: the tail into smoke, the lantern floating free. <i>Known flaws (DESIGN.md, art review): from behind the frilled head looks a little like a horned helmet; the near foreleg is short; the glow round the lantern reads as sparks at 3x.</i></p>
+<img src="monster-wispwyrm.png">
+
+<h3 id="monsters/toads">#8 Mistoad, #9 Brackmaw</h3>
+<p>Fogling's line. Mistoad sprawls flat and wide, chin down, its throat sac blown up into a translucent bubble with fog swirling inside, thin wisps trailing along the ground. Brackmaw sits bolt upright like a stone idol, darker and murkier (Dark type), its lantern eyes half-lidded and the brightest thing on it; its mouth is a gap all the way round its head, the crown sitting on it like a lid, teeth glinting at the sides; from behind the seam carries on round the back. <i>Known flaws (DESIGN.md, art review): Mistoad's ground wisps look a little like blades at 3x, and its late reflection (the twist) isn't shown; Brackmaw's haunches are smooth like boulders and its mist barely shows.</i></p>
+<img src="monster-brackmaw.png">
+
+<h3 id="monsters/magpies">#10 Magpip, #11 Tallymag, #12 Sorrowpie</h3>
+<p>Blue-black with a blue-green sheen and cool white. Magpip is a round fluffy chick holding up a wing with its feathers spread like fingers, counting, beak open mid-number, eyes on you. Tallymag is gangly and scruffy, a stolen brass key in its beak, tally marks scratched across its raised wing. Sorrowpie is sleek, wings flung wide, a blade of a tail, looking off to the side at the mate who isn't there; on its back the white patch is an open eye that stares back at the foe. <i>Known flaws (DESIGN.md, art review): Magpip and Tallymag are at the top of their height ranges because of the raised wings; Sorrowpie's near wing is partly behind its head; the tallies are small at 1x.</i></p>
+<img src="monster-sorrowpie.png">
+
+<h3 id="monsters/owls">#13 Palowl, #14 Ghowl</h3>
+<p>Palowl is a round pear of cream down with a buff cap and tucked wings, its heart-shaped face a blank dish with no eyes. From behind its head is turned over its shoulder, the blank face looking back. Ghowl stands tall on long feathered legs, wings half-spread like a cape with hems fraying to grey-violet tatters; its face disc is a hollow mask full of night sky and stars. <i>Known flaws (DESIGN.md, art review): at 1x Palowl's turned face on its back reads as a pale oval; Ghowl's wing barring is a little grid-like at 3x.</i></p>
+<img src="monster-ghowl.png">
+
+<h3 id="monsters/crabs">#15 Shellmit, #16 Bellhermit</h3>
+<p>Shellmit lives in a dimpled brass thimble on its side, its one huge claw shut over the doorway like a lid, two eyes on stalks peering over it. Bellhermit wears the drowned chapel's bell, verdigris dripping from its crown, barnacles round the lip, tipped up so the clapper shows swung over mid-ring with nobody touching it. <i>Known flaws (DESIGN.md, art review): the bell's lit side is a bit flat and bright for something drowned; the barnacles read as specks; Shellmit's small claw barely shows.</i></p>
+<img src="monster-bellhermit.png">
+
+<h3 id="monsters/moths">#17 Sparkgrub, #18 Gloamoth</h3>
+<p>Sparkgrub is a fat dusky caterpillar rearing up, every hair stood on end with static, its tail tip glowing cold blue while it looks away from it, for some other light. Gloamoth spreads wide dusky wings: each forewing a radio's tuning dial with tick marks and a red needle (tuned to different stations), amber eyespots on the hindwings, one shut mid-blink, blue dust sparks around it. <i>Known flaws (DESIGN.md, art review): at 1x the dials read as a ticked band with a needle more than plainly as a radio; Sparkgrub's back is busy where its far segments overlap.</i></p>
+<img src="monster-gloamoth.png">
+
+<h3 id="monsters/hares">#19 Statikit, #20 Antennare</h3>
+<p>Sandy dune-grey hares. Statikit sits up, big-eyed, fur on end, each ear a short furry leaf that carries on as a jointed steel aerial with a bead of light; its eyes are on you while both aerials swing hard to one side, towards a voice that isn't there. Antennare crouches low and lanky: one ear grown into a braced steel mast with a light at its top, the other folding sharply back at a dark crease where no ear should bend. <i>Known flaws (DESIGN.md, art review): the mast reads as a dark tower more than an open lattice; Antennare's pale belly streak is a little stark; both backs are plain below the head.</i></p>
+<img src="monster-antennare.png">
+<h3 id="monsters/dex">The rest of the dex</h3>
+<p>#21 to #63 (Deepcaller, #64, comes with the finale). Not in the game's data until milestone 6 adds their places.</p>
+<img src="lineup-2.png">
+<img src="lineup-3.png">
+<img src="lineup-4.png">
+
+<h3>#21-23 Urchling, Gorsehog, Hedgewight</h3>
+<p>A hedgehog whose coat is clumps of gorse, carrying things it doesn't remember picking up on its spines: a letter, a child's red shoe, an old key. Gorsehog is bigger and in full yellow flower, snow crusted along its back with the flowers pushing through (in bloom in midwinter), the key still caught on it. Hedgewight is a stretch of hedgerow walking on two knotted root legs, a face in a dark hollow in the leaves, a broken fence rail grown right through it with the key hanging off one end. <i>Known flaws (DESIGN.md, art review): Gorsehog's pose and face are close to Urchling's; Hedgewight reads a little like a round bush rather than a clipped hedge; Urchling's letter is a pale scrap at 1x.</i></p>
+<img src="monster-hedgewight.png">
+
+<h3>#24-26 Peatlet, Mirehulk, Bogwarden</h3>
+<p>Wet red-brown peat with white cotton grass. Peatlet is a small slumped clod with a coin, a button and a tooth half-sunk in it. Mirehulk is a hunched hulk with arms of stacked cut sods, one hand held out open offering a small pale egg. Bogwarden stands upright, the cotton grass hanging as long white hair, its chest a ragged hollow with a cold glow deep inside and roots hanging across it, a few motes of that light in its open hand. <i>Known flaws (DESIGN.md, art review): Peatlet is a plain potato shape; Mirehulk reads more boulder than hunch; Bogwarden's arms are stiff.</i></p>
+<img src="monster-bogwarden.png">
+
+<h3>#27-29 Pipling, Belfrey, Vesperwing</h3>
+<p>Plum-brown bats with sickly green venom. Pipling is a tiny pipistrelle that's all ears, one swivelled towards the rings of a bell nobody has rung yet. Belfrey stands with its wings like a cope, its ears grown into two cast bells with the tragus hanging inside as a clapper. Vesperwing spreads great wings whose panels are torn, yellowed hymnbook pages printed with hymns in mirror writing. <i>Known flaws (DESIGN.md, art review): the print reads as texture at 1x; Belfrey's bells can read as hats; the backs' bodies are plain.</i></p>
+<img src="monster-vesperwing.png">
+
+<h3>#30-32 Grimpup, Lychhound, Barghest</h3>
+<p>Soot-black dogs with corpse-candle green lamp eyes. Grimpup is a shaggy puppy whose paws thin into grave mist: it has no shadow. Lychhound lies across the frame far too thin, ribs showing, and its eyes stay where its head was a moment ago, a second pair hanging in the air. Barghest is huge and shaggy, its mane ending in iron chain, a pale see-through hind leg a stride behind it (its footsteps sound a step behind). <i>Known flaws (DESIGN.md, art review): Barghest's echo leg looks a little like a net and its legs are dark at 1x; Lychhound's muzzle is a touch thick; Grimpup is tall for a first stage.</i></p>
+<img src="monster-barghest.png">
+
+<h3>#33-35 Cairnlet, Cairnstack, Hengelord</h3>
+<p>Warm gritstone with acid lichen. Cairnlet is three stones on pebble feet, mid-step, its eyes in the gap glancing aside to check nobody's watching. Cairnstack teeters, five stones with stone arms held out for balance, one stone upside down and one slid out (never the same order twice). Hengelord is a ring of seven standing stones leaning in like something hunched, a stone missing at the front, and through the gap its heart: a small cairn with the line's pale eyes. <i>Known flaws (DESIGN.md, art review): Cairnstack's upside-down stone is subtle; Hengelord's raised step barely shows and the ring is a little lopsided; the backs are close to the fronts.</i></p>
+<img src="monster-hengelord.png">
+
+<h3>#36-38 Glasseel, Lampreel, Sluicefang</h3>
+<p>Glasseel is a finger-sized eel clear as glass, a swallowed red button in its gut. Lampreel rears a thick grey eel with no face at all, only a round sucker of hooked teeth and a row of gill holes. Sluicefang is a long heavy serpent in a big loop, the sucker its mouth with two long fangs, small lidless eyes that shine like an animal's in the dark, and a hood of ragged red-brown gill flaps. <i>Known flaws (DESIGN.md, art review): Glasseel reads a little like a glass tube; Lampreel's pose is close to Glasseel's; Sluicefang's flaps merge into one hood at 1x.</i></p>
+<img src="monster-sluicefang.png">
+
+<h3>#39-41 Tickworm, Hushpupa, Deathwatch</h3>
+<p>A waxy cream woodworm grub, see-through, with the carved names it has eaten showing as letters, one a segment. Hushpupa is a cocoon of curled wood shavings, the grub's face showing through with a shaving bound across its mouth, dust hanging perfectly still around it. Deathwatch is a glossy oxblood beetle with its head under a hood, two pale eyes beneath, its wing cases patterned like a clock face at five to midnight (a faint ghost of the minute hand one tick back), its feet fading out. <i>Known flaws (DESIGN.md, art review): the letters read only at 2x; Hushpupa is a plain teardrop; on Deathwatch's front the twelve and the hands bunch together.</i></p>
+<img src="monster-deathwatch.png">
+
+<h3>#42-44 Selpup, Sealskin, Selkith</h3>
+<p>Seals with a person's eyes. Selpup is a fluffy white pup whose eyes are almond-shaped and human, lids and all. Sealskin's grey skin hangs loose like a coat, buttoned at the bottom and open down the chest. Selkith is sleek and dark, and standing out of its back is the skin it shed: a pale, drained, sagging pelt, its face two dark holes, arms hanging like empty sleeves. <i>Known flaws (DESIGN.md, art review): Selkith's eye holes nearly merge into a cross at 1x; Sealskin's head is a little dog-like; Sealskin's back fold may read as a frill.</i></p>
+<img src="monster-selkith.png">
+
+<h3>#45-46 Ringcap, Hollowcap</h3>
+<p>Ringcap is a squat lilac toadstool with a small face under its brim, eleven pale spots ringing its cap like the hours of a clock with the twelfth missing (the hour you lose). Hollowcap is tall and pale, its cap a hollow funnel with rings going down into the dark like an echo, eleven little lilac toadstools ringed round its foot with the gap facing you. <i>Known flaws (DESIGN.md, art review): the clock only half-reads on Ringcap's front; Hollowcap reads a bit like a trumpet or lamp, and its face is small.</i></p>
+<img src="monster-hollowcap.png">
+
+<h3>#47-48 Adderling, Heathadder</h3>
+<p>Adderling is a small straw-gold adder basking in an S, its dark zigzag uneven like handwriting nobody can read. Heathadder rears up dark out of its own loops with hooded red eyes, its black zigzag edged in straw like writing scratched into it, mirrored about the middle (a palindrome). <i>Known flaws (DESIGN.md, art review): Adderling's face-on head edges towards cute; the palindrome can't be seen at sprite size; Heathadder's back is cluttered.</i></p>
+<img src="monster-heathadder.png">
+
+<h3>#49-50 Brocklet, Settwarden</h3>
+<p>Brocklet is a chunky badger cub trotting in with an old green-edged gold coin in its mouth and churchyard soil on its claws. Settwarden is broad and old, a silver mane hanging off its shoulders like a shawl and a heavy gold ring through its nose like a door knocker, so its face is the sett's front door. <i>Known flaws (DESIGN.md, art review): Settwarden is very symmetrical and stiff; the grizzle is a little gravelly; Brocklet's back is plain.</i></p>
+<img src="monster-settwarden.png">
+
+<h3>#51-52 Gullet, Shriekgull</h3>
+<p>Gullet is a scruffy speckled gull chick, head thrown back and beak wide open crying out, its cold pale eye on you. Shriekgull is a big gull with wings raised, beak hooked and open mid-shriek, its head side-on so only one red-ringed eye shows, always on you. <i>Known flaws (DESIGN.md, art review): Gullet's beak is a little duck-like; Shriekgull's far wingtips clutter round its head; Shriekgull's back is bottle-shaped.</i></p>
+<img src="monster-shriekgull.png">
+
+<h3>#53-54 Coilet, Ammonarch</h3>
+<p>Coilet is a small ammonite in a rust-banded fossil-stone shell, cracked where the cliff let it go, one heavy-lidded ancient eye peeping out. Ammonarch is a great spined ammonite with many tentacles, two long ones reaching out and pointing inland, dripping seawater (it wants it all back). <i>Known flaws (DESIGN.md, art review): Coilet's shell lip reads a little like a hat brim; Ammonarch's sutures don't show at 1x and the tentacles are busy.</i></p>
+<img src="monster-ammonarch.png">
+
+<h3>#55-56 Emberkit, Pyrevixen</h3>
+<p>Ash-grey foxes, their socks and ear backs charcoal, the tips smouldering through red to yellow. Emberkit is a cub sitting up, its paws glowing at the soles with steam rising from the frost beside them. Pyrevixen is a lean vixen mid-trot, head thrust forward screaming with a glow in its throat, its tail streaming behind and shedding sparks. <i>Known flaws (DESIGN.md, art review): only one wisp of Emberkit's steam reads; Pyrevixen's lifted paw floats a little and its head is slightly beak-like.</i></p>
+<img src="monster-pyrevixen.png">
+
+<h3>#57-58 Glowjel, Tidelamp</h3>
+<p>Indigo glass jellyfish. Glowjel lights up aqua only on the side where its tentacles have just swished, the calm side dark. Tidelamp's crown is lamp-bright, and bell-shaped lamps hang round its rim like a chandelier's, some lit and some dark in the pattern it blinks every night. <i>Known flaws (DESIGN.md, art review): Tidelamp is mostly Glowjel scaled up plus lamps; its arms are a stubby column.</i></p>
+<img src="monster-tidelamp.png">
+
+<h3>#59 Lensgeist</h3>
+<p>A lighthouse's Fresnel lens, alive, hovering on a ghost's tail of sea-glass: bold prism rings, bronze bars, and through the bullseye the flame looking out like an eye with a slit pupil, a pale beam off one side as it keeps turning. <i>Known flaws (DESIGN.md, art review): the collar's lit stretch reads like a cap on the eye; the bars bow out like a cage; the front lost its smoke to the height limit.</i></p>
+<img src="monster-lensgeist.png">
+
+<h3>#60 Deadair</h3>
+<p>An old mahogany valve radio, unplugged, its cord trailing to nothing, with a face behind the speaker cloth: two green 'magic eye' tuning tubes and a glowing grin, broken whispers coming off its sides. From behind, the open cabinet: the cone and four lit valves. <i>Known flaws (DESIGN.md, art review): the dial can read as a second mouth; the cabinet's right side is flat.</i></p>
+<img src="monster-deadair.png">
+
+<h3>#61 Rollcall</h3>
+<p>A child-sized drift of chalk dust with an iron school handbell for a head and a chalk face drawn on it, one hand up as high as it goes, answering the register. On its back, a chalked register: three names, each ticked. <i>Known flaws (DESIGN.md, art review): the hanging arm is faint at 1x; the bell's lip still flares a little like a brim from above.</i></p>
+<img src="monster-rollcall.png">
+
+<h3>#62 Psalmon</h3>
+<p>A big salmon leaping, its hooked jaw dropped wide on a held note with song rising from it, its scales leaded stained-glass panes (a few missing, dark inside) and its dorsal fin a lancet window. <i>Known flaws (DESIGN.md, art review): the panes are busy at 1x and flatten its form; the back is more side-on than from behind.</i></p>
+<img src="monster-psalmon.png">
+
+<h3>#63 Hagstone</h3>
+<p>A great knobbled flint nodule, its face struck to glossy blue-black, and through the worn hole in it a pale wet eye looks out; two pinholes in the chalk hold tiny watching eyes, a red cord knotted through its crown. From behind, through the hole, a small pale figure looks back. <i>Known flaws (DESIGN.md, art review): the flint face reads more as an eye socket than a stone with a hole; the figure on the back is tiny.</i></p>
+<img src="monster-hagstone.png">
+<h3 id="monsters/deepcaller">Deepcaller, the Sleeper</h3>
+<p>The boss, painted at battle size rather than as a sprite. Asleep for most of the battle; its lamp flares to warn of Red Tide; its eyes open below a third of its health.</p>
+<img src="deepcaller-asleep.png" alt="Deepcaller asleep, its lantern lure lit beside it">
+<img src="deepcaller-warning.png" alt="Deepcaller asleep with its lamp flaring">
+<img src="deepcaller-awake.png" alt="Deepcaller awake, its lantern-gold eyes open">
+<h3 id="monsters/boss">The boss battle</h3>
+<p>Your whole party against Deepcaller. Everyone gets told what to do, they act in order, then it makes one big move. Whoever is choosing hops up. Its health bar is along the top, and each of yours has a small one.</p>
+<img src="boss-choosing.png">
+<p>Riptide, a wave over the whole beach:</p>
+<img src="boss-riptide.gif">
+<p>From 66%, Red Tide: the lamp blazes and everything goes red for a round. Hit it hard enough to break it, or brace for the wave.</p>
+<img src="boss-red-tide.png"> <img src="boss-red-wave.png">
+<p>Undertow holds one of them in the water in front of its face until the others hurt it enough. At 33% its eyes open, and it starts calling your monsters by name.</p>
+<img src="boss-undertow.png"> <img src="boss-awake.png">
+</section>
+
+<section data-page="roster">
+<h2>Roster</h2>
+<p>All 64, in dex order: 12 three-stage lines, 11 two-stage lines, 6 that never evolve. Highlighted rows are milestone 5's 20. 24 of 64 have two types; every type is on at least 5 (Water 16, Ghost 13, Grass 8, Poison 7, the rest 5 or 6). Lizzy has two Electric lines before her gym, Willow four Ghost lines, Gil plenty of Water. Concepts come from British marsh, moor, churchyard and coast. Reply with edits by number.</p>
+<style>
+  table { border-collapse: collapse; font-size: 13px; }
+  td, th { border: 1px solid #29204a; padding: 4px 6px; vertical-align: top; text-align: left; }
+  th { color: #e6ac4a; }
+  tr.m5 td { background: #17162a; }
+  td:nth-child(1) { color: #6a6084; }
+</style>
+<table>
+<tr><th>#</th><th>Name</th><th>Type</th><th>Line</th><th>Where</th><th>Concept</th><th>Eerie twist</th><th>Dex entry</th></tr>
+<tr class="m5"><td>1</td><td><b>Mossling</b></td><td>Grass</td><td>1 of 3, evolves at 14</td><td>Edith&#x27;s choice of three</td><td>A moss-backed mole (approved art).</td><td>Its moss grows in a pattern no botanist has named.</td><td>It sleeps with its moss to the sky. Whatever grows on its back has never been seen growing anywhere else.</td></tr>
+<tr class="m5"><td>2</td><td><b>Moldermole</b></td><td>Grass</td><td>2 of 3, at 30</td><td>Evolution</td><td>Half upright, its moss grown into a shaggy cloak, big digging claws (approved art).</td><td>It backs out of its tunnels and never turns its back on them.</td><td>It buries what it likes and digs it up years later, exactly where it left it, even after the field has moved.</td></tr>
+<tr class="m5"><td>3</td><td><b>Barrowking</b></td><td>Grass / Ground</td><td>3 of 3</td><td>Evolution</td><td>A huge mole carrying a grassy burial mound, ringed by small standing stones like a crown (approved art).</td><td>A doorway in the mound, and something inside knocks now and then.</td><td>Old maps mark it as a hill. The hill has moved four times since they were drawn.</td></tr>
+<tr class="m5"><td>4</td><td><b>Ashling</b></td><td>Fire</td><td>1 of 3, at 14</td><td>Edith&#x27;s choice</td><td>A newt with a lantern on its tail (approved art).</td><td>The lantern is never allowed to go out.</td><td>The lantern on its tail is never allowed to go out. Lost walkers follow it home, or think they do.</td></tr>
+<tr class="m5"><td>5</td><td><b>Cindernewt</b></td><td>Fire</td><td>2 of 3, at 30</td><td>Evolution</td><td>Longer and leaner, the lantern on a long stalk like an angler&#x27;s lure (approved art).</td><td>The flame burns cold blue when nobody&#x27;s looking.</td><td>Walkers who follow its light get home by a road they&#x27;ve never walked before.</td></tr>
+<tr class="m5"><td>6</td><td><b>Wispwyrm</b></td><td>Fire / Ghost</td><td>3 of 3</td><td>Evolution</td><td>A long wingless salamander-dragon, its body thinning to smoke behind it (approved art).</td><td>Its body ends before its tail does: the lantern floats on its own.</td><td>The will-o&#x27;-the-wisps on the marsh are its lantern seen from far off. Nobody has seen the rest of it and been sure.</td></tr>
+<tr class="m5"><td>7</td><td><b>Fogling</b></td><td>Water</td><td>1 of 3, at 14</td><td>Edith&#x27;s choice</td><td>A fog-frog (approved art).</td><td>It breathes the fog.</td><td>(as it is now)</td></tr>
+<tr class="m5"><td>8</td><td><b>Mistoad</b></td><td>Water</td><td>2 of 3, at 30</td><td>Evolution</td><td>A squat toad blowing fog from a throat sac (approved art).</td><td>Its reflection moves a moment late.</td><td>On still mornings the whole marsh is its breath.</td></tr>
+<tr class="m5"><td>9</td><td><b>Brackmaw</b></td><td>Water / Dark</td><td>3 of 3</td><td>Evolution</td><td>A big upright toad, heavy and still (approved art).</td><td>Its mouth goes all the way round its head.</td><td>It sits in the reeds with its mouth just open. Boats that drift too close are found turned over, untouched, and dry inside.</td></tr>
+<tr class="m5"><td>10</td><td><b>Magpip</b></td><td>Normal</td><td>1 of 3, at 12</td><td>Route 1 day (common), Greywash dune grass</td><td>A fluffy magpie chick (approved art).</td><td>It counts everything it sees out loud, and stops when it gets to you.</td><td>One for sorrow, two for joy. It is always alone.</td></tr>
+<tr class="m5"><td>11</td><td><b>Tallymag</b></td><td>Normal</td><td>2 of 3, at 26</td><td>Evolution (wild on Route 2, M6)</td><td>A gangly magpie with tally marks scratched along its wing feathers (approved art).</td><td>The tally grows by one every night.</td><td>It hoards shiny things in hedges: buttons, jar lids, keys. Some of the keys open nothing in the region.</td></tr>
+<tr class="m5"><td>12</td><td><b>Sorrowpie</b></td><td>Dark / Flying</td><td>3 of 3</td><td>Evolution (rare on Route 2)</td><td>A sleek magpie with a blade-long tail and a white patch on its back shaped like an eye (approved art).</td><td>It&#x27;s never alone, but nobody has seen the other one.</td><td>Salute it, the old folk say, and ask after its mate. It has never had one.</td></tr>
+<tr class="m5"><td>13</td><td><b>Palowl</b></td><td>Normal</td><td>1 of 2, at 18</td><td>Route 1 night only. Edith&#x27;s monster</td><td>A round, pale barn owlet with a blank heart-shaped face (approved art).</td><td>The face is blank until it blinks, and then there are eyes.</td><td>Farmers once took it for a ghost in the barn. It has never corrected them.</td></tr>
+<tr class="m5"><td>14</td><td><b>Ghowl</b></td><td>Ghost / Flying</td><td>2 of 2</td><td>Evolution</td><td>A tall barn owl, its face disc hollow like a mask, ragged wing hems (approved art).</td><td>You can see the night sky through its face.</td><td>It hunts by hearing alone. It can hear what you&#x27;re about to say.</td></tr>
+<tr class="m5"><td>15</td><td><b>Shellmit</b></td><td>Water</td><td>1 of 2, at 20</td><td>Greywash rock pools (common)</td><td>A hermit crab living in a brass thimble (approved art).</td><td>One claw is far too big and holds the way in shut.</td><td>It never comes all the way out. Children who wait to see always give up first.</td></tr>
+<tr class="m5"><td>16</td><td><b>Bellhermit</b></td><td>Water</td><td>2 of 2</td><td>Evolution</td><td>A big crab wearing an old church bell as its shell (approved art).</td><td>The bell rings by itself at low tide.</td><td>At low tide you can hear it from the cliffs. Brinemouth&#x27;s old chapel lost its bell the night the sea came in.</td></tr>
+<tr class="m5"><td>17</td><td><b>Sparkgrub</b></td><td>Bug</td><td>1 of 2, at 10</td><td>Route 1 day (common); Greywash dune grass night only</td><td>A fuzzy caterpillar, its hair stood up with static, a glowing tip (approved art).</td><td>It&#x27;s drawn to lights that are off.</td><td>They gather in swarms on the lighthouse, which hasn&#x27;t been lit in thirty years.</td></tr>
+<tr class="m5"><td>18</td><td><b>Gloamoth</b></td><td>Bug / Electric</td><td>2 of 2</td><td>Evolution, Route 1 night (rare). Lizzy</td><td>A big dusky moth, wings marked like a radio dial, crackling dust (approved art).</td><td>Its eyespots blink.</td><td>Its dust makes radios hiss. Wirefield&#x27;s lamp posts are thick with them on nights the power&#x27;s out.</td></tr>
+<tr class="m5"><td>19</td><td><b>Statikit</b></td><td>Electric</td><td>1 of 2, at 16</td><td>Greywash dune grass (common), Route 1 north (rare). Lizzy</td><td>A young hare with ears like two aerials, fur on end (approved art).</td><td>Its ears turn towards voices that aren&#x27;t there.</td><td>It sits up in the dunes at night, ears turned to the sea, listening to something it seems to understand.</td></tr>
+<tr class="m5"><td>20</td><td><b>Antennare</b></td><td>Electric</td><td>2 of 2</td><td>Evolution. Lizzy&#x27;s ace (at 13, under its level: a leader&#x27;s prize)</td><td>A lanky hare, one ear a tall mast, the other bent sharply back (approved art).</td><td>One ear is bent where no ear should bend.</td><td>It picks up every station in the region, and one that isn&#x27;t from anywhere.</td></tr>
+<tr><td>21</td><td><b>Urchling</b></td><td>Grass</td><td>1 of 3, at 16</td><td>Route 2</td><td>A hedgehog whose spines are gorse (approved art).</td><td>It carries things on its spines it doesn&#x27;t remember picking up.</td><td>Keys, letters, a child&#x27;s shoe. It leaves them on doorsteps, though never the right ones.</td></tr>
+<tr><td>22</td><td><b>Gorsehog</b></td><td>Grass</td><td>2 of 3, at 32</td><td>Evolution</td><td>Bigger, its gorse coat in yellow flower (approved art).</td><td>Its gorse flowers all year round.</td><td>Gorse is in flower when kissing&#x27;s in fashion, the saying goes. Its gorse has never stopped flowering.</td></tr>
+<tr><td>23</td><td><b>Hedgewight</b></td><td>Grass / Dark</td><td>3 of 3</td><td>Evolution (rare on Route 2)</td><td>A tall hedgerow walking on two legs, with a face in the leaves (approved art).</td><td>It stands so still in a hedge that the hedge grows round it.</td><td>Hedges along the moor road have gaps the shape of something tall. Walk past those quickly.</td></tr>
+<tr><td>24</td><td><b>Peatlet</b></td><td>Ground</td><td>1 of 3, at 18</td><td>Route 2 bog</td><td>A small wet clod of peat with cotton grass sprouting on top (approved art).</td><td>Things are kept inside it: a coin, a button, a tooth.</td><td>Whatever falls into it is kept forever, perfectly. It doesn&#x27;t know it&#x27;s carrying anything.</td></tr>
+<tr><td>25</td><td><b>Mirehulk</b></td><td>Ground</td><td>2 of 3, at 34</td><td>Evolution</td><td>A hunched peat body with arms like cut sods (approved art).</td><td>One hand is always held open.</td><td>It holds out one hand to everyone it meets. What&#x27;s in the hand is different every time.</td></tr>
+<tr><td>26</td><td><b>Bogwarden</b></td><td>Ground / Ghost</td><td>3 of 3</td><td>Evolution</td><td>A tall peat figure with cotton grass hair and a hollow chest, faintly lit inside (approved art).</td><td>Its chest is empty and glowing.</td><td>Peat cutters leave the last sod in every bank uncut, for it.</td></tr>
+<tr><td>27</td><td><b>Pipling</b></td><td>Poison</td><td>1 of 3, at 15</td><td>Gravenhurst and Route 2 at night</td><td>A tiny pipistrelle bat, all ears (approved art).</td><td>It hears bells before they ring.</td><td>It hangs under the lych gate by day. Nobody has ever seen it fly in or out.</td></tr>
+<tr><td>28</td><td><b>Belfrey</b></td><td>Poison / Flying</td><td>2 of 3, at 30</td><td>Evolution, Gravenhurst chapel (rare)</td><td>A bigger bat with bell-shaped ears and venomous fangs (approved art).</td><td>It sleeps inside the chapel bell.</td><td>The chapel bell rings at three in the morning. The ringer swears it isn&#x27;t him.</td></tr>
+<tr><td>29</td><td><b>Vesperwing</b></td><td>Poison / Flying</td><td>3 of 3</td><td>Evolution</td><td>A great bat, its wings like torn hymnbook pages (approved art).</td><td>Its wings are printed with words, the wrong way round.</td><td>It flies only at evensong. Hold a mirror up to its wings and you can read them.</td></tr>
+<tr><td>30</td><td><b>Grimpup</b></td><td>Ghost</td><td>1 of 3, at 20</td><td>Gravenhurst graveyard at night</td><td>A shaggy black puppy with lamp-like eyes (approved art).</td><td>It has no shadow.</td><td>Every old churchyard had a grim, buried under the north wall to keep watch. This one got bored.</td></tr>
+<tr><td>31</td><td><b>Lychhound</b></td><td>Ghost</td><td>2 of 3, at 36</td><td>Evolution. Willow&#x27;s ace</td><td>A long black hound, too thin, lying across gateways (approved art).</td><td>Its eyes stay where it was a moment after it&#x27;s gone.</td><td>It lies across the lych gate at dusk and won&#x27;t move for anyone who hasn&#x27;t said goodbye.</td></tr>
+<tr><td>32</td><td><b>Barghest</b></td><td>Ghost / Dark</td><td>3 of 3</td><td>Evolution</td><td>A huge black dog with chain-like fur and a stare like lamps (approved art).</td><td>Its footsteps sound a step behind it.</td><td>Travellers on the moor road hear a big dog padding behind them. When they turn, it&#x27;s in front.</td></tr>
+<tr><td>33</td><td><b>Cairnlet</b></td><td>Rock</td><td>1 of 3, at 20</td><td>Route 3 hills</td><td>A stack of three stones, eyes in the gaps (approved art).</td><td>It moves only when nobody&#x27;s watching.</td><td>Walkers add a stone to every cairn they pass. This one adds the walker.</td></tr>
+<tr><td>34</td><td><b>Cairnstack</b></td><td>Rock</td><td>2 of 3, at 36</td><td>Evolution</td><td>A tall teetering cairn with stone arms (approved art).</td><td>Its stones are never in the same order twice.</td><td>It falls apart if you stare at it, and is somewhere else when you look back.</td></tr>
+<tr><td>35</td><td><b>Hengelord</b></td><td>Rock / Ground</td><td>3 of 3</td><td>Evolution</td><td>A ring of standing stones walking as one body (approved art).</td><td>There&#x27;s a gap in the ring, as if one stone left.</td><td>The old stone circle on the hill has eleven stones. The map says twelve.</td></tr>
+<tr><td>36</td><td><b>Glasseel</b></td><td>Water</td><td>1 of 3, at 18</td><td>Greywash and Brinemouth rock pools (M6)</td><td>A see-through baby eel (approved art).</td><td>You can see what it last swallowed: a button.</td><td>They come in from the sea every spring. Fewer go back every year.</td></tr>
+<tr><td>37</td><td><b>Lampreel</b></td><td>Water</td><td>2 of 3, at 32</td><td>Evolution, Route 4 pools. Old Gil</td><td>A grey eel with a round sucker mouth (approved art).</td><td>Its mouth is a ring of teeth with no face around it.</td><td>It fastens to the hulls of boats and rides them home. Fishermen don&#x27;t mind. It knows the way better than they do.</td></tr>
+<tr><td>38</td><td><b>Sluicefang</b></td><td>Water / Poison</td><td>3 of 3</td><td>Evolution. Old Gil&#x27;s ace</td><td>A long sea serpent with a ruff of gill flaps (approved art).</td><td>It never closes its eyes, even in the dark of the harbour.</td><td>The harbourmaster feeds it the first catch every morning. He says it&#x27;s tradition. It&#x27;s been doing it longer than he has.</td></tr>
+<tr><td>39</td><td><b>Tickworm</b></td><td>Bug</td><td>1 of 3, at 12</td><td>Gravenhurst, the boarded-up school</td><td>A woodworm grub (approved art).</td><td>It eats only wood that&#x27;s been carved with names.</td><td>It lives in old desks and pews, eating the names that were carved there.</td></tr>
+<tr><td>40</td><td><b>Hushpupa</b></td><td>Bug</td><td>2 of 3, at 22</td><td>Evolution</td><td>A cocoon of wood shavings, perfectly still (approved art).</td><td>It makes no sound at all; the air around it goes quiet.</td><td>Rooms with one in them are so quiet you can hear your own heart.</td></tr>
+<tr><td>41</td><td><b>Deathwatch</b></td><td>Bug / Ghost</td><td>3 of 3</td><td>Evolution</td><td>A dark beetle with a clock-face pattern on its back (approved art).</td><td>It ticks, and nobody knows what it&#x27;s counting down to.</td><td>You hear it in the walls at night, ticking. The old folk say it counts. They never said what to.</td></tr>
+<tr><td>42</td><td><b>Selpup</b></td><td>Water</td><td>1 of 3, at 20</td><td>Route 4 and Brinemouth shallows</td><td>A fluffy white seal pup (approved art).</td><td>Its eyes are a little too human.</td><td>It cries on the rocks like something lost. Whoever goes to help finds it gone.</td></tr>
+<tr><td>43</td><td><b>Sealskin</b></td><td>Water</td><td>2 of 3, at 36</td><td>Evolution</td><td>A grey seal, its skin loose like a coat (approved art).</td><td>Its skin is unbuttoned down the front.</td><td>It lies on the beach in the sun with its skin half off, and puts it back on when you look.</td></tr>
+<tr><td>44</td><td><b>Selkith</b></td><td>Water / Ghost</td><td>3 of 3</td><td>Evolution</td><td>A sleek seal-shape with a pale, empty figure standing out of its back like a shed skin (approved art).</td><td>Its shed skin stands up and walks.</td><td>On the night tide a figure walks out of the sea, leaves a coat on the rocks, and walks back in.</td></tr>
+<tr><td>45</td><td><b>Ringcap</b></td><td>Grass</td><td>1 of 2, at 22</td><td>Route 2, Gravenhurst</td><td>A toadstool sprouting in a fairy ring (approved art).</td><td>Step in its ring and you lose an hour.</td><td>Step into its ring and step out, and an hour has gone. Watches agree.</td></tr>
+<tr><td>46</td><td><b>Hollowcap</b></td><td>Grass / Poison</td><td>2 of 2</td><td>Evolution</td><td>A tall pale toadstool, hollow, with a ring of small ones round it (approved art).</td><td>Its cap is hollow, and something echoes inside.</td><td>Speak into its cap and you hear your voice come back, the words in the wrong order.</td></tr>
+<tr><td>47</td><td><b>Adderling</b></td><td>Poison</td><td>1 of 2, at 24</td><td>Route 2 heath</td><td>A small adder with a zigzag back (approved art).</td><td>The zigzag spells something, if you read it right.</td><td>It basks on the heath path. The zigzag on its back is a word. Nobody agrees which.</td></tr>
+<tr><td>48</td><td><b>Heathadder</b></td><td>Poison</td><td>2 of 2</td><td>Evolution</td><td>A long dark adder with a red eye (approved art).</td><td>Its zigzag reads the same backwards.</td><td>Its zigzag reads the same both ways. Hear it hiss and you&#x27;ll hear the word.</td></tr>
+<tr><td>49</td><td><b>Brocklet</b></td><td>Normal</td><td>1 of 2, at 22</td><td>Gravenhurst and Route 3 at night</td><td>A badger cub with a striped face (approved art).</td><td>It brings up old coins from where it digs.</td><td>It digs under the churchyard wall and brings up coins nobody has spent for centuries.</td></tr>
+<tr><td>50</td><td><b>Settwarden</b></td><td>Normal</td><td>2 of 2</td><td>Evolution</td><td>A broad badger with a grey mane (approved art).</td><td>Its sett has a front door, with a knocker.</td><td>Its sett runs under all of Gravenhurst. Some cellars have a door that opens onto it.</td></tr>
+<tr><td>51</td><td><b>Gullet</b></td><td>Flying</td><td>1 of 2, at 20</td><td>Brinemouth and Route 4</td><td>A scruffy gull chick (approved art).</td><td>It cries your name.</td><td>Its cry sounds like a name. People turn round. It&#x27;s never their name.</td></tr>
+<tr><td>52</td><td><b>Shriekgull</b></td><td>Flying</td><td>2 of 2</td><td>Evolution</td><td>A big gull, beak hooked, a shriek that carries (approved art).</td><td>It&#x27;s always looking at you with one eye, never two.</td><td>It steals from everyone, but it only ever brings things back to Old Gil.</td></tr>
+<tr><td>53</td><td><b>Coilet</b></td><td>Rock</td><td>1 of 2, at 28</td><td>Route 3 cliffs, Route 4</td><td>A small ammonite, peeping out of its stone shell (approved art).</td><td>It&#x27;s older than the sea.</td><td>The cliffs crumble to let them out. They&#x27;ve been waiting since before the sea had a name.</td></tr>
+<tr><td>54</td><td><b>Ammonarch</b></td><td>Rock / Water</td><td>2 of 2</td><td>Evolution</td><td>A great ammonite with long tentacles and a ribbed shell (approved art).</td><td>It remembers when this was all sea, and wants it back.</td><td>It points its tentacles inland, towards where the sea used to be.</td></tr>
+<tr><td>55</td><td><b>Emberkit</b></td><td>Fire</td><td>1 of 2, at 24</td><td>Routes 2 and 3 at night</td><td>A fox cub with ember-tipped ears and tail (approved art).</td><td>It leaves warm paw prints in the frost.</td><td>Its tracks steam on winter mornings, crossing gardens, stopping at back doors.</td></tr>
+<tr><td>56</td><td><b>Pyrevixen</b></td><td>Fire / Dark</td><td>2 of 2</td><td>Evolution</td><td>A lean vixen trailing sparks (approved art).</td><td>Its scream sounds like someone calling for help.</td><td>On still nights it screams in the woods, and everyone who hears it goes to look.</td></tr>
+<tr><td>57</td><td><b>Glowjel</b></td><td>Water</td><td>1 of 2, at 26</td><td>Route 4 at night</td><td>A tiny glowing sea-sparkle jelly (approved art).</td><td>It glows only when the sea is disturbed.</td><td>On calm nights the shallows light up wherever you wade.</td></tr>
+<tr><td>58</td><td><b>Tidelamp</b></td><td>Water / Electric</td><td>2 of 2</td><td>Evolution</td><td>A large jellyfish with lamp-bright bells (approved art).</td><td>It blinks the same pattern every calm night.</td><td>It flashes the same pattern every calm night. Read as letters, it spells words backwards.</td></tr>
+<tr><td>59</td><td><b>Lensgeist</b></td><td>Ghost / Fire</td><td>Never evolves</td><td>Greywash lighthouse, abandoned (M6)</td><td>The lighthouse&#x27;s great glass lens, alive, a flame flickering inside (approved art).</td><td>It still turns, lighting nothing.</td><td>The lighthouse has been dark for thirty years. Some nights the beam still sweeps the bay.</td></tr>
+<tr><td>60</td><td><b>Deadair</b></td><td>Electric / Ghost</td><td>Never evolves</td><td>Wirefield radio station, abandoned (M6)</td><td>An old valve radio with a face in its speaker grille (approved art).</td><td>It broadcasts the cloaks&#x27; whispers.</td><td>Turn the dial between stations and it&#x27;s there, whispering in a language that is nearly ours.</td></tr>
+<tr><td>61</td><td><b>Rollcall</b></td><td>Ghost</td><td>Never evolves</td><td>Gravenhurst school, abandoned (M6)</td><td>A floating chalk-dust shape with a school bell for a head (approved art).</td><td>It answers the register for names nobody remembers.</td><td>The school was boarded up years ago. At nine every morning, something still answers &quot;here&quot;.</td></tr>
+<tr><td>62</td><td><b>Psalmon</b></td><td>Water / Ghost</td><td>Never evolves</td><td>Brinemouth drowned chapel, abandoned (M6)</td><td>A salmon with stained-glass scales (approved art).</td><td>It sings.</td><td>At low tide, singing rises from the drowned chapel. Fishermen take their caps off and row faster.</td></tr>
+<tr><td>63</td><td><b>Hagstone</b></td><td>Rock / Ghost</td><td>Never evolves</td><td>The drowned chapel at low tide (M6)</td><td>A flint with a hole through it, and an eye behind the hole (approved art).</td><td>Look through it and you see what&#x27;s really there.</td><td>Look through the hole and you&#x27;ll see the folk who aren&#x27;t there. They&#x27;re already looking back.</td></tr>
+<tr><td>64</td><td><b>Deepcaller</b></td><td>Water / Dark</td><td>Never evolves</td><td>Greywash Shore (the finale, then catchable)</td><td>The giant red sea monster.</td><td>It calls to people in their sleep.</td><td>It talks in its sleep. If you're tired enough, you'll find you already know the words.</td></tr>
+</table>
+<h3 id="roster/data">Game data, #21 to #63</h3>
+<p>Base stats, growth, catch rates, experience yields and learnsets for #21 to #63, and 40 new moves, so every type has moves at about 40, 60 to 75 and 80 to 100 power, and each line has a signature move. Stat totals follow the first 20: a three-stage line about 295, 400 and 505; a two-stage line about 300 to 325 and 465 to 480; the rarities 500 to 530 (Lensgeist strongest, since it's post-game; Deadair weakest, since it comes right after Lizzy). Slow growth for the cairns, ammonites, seals and the rarities. Judgement calls: the woodworm line is low like gen 3's caterpillars (250, 320, 475); Hengelord learns its signature, Stone Circle, on evolving at 36; several new moves have a small chance to confuse, to watch in playtesting. Some first stages evolve below where they'll be found (Pipling at 15, Cairnlet, Selpup and Gullet at 20); the encounter tables will place their middle stages there instead. The game builds with them; they're met as their places are added.</p>
+<style>.m6 td, .m6 th { font-size: 12px; }</style>
+<div class="m6">
+<table>
+<tr><th>#</th><th>Name</th><th>Types</th><th>Evolves</th><th>HP</th><th>Atk</th><th>Def</th><th>SpA</th><th>SpD</th><th>Spe</th><th>Total</th><th>Growth</th><th>Catch</th><th>Yield</th><th>Learnset</th></tr>
+<tr><td>21</td><td>Urchling</td><td>Grass</td><td>Gorsehog at 16</td><td>48</td><td>56</td><td>65</td><td>38</td><td>46</td><td>42</td><td>295</td><td>Fast</td><td>190</td><td>62</td><td>1 Nudge, 1 Huddle, 5 Root Snare, 8 Glare, 11 Pilfer, 15 Leech Moss, 19 Thorn Lash, 23 Bowl Over</td></tr>
+<tr><td>22</td><td>Gorsehog</td><td>Grass</td><td>Hedgewight at 32</td><td>65</td><td>76</td><td>88</td><td>50</td><td>62</td><td>59</td><td>400</td><td>Fast</td><td>120</td><td>142</td><td>1 Nudge, 1 Huddle, 1 Root Snare, 1 Glare, 11 Pilfer, 15 Leech Moss, 20 Thorn Lash, 25 Bowl Over, 30 Doze, 36 Sod Slam</td></tr>
+<tr><td>23</td><td>Hedgewight</td><td>Grass / Dark</td><td>-</td><td>80</td><td>110</td><td>95</td><td>65</td><td>85</td><td>70</td><td>505</td><td>Fast</td><td>45</td><td>202</td><td>1 Root Snare, 1 Pilfer, 1 Thorn Lash, 1 Bowl Over, 30 Doze, 32 Briar Grab, 37 Maw Crunch, 43 Lie In Wait</td></tr>
+<tr><td>24</td><td>Peatlet</td><td>Ground</td><td>Mirehulk at 18</td><td>62</td><td>52</td><td>62</td><td>38</td><td>56</td><td>25</td><td>295</td><td>Fast</td><td>190</td><td>62</td><td>1 Nudge, 1 Mud Fling, 5 Huddle, 9 Mire Grip, 13 Pebble Toss, 17 Dig Claw, 22 Doze, 27 Bowl Over</td></tr>
+<tr><td>25</td><td>Mirehulk</td><td>Ground</td><td>Bogwarden at 34</td><td>85</td><td>78</td><td>85</td><td>50</td><td>70</td><td>32</td><td>400</td><td>Fast</td><td>120</td><td>142</td><td>1 Nudge, 1 Mud Fling, 1 Huddle, 1 Mire Grip, 13 Pebble Toss, 18 Dig Claw, 23 Doze, 28 Bowl Over, 33 Mound Quake</td></tr>
+<tr><td>26</td><td>Bogwarden</td><td>Ground / Ghost</td><td>-</td><td>100</td><td>100</td><td>100</td><td>80</td><td>85</td><td>45</td><td>510</td><td>Fast</td><td>45</td><td>204</td><td>1 Mire Grip, 1 Dig Claw, 1 Doze, 1 Mound Quake, 34 Night Shriek, 39 Last Sod, 45 Dirge</td></tr>
+<tr><td>27</td><td>Pipling</td><td>Poison</td><td>Belfrey at 15</td><td>40</td><td>45</td><td>35</td><td>50</td><td>40</td><td>85</td><td>295</td><td>Fast</td><td>220</td><td>62</td><td>1 Nudge, 1 Bog Sting, 5 Quick Dart, 9 Wingbeat, 13 Foul Breath, 17 Bell Toll, 21 Venom Fang, 26 Miasma</td></tr>
+<tr><td>28</td><td>Belfrey</td><td>Poison / Flying</td><td>Vesperwing at 30</td><td>58</td><td>66</td><td>55</td><td>66</td><td>57</td><td>98</td><td>400</td><td>Fast</td><td>120</td><td>142</td><td>1 Nudge, 1 Bog Sting, 1 Quick Dart, 1 Wingbeat, 13 Foul Breath, 15 Swoop, 19 Bell Toll, 23 Venom Fang, 28 Miasma, 33 Gall Spit</td></tr>
+<tr><td>29</td><td>Vesperwing</td><td>Poison / Flying</td><td>-</td><td>75</td><td>82</td><td>70</td><td>90</td><td>75</td><td>113</td><td>505</td><td>Fast</td><td>45</td><td>202</td><td>1 Swoop, 1 Bell Toll, 1 Venom Fang, 1 Miasma, 30 Gall Spit, 35 Gale, 40 Evensong, 45 Blight</td></tr>
+<tr><td>30</td><td>Grimpup</td><td>Ghost</td><td>Lychhound at 20</td><td>46</td><td>60</td><td>42</td><td>44</td><td>42</td><td>61</td><td>295</td><td>Fast</td><td>190</td><td>62</td><td>1 Cold Touch, 1 Glare, 6 Blank Stare, 10 Pilfer, 14 Grave Bite, 19 Snap, 24 Night Shriek, 29 Doze</td></tr>
+<tr><td>31</td><td>Lychhound</td><td>Ghost</td><td>Barghest at 36</td><td>63</td><td>82</td><td>56</td><td>56</td><td>58</td><td>85</td><td>400</td><td>Fast</td><td>120</td><td>142</td><td>1 Cold Touch, 1 Glare, 1 Blank Stare, 1 Pilfer, 14 Grave Bite, 20 Afterimage, 24 Snap, 29 Close Behind, 34 Hollow Dive</td></tr>
+<tr><td>32</td><td>Barghest</td><td>Ghost / Dark</td><td>-</td><td>88</td><td>110</td><td>80</td><td>72</td><td>78</td><td>82</td><td>510</td><td>Fast</td><td>45</td><td>204</td><td>1 Grave Bite, 1 Afterimage, 1 Snap, 1 Close Behind, 34 Hollow Dive, 36 Maw Crunch, 42 Lie In Wait</td></tr>
+<tr><td>33</td><td>Cairnlet</td><td>Rock</td><td>Cairnstack at 20</td><td>52</td><td>64</td><td>82</td><td>30</td><td>47</td><td>20</td><td>295</td><td>Slow</td><td>190</td><td>62</td><td>1 Nudge, 1 Huddle, 1 Pebble Toss, 6 Glare, 11 Mud Fling, 16 Stand Still, 21 Scree Slide, 26 Dig Claw</td></tr>
+<tr><td>34</td><td>Cairnstack</td><td>Rock</td><td>Hengelord at 36</td><td>70</td><td>90</td><td>110</td><td>40</td><td>60</td><td>30</td><td>400</td><td>Slow</td><td>120</td><td>142</td><td>1 Nudge, 1 Huddle, 1 Pebble Toss, 1 Glare, 11 Mud Fling, 16 Stand Still, 22 Scree Slide, 28 Dig Claw, 34 Topple</td></tr>
+<tr><td>35</td><td>Hengelord</td><td>Rock / Ground</td><td>-</td><td>95</td><td>120</td><td>130</td><td>60</td><td>80</td><td>25</td><td>510</td><td>Slow</td><td>45</td><td>204</td><td>1 Scree Slide, 1 Dig Claw, 1 Stand Still, 1 Topple, 36 Stone Circle, 41 Mound Quake</td></tr>
+<tr><td>36</td><td>Glasseel</td><td>Water</td><td>Lampreel at 18</td><td>45</td><td>50</td><td>40</td><td>50</td><td>45</td><td>65</td><td>295</td><td>Fast</td><td>220</td><td>62</td><td>1 Nudge, 1 Mist Spit, 5 Fog Veil, 9 Bog Sting, 13 Bubble Burst, 17 Quick Dart, 22 Undertow, 27 Venom Fang</td></tr>
+<tr><td>37</td><td>Lampreel</td><td>Water</td><td>Sluicefang at 32</td><td>65</td><td>78</td><td>57</td><td>60</td><td>60</td><td>80</td><td>400</td><td>Fast</td><td>120</td><td>142</td><td>1 Nudge, 1 Mist Spit, 1 Fog Veil, 1 Bog Sting, 13 Bubble Burst, 18 Latch On, 23 Undertow, 28 Venom Fang, 33 Screech, 38 Tidebreak</td></tr>
+<tr><td>38</td><td>Sluicefang</td><td>Water / Poison</td><td>-</td><td>85</td><td>102</td><td>78</td><td>85</td><td>80</td><td>80</td><td>510</td><td>Fast</td><td>45</td><td>204</td><td>1 Latch On, 1 Undertow, 1 Venom Fang, 1 Screech, 32 Brine Fang, 37 Miasma, 42 Tidebreak</td></tr>
+<tr><td>39</td><td>Tickworm</td><td>Bug</td><td>Hushpupa at 12</td><td>45</td><td>52</td><td>45</td><td>28</td><td>35</td><td>45</td><td>250</td><td>Fast</td><td>255</td><td>50</td><td>1 Nip, 1 Silk Bind, 6 Huddle, 14 Woodbore</td></tr>
+<tr><td>40</td><td>Hushpupa</td><td>Bug</td><td>Deathwatch at 22</td><td>55</td><td>50</td><td>90</td><td>35</td><td>65</td><td>25</td><td>320</td><td>Fast</td><td>120</td><td>72</td><td>1 Nip, 1 Silk Bind, 1 Huddle, 12 Hush, 16 Woodbore, 20 Doze</td></tr>
+<tr><td>41</td><td>Deathwatch</td><td>Bug / Ghost</td><td>-</td><td>75</td><td>95</td><td>95</td><td>70</td><td>80</td><td>60</td><td>475</td><td>Fast</td><td>45</td><td>178</td><td>1 Nip, 1 Woodbore, 1 Hush, 1 Silk Bind, 22 Grave Bite, 27 Tally, 32 Death Knock, 38 Hollow Dive</td></tr>
+<tr><td>42</td><td>Selpup</td><td>Water</td><td>Sealskin at 20</td><td>62</td><td>40</td><td>45</td><td>50</td><td>58</td><td>40</td><td>295</td><td>Slow</td><td>190</td><td>62</td><td>1 Nudge, 1 Mist Spit, 5 Lost Cry, 9 Huddle, 13 Bubble Burst, 18 Bowl Over, 23 Doze, 28 Undertow</td></tr>
+<tr><td>43</td><td>Sealskin</td><td>Water</td><td>Selkith at 36</td><td>85</td><td>52</td><td>65</td><td>70</td><td>75</td><td>53</td><td>400</td><td>Slow</td><td>120</td><td>142</td><td>1 Nudge, 1 Mist Spit, 1 Lost Cry, 1 Huddle, 13 Bubble Burst, 20 Fog Veil, 24 Doze, 29 Undertow, 34 Deluge</td></tr>
+<tr><td>44</td><td>Selkith</td><td>Water / Ghost</td><td>-</td><td>100</td><td>68</td><td>80</td><td>100</td><td>92</td><td>70</td><td>510</td><td>Slow</td><td>45</td><td>204</td><td>1 Bubble Burst, 1 Fog Veil, 1 Doze, 1 Deluge, 36 Night Shriek, 40 Night Tide, 45 Dirge</td></tr>
+<tr><td>45</td><td>Ringcap</td><td>Grass</td><td>Hollowcap at 22</td><td>50</td><td>40</td><td>50</td><td>62</td><td>60</td><td>38</td><td>300</td><td>Fast</td><td>190</td><td>63</td><td>1 Root Snare, 1 Glare, 6 Foul Breath, 10 Leech Moss, 14 Spore Puff, 18 Fairy Ring, 23 Miasma, 28 Doze</td></tr>
+<tr><td>46</td><td>Hollowcap</td><td>Grass / Poison</td><td>-</td><td>78</td><td>60</td><td>80</td><td>100</td><td>95</td><td>52</td><td>465</td><td>Fast</td><td>60</td><td>168</td><td>1 Root Snare, 1 Glare, 1 Foul Breath, 1 Leech Moss, 14 Spore Puff, 18 Fairy Ring, 22 Gall Spit, 27 Miasma, 33 Pale Bloom, 39 Blight</td></tr>
+<tr><td>47</td><td>Adderling</td><td>Poison</td><td>Heathadder at 24</td><td>45</td><td>64</td><td>40</td><td>42</td><td>45</td><td>74</td><td>310</td><td>Fast</td><td>190</td><td>65</td><td>1 Bog Sting, 1 Glare, 6 Quick Dart, 11 Snap, 15 Venom Fang, 19 Miasma, 24 Screech, 29 Lie In Wait</td></tr>
+<tr><td>48</td><td>Heathadder</td><td>Poison</td><td>-</td><td>72</td><td>98</td><td>68</td><td>62</td><td>70</td><td>100</td><td>470</td><td>Fast</td><td>60</td><td>170</td><td>1 Bog Sting, 1 Glare, 1 Quick Dart, 1 Snap, 15 Venom Fang, 19 Miasma, 24 Adder Strike, 29 Lie In Wait, 35 Maw Crunch</td></tr>
+<tr><td>49</td><td>Brocklet</td><td>Normal</td><td>Settwarden at 22</td><td>62</td><td>64</td><td>56</td><td>30</td><td>45</td><td>48</td><td>305</td><td>Fast</td><td>190</td><td>64</td><td>1 Nudge, 1 Glare, 5 Pilfer, 9 Huddle, 13 Mud Fling, 17 Dig Claw, 21 Bowl Over, 26 Thrash</td></tr>
+<tr><td>50</td><td>Settwarden</td><td>Normal</td><td>-</td><td>100</td><td>100</td><td>88</td><td>45</td><td>72</td><td>65</td><td>470</td><td>Fast</td><td>60</td><td>170</td><td>1 Nudge, 1 Glare, 1 Pilfer, 1 Huddle, 13 Mud Fling, 17 Dig Claw, 22 Knocker, 27 Bowl Over, 33 Doze, 39 Thrash</td></tr>
+<tr><td>51</td><td>Gullet</td><td>Flying</td><td>Shriekgull at 20</td><td>46</td><td>58</td><td>40</td><td>42</td><td>42</td><td>72</td><td>300</td><td>Fast</td><td>220</td><td>63</td><td>1 Nudge, 1 Wingbeat, 5 Glare, 9 Quick Dart, 13 Pilfer, 17 Swoop, 22 Screech, 27 Gale</td></tr>
+<tr><td>52</td><td>Shriekgull</td><td>Flying</td><td>-</td><td>72</td><td>92</td><td>65</td><td>65</td><td>65</td><td>106</td><td>465</td><td>Fast</td><td>60</td><td>168</td><td>1 Nudge, 1 Wingbeat, 1 Glare, 1 Quick Dart, 13 Pilfer, 17 Swoop, 20 Screech, 26 Snap, 32 Gale, 38 Plummet</td></tr>
+<tr><td>53</td><td>Coilet</td><td>Rock</td><td>Ammonarch at 28</td><td>45</td><td>40</td><td>80</td><td>70</td><td>55</td><td>35</td><td>325</td><td>Slow</td><td>150</td><td>68</td><td>1 Pebble Toss, 1 Huddle, 6 Mist Spit, 11 Mud Fling, 16 Grit Squall, 21 Bubble Burst, 26 Stand Still, 31 Scree Slide</td></tr>
+<tr><td>54</td><td>Ammonarch</td><td>Rock / Water</td><td>-</td><td>70</td><td>60</td><td>110</td><td>105</td><td>80</td><td>55</td><td>480</td><td>Slow</td><td>60</td><td>175</td><td>1 Pebble Toss, 1 Huddle, 1 Mist Spit, 1 Grit Squall, 21 Bubble Burst, 26 Stand Still, 28 Reclaim, 34 Deep Time, 40 Deluge</td></tr>
+<tr><td>55</td><td>Emberkit</td><td>Fire</td><td>Pyrevixen at 24</td><td>44</td><td>55</td><td>40</td><td>60</td><td>45</td><td>66</td><td>310</td><td>Fast</td><td>190</td><td>65</td><td>1 Nudge, 1 Ember Flick, 5 Glare, 9 Quick Dart, 13 Pilfer, 17 Smolder, 21 Lantern Lure, 26 Cinder Claw</td></tr>
+<tr><td>56</td><td>Pyrevixen</td><td>Fire / Dark</td><td>-</td><td>65</td><td>80</td><td>60</td><td>98</td><td>67</td><td>100</td><td>470</td><td>Fast</td><td>60</td><td>170</td><td>1 Nudge, 1 Ember Flick, 1 Glare, 1 Quick Dart, 13 Pilfer, 17 Smolder, 21 Lantern Lure, 24 Vixen Scream, 30 Cinder Claw, 36 Wisp Flare</td></tr>
+<tr><td>57</td><td>Glowjel</td><td>Water</td><td>Tidelamp at 26</td><td>55</td><td>30</td><td>45</td><td>65</td><td>75</td><td>50</td><td>320</td><td>Fast</td><td>190</td><td>66</td><td>1 Mist Spit, 1 Fog Veil, 6 Static Jolt, 11 Tune In, 16 Bubble Burst, 21 Static Dust, 26 Doze, 31 Crackle</td></tr>
+<tr><td>58</td><td>Tidelamp</td><td>Water / Electric</td><td>-</td><td>80</td><td>45</td><td>65</td><td>100</td><td>105</td><td>75</td><td>470</td><td>Fast</td><td>60</td><td>170</td><td>1 Mist Spit, 1 Fog Veil, 1 Static Jolt, 1 Tune In, 16 Bubble Burst, 21 Static Dust, 26 Crackle, 30 Lamp Signal, 35 Deluge, 40 Live Wire</td></tr>
+<tr><td>59</td><td>Lensgeist</td><td>Ghost / Fire</td><td>-</td><td>80</td><td>50</td><td>90</td><td>125</td><td>100</td><td>85</td><td>530</td><td>Slow</td><td>5</td><td>215</td><td>1 Ember Flick, 1 Chill, 1 Blank Stare, 1 Lantern Lure, 15 Smolder, 22 Night Shriek, 29 Doze, 35 Lens Flare, 42 Dirge</td></tr>
+<tr><td>60</td><td>Deadair</td><td>Electric / Ghost</td><td>-</td><td>70</td><td>55</td><td>75</td><td>115</td><td>100</td><td>85</td><td>500</td><td>Slow</td><td>25</td><td>200</td><td>1 Static Jolt, 1 Chill, 1 Tune In, 1 Static Dust, 18 Crackle, 22 Night Shriek, 27 Nearly Words, 33 Live Wire, 40 Dirge</td></tr>
+<tr><td>61</td><td>Rollcall</td><td>Ghost</td><td>-</td><td>75</td><td>70</td><td>75</td><td>105</td><td>95</td><td>90</td><td>510</td><td>Slow</td><td>15</td><td>205</td><td>1 Chill, 1 Tally, 1 Glare, 1 Blank Stare, 15 Bell Toll, 21 Night Shriek, 27 Doze, 33 Dirge, 39 Ill Omen</td></tr>
+<tr><td>62</td><td>Psalmon</td><td>Water / Ghost</td><td>-</td><td>80</td><td>65</td><td>75</td><td>110</td><td>100</td><td>90</td><td>520</td><td>Slow</td><td>10</td><td>210</td><td>1 Mist Spit, 1 Chill, 1 Fog Veil, 1 Bubble Burst, 20 Night Shriek, 26 Drowned Hymn, 32 Deluge, 38 Dirge, 44 Doze</td></tr>
+<tr><td>63</td><td>Hagstone</td><td>Rock / Ghost</td><td>-</td><td>70</td><td>92</td><td>120</td><td>88</td><td>100</td><td>45</td><td>515</td><td>Slow</td><td>10</td><td>208</td><td>1 Pebble Toss, 1 Chill, 1 Glare, 1 Stand Still, 18 Grit Squall, 24 Night Shriek, 30 True Sight, 35 Scree Slide, 40 Deep Time, 45 Hollow Dive</td></tr>
+</table>
+
+<table>
+<tr><th>Name</th><th>Type</th><th>Category</th><th>Power</th><th>Accuracy</th><th>PP</th><th>Effect</th><th>Who learns it</th></tr>
+<tr><td>Lost Cry</td><td>Normal</td><td>Status</td><td>-</td><td>100</td><td>20</td><td>lowers the foe's Sp. Def by 2</td><td>Selpup, Sealskin</td></tr>
+<tr><td>Knocker</td><td>Normal</td><td>Physical</td><td>80</td><td>100</td><td>15</td><td>20% chance: lowers the foe's Defense by 1</td><td>Settwarden</td></tr>
+<tr><td>Lens Flare</td><td>Fire</td><td>Special</td><td>95</td><td>90</td><td>10</td><td>30% chance: lowers the foe's accuracy by 1</td><td>Lensgeist</td></tr>
+<tr><td>Latch On</td><td>Water</td><td>Physical</td><td>65</td><td>100</td><td>15</td><td>heals 50% of the damage dealt</td><td>Lampreel, Sluicefang</td></tr>
+<tr><td>Brine Fang</td><td>Water</td><td>Physical</td><td>80</td><td>100</td><td>15</td><td>30% chance: poisons the foe</td><td>Sluicefang</td></tr>
+<tr><td>Night Tide</td><td>Water</td><td>Special</td><td>85</td><td>100</td><td>10</td><td>10% chance: confuses the foe</td><td>Selkith</td></tr>
+<tr><td>Reclaim</td><td>Water</td><td>Special</td><td>75</td><td>100</td><td>10</td><td>heals 50% of the damage dealt</td><td>Ammonarch</td></tr>
+<tr><td>Drowned Hymn</td><td>Water</td><td>Status</td><td>-</td><td>70</td><td>15</td><td>puts to sleep the foe</td><td>Psalmon</td></tr>
+<tr><td>Briar Grab</td><td>Grass</td><td>Physical</td><td>85</td><td>100</td><td>10</td><td>30% chance: lowers the foe's Speed by 1</td><td>Hedgewight</td></tr>
+<tr><td>Fairy Ring</td><td>Grass</td><td>Special</td><td>65</td><td>100</td><td>20</td><td>20% chance: confuses the foe</td><td>Ringcap, Hollowcap</td></tr>
+<tr><td>Pale Bloom</td><td>Grass</td><td>Special</td><td>90</td><td>100</td><td>10</td><td>-</td><td>Hollowcap</td></tr>
+<tr><td>Mire Grip</td><td>Ground</td><td>Physical</td><td>50</td><td>100</td><td>25</td><td>20% chance: lowers the foe's Speed by 1</td><td>Peatlet, Mirehulk, Bogwarden</td></tr>
+<tr><td>Last Sod</td><td>Ground</td><td>Physical</td><td>75</td><td>100</td><td>10</td><td>heals 50% of the damage dealt</td><td>Bogwarden</td></tr>
+<tr><td>Grit Squall</td><td>Rock</td><td>Special</td><td>65</td><td>100</td><td>20</td><td>20% chance: lowers the foe's accuracy by 1</td><td>Coilet, Ammonarch, Hagstone</td></tr>
+<tr><td>Scree Slide</td><td>Rock</td><td>Physical</td><td>75</td><td>95</td><td>15</td><td>-</td><td>Cairnlet, Cairnstack, Hengelord, Coilet, Hagstone</td></tr>
+<tr><td>Deep Time</td><td>Rock</td><td>Special</td><td>90</td><td>100</td><td>10</td><td>-</td><td>Ammonarch, Hagstone</td></tr>
+<tr><td>Stone Circle</td><td>Rock</td><td>Physical</td><td>90</td><td>100</td><td>10</td><td>high critical-hit ratio</td><td>Hengelord</td></tr>
+<tr><td>Topple</td><td>Rock</td><td>Physical</td><td>100</td><td>85</td><td>10</td><td>takes 25% of the damage dealt as recoil</td><td>Cairnstack, Hengelord</td></tr>
+<tr><td>Stand Still</td><td>Rock</td><td>Status</td><td>-</td><td>-</td><td>20</td><td>raises its own Sp. Def by 2</td><td>Cairnlet, Cairnstack, Hengelord, Coilet, Ammonarch, Hagstone</td></tr>
+<tr><td>Plummet</td><td>Flying</td><td>Physical</td><td>90</td><td>95</td><td>10</td><td>-</td><td>Shriekgull</td></tr>
+<tr><td>Evensong</td><td>Flying</td><td>Special</td><td>90</td><td>100</td><td>10</td><td>20% chance: confuses the foe</td><td>Vesperwing</td></tr>
+<tr><td>Woodbore</td><td>Bug</td><td>Physical</td><td>65</td><td>100</td><td>20</td><td>-</td><td>Tickworm, Hushpupa, Deathwatch</td></tr>
+<tr><td>Death Knock</td><td>Bug</td><td>Physical</td><td>90</td><td>100</td><td>10</td><td>-</td><td>Deathwatch</td></tr>
+<tr><td>Hush</td><td>Bug</td><td>Status</td><td>-</td><td>100</td><td>30</td><td>lowers the foe's Sp. Atk by 1</td><td>Hushpupa, Deathwatch</td></tr>
+<tr><td>Foul Breath</td><td>Poison</td><td>Special</td><td>40</td><td>100</td><td>30</td><td>10% chance: poisons the foe</td><td>Pipling, Belfrey, Ringcap, Hollowcap</td></tr>
+<tr><td>Venom Fang</td><td>Poison</td><td>Physical</td><td>65</td><td>100</td><td>20</td><td>30% chance: poisons the foe</td><td>Pipling, Belfrey, Vesperwing, Glasseel, Lampreel, Sluicefang, Adderling, Heathadder</td></tr>
+<tr><td>Gall Spit</td><td>Poison</td><td>Special</td><td>65</td><td>100</td><td>20</td><td>20% chance: poisons the foe</td><td>Belfrey, Vesperwing, Hollowcap</td></tr>
+<tr><td>Adder Strike</td><td>Poison</td><td>Physical</td><td>85</td><td>100</td><td>10</td><td>30% chance: poisons the foe</td><td>Heathadder</td></tr>
+<tr><td>Blight</td><td>Poison</td><td>Special</td><td>90</td><td>100</td><td>10</td><td>30% chance: poisons the foe</td><td>Vesperwing, Hollowcap</td></tr>
+<tr><td>Miasma</td><td>Poison</td><td>Status</td><td>-</td><td>90</td><td>30</td><td>poisons the foe</td><td>Pipling, Belfrey, Vesperwing, Sluicefang, Ringcap, Hollowcap, Adderling, Heathadder</td></tr>
+<tr><td>Cold Touch</td><td>Ghost</td><td>Physical</td><td>40</td><td>100</td><td>30</td><td>-</td><td>Grimpup, Lychhound</td></tr>
+<tr><td>Close Behind</td><td>Ghost</td><td>Physical</td><td>40</td><td>100</td><td>30</td><td>goes first</td><td>Lychhound, Barghest</td></tr>
+<tr><td>Grave Bite</td><td>Ghost</td><td>Physical</td><td>70</td><td>100</td><td>15</td><td>-</td><td>Grimpup, Lychhound, Barghest, Deathwatch</td></tr>
+<tr><td>Nearly Words</td><td>Ghost</td><td>Special</td><td>75</td><td>100</td><td>15</td><td>20% chance: confuses the foe</td><td>Deadair</td></tr>
+<tr><td>True Sight</td><td>Ghost</td><td>Special</td><td>80</td><td>-</td><td>15</td><td>never misses</td><td>Hagstone</td></tr>
+<tr><td>Dirge</td><td>Ghost</td><td>Special</td><td>90</td><td>100</td><td>10</td><td>-</td><td>Bogwarden, Selkith, Lensgeist, Deadair, Rollcall, Psalmon</td></tr>
+<tr><td>Afterimage</td><td>Ghost</td><td>Status</td><td>-</td><td>-</td><td>20</td><td>raises its own evasion by 1</td><td>Lychhound, Barghest</td></tr>
+<tr><td>Vixen Scream</td><td>Dark</td><td>Special</td><td>75</td><td>100</td><td>15</td><td>20% chance: confuses the foe</td><td>Pyrevixen</td></tr>
+<tr><td>Lie In Wait</td><td>Dark</td><td>Status</td><td>-</td><td>-</td><td>20</td><td>raises its own Attack by 2</td><td>Hedgewight, Barghest, Adderling, Heathadder</td></tr>
+<tr><td>Lamp Signal</td><td>Electric</td><td>Special</td><td>75</td><td>100</td><td>15</td><td>30% chance: lowers the foe's accuracy by 1</td><td>Tidelamp</td></tr>
+</table>
+
+</div>
+</section>
+
+<section data-page="maps">
+<h2>Maps</h2>
+<p>No tiles: each map is painted whole from Tiled shapes, so every tree, patch of ground, reed and floorboard is its own. Shown at 2x as the GBA draws them (after the palette banks).</p>
+<p class="toc"><a href="#maps/hollowmere">Hollowmere</a><a href="#maps/route1">Route 1</a><a href="#maps/greywash">Greywash Shore</a><a href="#maps/wirefield">Wirefield</a><a href="#maps/route2">Route 2</a><a href="#maps/gravenhurst">Gravenhurst</a><a href="#maps/route3">Route 3</a><a href="#maps/brinemouth">Brinemouth</a><a href="#maps/route4">Route 4</a><a href="#maps/game">In the game</a><a href="#maps/test">The first test screen</a></p>
+<h3 id="maps/hollowmere">Hollowmere</h3>
+<img src="map-hollowmere.png">
+<h3 id="maps/route1">Route 1</h3>
+<img src="map-route1.png">
+<h3 id="maps/greywash">Greywash Shore</h3>
+<p>The coast's shapes: grey sand wet at the tide line with a strandline of weed and shell, the sea with its surf (three foam colours the game cycles so it laps), marram dunes (wild monsters), rock pools (their own monsters), gravel, coastal pines, a cliff of upright slabs, the wreck and the dark lighthouse.</p>
+<img src="map-greywash_shore.png">
+<h3 id="maps/wirefield">Wirefield</h3>
+<p>The town's shapes: the radio tower, poles and wires, and three new building styles: the shop (a hanging sign with a jar on it), the substation (concrete, hazard stripe, insulators) and the radio station (dark, unlit, an aerial).</p>
+<img src="map-wirefield.png">
+<h3 id="maps/route2">Route 2</h3>
+<p>From Wirefield's mended bridge, the route follows a hedged lane, crosses open heath and climbs towards Gravenhurst. Maud challenges you at the gate. Look for the standing stone on the heath and a hidden way off the bog boardwalk.</p>
+<img src="map-route2.png" alt="Route 2: the bridge, hedged lane, standing stone, peat bog and steps towards Gravenhurst">
+<h3 id="maps/gravenhurst">Gravenhurst</h3>
+<p>Above Route 2, a lantern and shop sit below the walled churchyard. The chapel looks out over three cottages, the boarded-up school and the road towards the cliffs.</p>
+<img src="map-gravenhurst.png" alt="Gravenhurst's square, walled churchyard, chapel and boarded-up school">
+<h3 id="maps/route3">Route 3</h3>
+<p>The road south from Gravenhurst winds along a heath ridge. A lower path through fossil scree rejoins it above the dunes. Three trainers work along the route, and Old Gil is fishing off the jetty just before the road to Brinemouth.</p>
+<img src="map-route3.png" alt="Route 3's ridge, lower fossil path, coast and jetty">
+<img src="r3-crossing.png" alt="Entering Route 3 from Gravenhurst">
+<img src="r3-fossil-bed.png" alt="The fossils in the loose scree beside the lower path">
+<img src="r3-gil-intro.png" alt="Old Gil greets the player from the jetty">
+<h3 id="maps/brinemouth">Brinemouth</h3>
+<p>Route 3 descends into a working harbour. The fish market is by the quay, the keeper's widow lives in the cottage above it, and the pump house stands across the breakwater.</p>
+<p><b>Low tide</b></p>
+<img src="map-brinemouth_alt.png" alt="Brinemouth with the causeway exposed at low tide">
+<p><b>High tide</b></p>
+<img src="map-brinemouth.png" alt="Brinemouth with the chapel cut off at high tide">
+<img src="brine-safe-return.png" alt="The player has returned to shore by the raised service walk at high tide">
+<h3 id="maps/route4">Route 4</h3>
+<p>The Tide Badge opens the coast road at both ends, closing the loop from Brinemouth back to Greywash. The road follows the sea wall past salt pools, dunes and an old lifeboat slip. Ossie the beachcomber and Netta the fisher wait along the way.</p>
+<img src="map-route4.png" alt="Route 4's sea wall, salt pools, dunes and lifeboat slip">
+<img src="r4-flooded-road.png" alt="The flooded coast road at Greywash before the Tide Badge">
+<img src="r4-from-greywash.png" alt="The open junction between Greywash and Route 4">
+<img src="r4-to-brinemouth.png" alt="Route 4 meets Brinemouth at the western road">
+<h3 id="maps/game">In the game</h3>
+<p>By the lab, crossing into Route 1, in the tall grass, and night in the village:</p>
+<img src="map-game.png">
+<p>The surf on the beach, Wirefield's square and tower, and a battle in the gym:</p>
+<img src="map-game-m5.png">
+<h3 id="maps/test">The first test screen</h3>
+<p>Hollowmere as first drawn, from 16x16 tiles, before the painted maps: day and night, fog, lantern and window light, a cloaked figure facing the wall.</p>
+<img src="hollowmere.png">
+</section>
+
+<section data-page="interiors">
+<h2>Interiors</h2>
+<p>Each room has its own wall, floor, damp and furniture (tools/paint/rooms.ts, furniture.ts).</p>
+<p class="toc"><a href="#interiors/home">Home</a><a href="#interiors/edith">Edith's house</a><a href="#interiors/gym">Wirefield gym</a><a href="#interiors/shop">Wirefield shop</a><a href="#interiors/houses">Wirefield houses</a><a href="#interiors/station">The radio station</a><a href="#interiors/gravenhurst">Gravenhurst</a><a href="#interiors/brinemouth">Brinemouth</a><a href="#interiors/lighthouse">Greywash Lighthouse</a></p>
+<h3 id="interiors/home">The player's house</h3>
+<p>Limewash over panelling, worn oak boards, the range and sink, dad's armchair and tea table with the radio on a rag rug, the bed in an alcove.</p>
+<img src="map-home.png">
+<h3 id="interiors/edith">Edith's house</h3>
+<p>Limewashed stone and flagstones, specimen jars, her chart, the stove, a microscope bench, plants everywhere, tide marks pencilled up the wall.</p>
+<img src="map-edith_house.png">
+<h3 id="interiors/gym">Lizzy's gym</h3>
+<p>The substation, dark until its fuse boxes are switched on: breeze block and concrete, cable trays, transformers and switchgear behind hazard rails.</p>
+<img src="map-wirefield_gym.png">
+<h3 id="interiors/shop">The shop</h3>
+<p>Green panelling, checkered lino, shelves of jars and tins, the counter with till and scales, crates and a barrel.</p>
+<img src="map-wirefield_shop.png">
+<h3 id="interiors/houses">The two houses</h3>
+<p>A lineworker's (striped paper, pine boards, a pegboard of tools over the workbench) and an older couple's parlour (damask, a wine carpet, the dresser, armchairs at the fire, a longcase clock and a piano).</p>
+<img src="map-wirefield_house_a.png">
+<img src="map-wirefield_house_b.png">
+<h3 id="interiors/station">The radio station</h3>
+<p>Wirefield's abandoned place, left mid-shift. Downstairs a tiled reception and the office through a doorway; upstairs the transmitter room behind the studio. Deadair lives in the transmitter.</p>
+<img src="map-wirefield_station_1f.png">
+<img src="map-wirefield_station_2f.png">
+<h3 id="interiors/gravenhurst">Gravenhurst's chapel, school and shop</h3>
+<p>Follow the pews and light four candles with A. The light reveals the aisle and the acolytes. Willow waits below the altar with the Vigil Badge.</p>
+<img src="map-gravenhurst_chapel.png" alt="The whole chapel layout, shown fully lit">
+<img src="gh-candles-reset.png" alt="The dark chapel on entry, with a small light around the player">
+<img src="gh-fourth-candle.png" alt="Four candles lit, with the acolytes and Willow visible">
+<p>After the badge, the child outside tells you about a loose board. The classroom is empty, but the register is open.</p>
+<img src="map-gravenhurst_school.png" alt="The classroom with a blackboard, empty desks and coats on hooks">
+<img src="map-gravenhurst_shop.png" alt="Gravenhurst's flagstoned shop">
+<h3 id="interiors/brinemouth">Brinemouth's pump house, chapel and homes</h3>
+<p>At the pump house, one pump fills one basin while draining the other. The wet planks slide you between dry landings. Nellie and Kit keep watch, and Old Gil awards the Tide Badge.</p>
+<img src="map-brinemouth_gym.png" alt="The pump house with the upper pool drained">
+<img src="map-brinemouth_gym_alt.png" alt="The pump house with the lower pool drained">
+<img src="brine-lower-slide.png" alt="The player reaches the dry middle landing after sliding over the lower pool">
+<img src="brine-gil-after-badge.png" alt="Old Gil speaks after awarding the Tide Badge">
+<p>At low tide, the causeway leads to a saltwater font and a holed stone beneath the chapel window.</p>
+<img src="map-brinemouth_chapel.png" alt="The drowned chapel with a saltwater font and a stone beneath the window">
+<img src="map-brinemouth_shop.png" alt="Inside Brinemouth's fish market shop">
+<img src="map-brinemouth_widow.png" alt="The lighthouse keeper's cottage, with a chart pinned on the back wall">
+<h3 id="interiors/lighthouse">Greywash Lighthouse</h3>
+<p>After earning the Tide Badge, use the widow's key to enter the lighthouse. The keeper's log is downstairs. The old Fresnel lens is still turning upstairs, though the drive belt lies coiled on the floor.</p>
+<img src="map-lighthouse_landing.png" alt="The lighthouse keeper's room and its stairs">
+<img src="map-lighthouse_lantern.png" alt="The Fresnel lens in the lantern room">
+</section>
+
+<section data-page="battle">
+<h2>Battle</h2>
+<p>In the game: the intro, the throw, the turn menu, the move menu, the bag and a jar's flash. Captured with tools/play.ts.</p>
+<img src="battle.png">
+<h3>Backdrops</h3>
+<p>By the map's <code>backdrop</code>: marsh, shore, town and ridge outdoors; substation, chapel, classroom and lantern room indoors.</p>
+<img src="backdrops.png">
+<img src="gh-willow.png" alt="The Grimpup battle, with the chapel's stained-glass backdrop">
+<img src="gh-rollcall-returned.png" alt="Rollcall's battle in the old classroom">
+<img src="brine-psalmon.png" alt="Psalmon's battle at the font">
+<img src="brine-hagstone.png" alt="Hagstone's battle beneath the window">
+<img src="r4-lensgeist-returned.png" alt="Lensgeist's battle in the lantern room overlooking the sea">
+<h3>The jar</h3>
+<p>Upright, its two wobbles, and open.</p>
+<img src="jar.png">
+</section>
+
+<section data-page="music">
+<h2>Music</h2>
+<p class="toc"><a href="#music/sounds">Sound effects and cries</a></p>
+<p>Recorded from the GBA's own mixer (tools/music/record.sh). Each plays once, then a few seconds of its loop.</p>
+<h3>Hollowmere</h3>
+<audio controls preload="none" src="music-hollowmere.mp3"></audio>
+<h3>Wild battle</h3>
+<audio controls preload="none" src="music-battle.mp3"></audio>
+<h3>Deepcaller, asleep</h3>
+<p>Hollowmere's tune, backwards.</p>
+<audio controls preload="none" src="music-sleeper.mp3"></audio>
+<h3>Title and introduction</h3>
+<p>The town's tune, once, slowly, with the fog coming in under it. There's no title screen yet, so it plays over the opening menu and Edith's introduction.</p>
+<audio controls preload="none" src="music-title.mp3"></audio>
+<h3>The routes by day</h3>
+<p>A walking pace, a little lonely.</p>
+<audio controls preload="none" src="music-road.mp3"></audio>
+<h3>The routes at night</h3>
+<p>The same road with most of it taken away.</p>
+<audio controls preload="none" src="music-night.mp3"></audio>
+<h3>Wirefield</h3>
+<p>The hum of the mains, and a telegraph key tapping out something.</p>
+<audio controls preload="none" src="music-wirefield.mp3"></audio>
+<h3>Gravenhurst</h3>
+<p>A hymn on a leaking harmonium, and the chapel bell.</p>
+<audio controls preload="none" src="music-gravenhurst.mp3"></audio>
+<h3>Brinemouth</h3>
+<p>A shanty on a wheezing squeezebox, rocking at anchor.</p>
+<audio controls preload="none" src="music-brinemouth.mp3"></audio>
+<h3>Greywash Shore</h3>
+<p>Waves, and something calling from a long way out.</p>
+<audio controls preload="none" src="music-greywash.mp3"></audio>
+<h3>Abandoned places</h3>
+<p>The station, the old school, the drowned chapel and the lighthouse. No tune, only a room listening.</p>
+<audio controls preload="none" src="music-abandoned.mp3"></audio>
+<h3>Trainer battle</h3>
+<p>The clock wound tighter.</p>
+<audio controls preload="none" src="music-trainer.mp3"></audio>
+<h3>Gym leader</h3>
+<p>A procession that has started to hurry.</p>
+<audio controls preload="none" src="music-leader.mp3"></audio>
+<h3>The empty world</h3>
+<p>The town's tune, always stopping before its last note.</p>
+<audio controls preload="none" src="music-empty.mp3"></audio>
+<h3>Deepcaller, awake</h3>
+<p>From when its eyes open.</p>
+<audio controls preload="none" src="music-awake.mp3"></audio>
+<h3>The ending</h3>
+<p>The same tune, in a major key at last.</p>
+<audio controls preload="none" src="music-dance.mp3"></audio>
+<h3>In the game: the rising</h3>
+<p>The empty world, silence as the sand shakes, the roar, then its theme.</p>
+<audio controls preload="none" src="music-scene_rising.mp3"></audio>
+<h3>Stings</h3>
+<p>Short sounds that play over the music.</p>
+<p>A monster caught:</p>
+<audio controls preload="none" src="music-sting_caught.mp3"></audio>
+<p>A level gained:</p>
+<audio controls preload="none" src="music-sting_level_up.mp3"></audio>
+<p>An evolution:</p>
+<audio controls preload="none" src="music-sting_evolved.mp3"></audio>
+<p>Gil in the cloak:</p>
+<audio controls preload="none" src="music-sting_reveal.mp3"></audio>
+<p>The roar:</p>
+<audio controls preload="none" src="music-sting_roar.mp3"></audio>
+<p>The ground moving:</p>
+<audio controls preload="none" src="music-sting_rumble.mp3"></audio>
+<h3 id="music/sounds">Sound effects and cries</h3>
+<p>All made from the soundtrack's instruments, quiet, with no distortion. Played here at about the game's volume.</p>
+<p>In the game, over the music: a wild battle, then Deepcaller.</p>
+<audio controls preload="none" src="music-scene_battle.mp3"></audio>
+<audio controls preload="none" src="music-scene_boss.mp3"></audio>
+<h3>Menus</h3>
+<p class="sounds"><button type="button" onclick="new Audio('music-effect_move.mp3').play()">Moving</button><button type="button" onclick="new Audio('music-effect_choose.mp3').play()">Choosing</button><button type="button" onclick="new Audio('music-effect_back.mp3').play()">Going back</button><button type="button" onclick="new Audio('music-effect_page.mp3').play()">Turning a page</button></p>
+<h3>Walking about</h3>
+<p class="sounds"><button type="button" onclick="new Audio('music-effect_grass.mp3').play()">Tall grass</button><button type="button" onclick="new Audio('music-effect_hop.mp3').play()">A ledge</button><button type="button" onclick="new Audio('music-effect_door.mp3').play()">A door</button><button type="button" onclick="new Audio('music-effect_alert.mp3').play()">Startled</button><button type="button" onclick="new Audio('music-effect_item.mp3').play()">An item, a trade</button><button type="button" onclick="new Audio('music-effect_rest.mp3').play()">Healing at a lantern</button><button type="button" onclick="new Audio('music-effect_saved.mp3').play()">Saved</button><button type="button" onclick="new Audio('music-effect_encounter.mp3').play()">A battle starts</button></p>
+<h3>Battles</h3>
+<p class="sounds"><button type="button" onclick="new Audio('music-effect_hit.mp3').play()">A hit</button><button type="button" onclick="new Audio('music-effect_hit_strong.mp3').play()">A strong hit</button><button type="button" onclick="new Audio('music-effect_hit_weak.mp3').play()">A weak hit</button><button type="button" onclick="new Audio('music-effect_faint.mp3').play()">Fainting</button><button type="button" onclick="new Audio('music-effect_heal.mp3').play()">Healing</button><button type="button" onclick="new Audio('music-effect_stat_up.mp3').play()">A stat rises</button><button type="button" onclick="new Audio('music-effect_stat_down.mp3').play()">A stat falls</button><button type="button" onclick="new Audio('music-effect_ailment.mp3').play()">Poisoned, burned...</button><button type="button" onclick="new Audio('music-effect_away.mp3').play()">Getting away</button><button type="button" onclick="new Audio('music-effect_jar_throw.mp3').play()">A jar thrown</button><button type="button" onclick="new Audio('music-effect_jar_shake.mp3').play()">It wobbles</button><button type="button" onclick="new Audio('music-effect_jar_break.mp3').play()">It breaks</button><button type="button" onclick="new Audio('music-effect_splash.mp3').play()">A big splash (Deepcaller)</button></p>
+<h3>The cries</h3>
+<p>The first type picks the instrument, strength makes it lower and longer, and each line shares a few notes, so you can hear it grow up. One line to a row. They play as a monster comes out, lower and slower when it faints, and in the dex.</p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_mossling.mp3').play()">Mossling</button><button type="button" onclick="new Audio('music-cry_moldermole.mp3').play()">Moldermole</button><button type="button" onclick="new Audio('music-cry_barrowking.mp3').play()">Barrowking</button><span>grass / ground</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_ashling.mp3').play()">Ashling</button><button type="button" onclick="new Audio('music-cry_cindernewt.mp3').play()">Cindernewt</button><button type="button" onclick="new Audio('music-cry_wispwyrm.mp3').play()">Wispwyrm</button><span>fire / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_fogling.mp3').play()">Fogling</button><button type="button" onclick="new Audio('music-cry_mistoad.mp3').play()">Mistoad</button><button type="button" onclick="new Audio('music-cry_brackmaw.mp3').play()">Brackmaw</button><span>water / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_magpip.mp3').play()">Magpip</button><button type="button" onclick="new Audio('music-cry_tallymag.mp3').play()">Tallymag</button><button type="button" onclick="new Audio('music-cry_sorrowpie.mp3').play()">Sorrowpie</button><span>dark / flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_palowl.mp3').play()">Palowl</button><button type="button" onclick="new Audio('music-cry_ghowl.mp3').play()">Ghowl</button><span>ghost / flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_shellmit.mp3').play()">Shellmit</button><button type="button" onclick="new Audio('music-cry_bellhermit.mp3').play()">Bellhermit</button><span>water</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_sparkgrub.mp3').play()">Sparkgrub</button><button type="button" onclick="new Audio('music-cry_gloamoth.mp3').play()">Gloamoth</button><span>bug / electric</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_statikit.mp3').play()">Statikit</button><button type="button" onclick="new Audio('music-cry_antennare.mp3').play()">Antennare</button><span>electric</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_urchling.mp3').play()">Urchling</button><button type="button" onclick="new Audio('music-cry_gorsehog.mp3').play()">Gorsehog</button><button type="button" onclick="new Audio('music-cry_hedgewight.mp3').play()">Hedgewight</button><span>grass / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_peatlet.mp3').play()">Peatlet</button><button type="button" onclick="new Audio('music-cry_mirehulk.mp3').play()">Mirehulk</button><button type="button" onclick="new Audio('music-cry_bogwarden.mp3').play()">Bogwarden</button><span>ground / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_pipling.mp3').play()">Pipling</button><button type="button" onclick="new Audio('music-cry_belfrey.mp3').play()">Belfrey</button><button type="button" onclick="new Audio('music-cry_vesperwing.mp3').play()">Vesperwing</button><span>poison / flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_grimpup.mp3').play()">Grimpup</button><button type="button" onclick="new Audio('music-cry_lychhound.mp3').play()">Lychhound</button><button type="button" onclick="new Audio('music-cry_barghest.mp3').play()">Barghest</button><span>ghost / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_cairnlet.mp3').play()">Cairnlet</button><button type="button" onclick="new Audio('music-cry_cairnstack.mp3').play()">Cairnstack</button><button type="button" onclick="new Audio('music-cry_hengelord.mp3').play()">Hengelord</button><span>rock / ground</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_glasseel.mp3').play()">Glasseel</button><button type="button" onclick="new Audio('music-cry_lampreel.mp3').play()">Lampreel</button><button type="button" onclick="new Audio('music-cry_sluicefang.mp3').play()">Sluicefang</button><span>water / poison</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_tickworm.mp3').play()">Tickworm</button><button type="button" onclick="new Audio('music-cry_hushpupa.mp3').play()">Hushpupa</button><button type="button" onclick="new Audio('music-cry_deathwatch.mp3').play()">Deathwatch</button><span>bug / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_selpup.mp3').play()">Selpup</button><button type="button" onclick="new Audio('music-cry_sealskin.mp3').play()">Sealskin</button><button type="button" onclick="new Audio('music-cry_selkith.mp3').play()">Selkith</button><span>water / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_ringcap.mp3').play()">Ringcap</button><button type="button" onclick="new Audio('music-cry_hollowcap.mp3').play()">Hollowcap</button><span>grass / poison</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_adderling.mp3').play()">Adderling</button><button type="button" onclick="new Audio('music-cry_heathadder.mp3').play()">Heathadder</button><span>poison</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_brocklet.mp3').play()">Brocklet</button><button type="button" onclick="new Audio('music-cry_settwarden.mp3').play()">Settwarden</button><span>normal</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_gullet.mp3').play()">Gullet</button><button type="button" onclick="new Audio('music-cry_shriekgull.mp3').play()">Shriekgull</button><span>flying</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_coilet.mp3').play()">Coilet</button><button type="button" onclick="new Audio('music-cry_ammonarch.mp3').play()">Ammonarch</button><span>rock / water</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_emberkit.mp3').play()">Emberkit</button><button type="button" onclick="new Audio('music-cry_pyrevixen.mp3').play()">Pyrevixen</button><span>fire / dark</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_glowjel.mp3').play()">Glowjel</button><button type="button" onclick="new Audio('music-cry_tidelamp.mp3').play()">Tidelamp</button><span>water / electric</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_lensgeist.mp3').play()">Lensgeist</button><span>ghost / fire</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_deadair.mp3').play()">Deadair</button><span>electric / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_rollcall.mp3').play()">Rollcall</button><span>ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_psalmon.mp3').play()">Psalmon</button><span>water / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_hagstone.mp3').play()">Hagstone</button><span>rock / ghost</span></p>
+<p class="sounds"><button type="button" onclick="new Audio('music-cry_deepcaller.mp3').play()">Deepcaller</button><span>water / dark</span></p>
+</section>
+
+<section data-page="ui">
+<h2>UI and font</h2>
+<p>Dark panels, bone frames, lantern accent, variable-width font.</p>
+<img src="ui.png">
+<h3>The dex</h3>
+<p>All 64 with seen and caught counts; a seen one's entry shows its front, number, types and where it lives (from the maps' encounter tables), and its dex text once caught.</p>
+<img src="dex-list.png">
+<img src="dex-entry.png">
+<h3 id="ui/title">The title screen</h3>
+<p>Greywash at night in the fog, with the music box. The lighthouse's beam comes round every ten seconds and lights the name, the sea and, for a moment, whoever's standing on the sand. Every so often something shows red under the water. The é's accent is a flame, and the second o is shut like an eye.</p>
+<img src="title-turn.gif">
+<p>With a save, Start offers Continue or New game, and checks before starting again:</p>
+<img src="title-sure.png">
+<p>The new cartridge label, to match:</p>
+<img src="cart-label.png">
+</section>
+
+</main>
+
+<script>
+  // one page at a time: the hash picks it ("#maps", or "#maps/wirefield" to jump within it)
+  const show = () => {
+    const [page, part] = location.hash.slice(1).split("/");
+    const section =
+      document.querySelector(`section[data-page="${page}"]`) ?? document.querySelector('section[data-page="review"]');
+    for (const s of document.querySelectorAll("section")) s.classList.toggle("on", s === section);
+    for (const a of document.querySelectorAll("nav a")) a.classList.toggle("on", a.getAttribute("href") === `#${section.dataset.page}`);
+    const target = part && document.getElementById(`${page}/${part}`);
+    if (target) target.scrollIntoView();
+    else scrollTo(0, 0);
+  };
+  // bust the cache so a refresh always shows the latest renders, then show the page once they've
+  // loaded (a jump within a page needs the images above it laid out)
+  for (const img of document.images) img.src = img.getAttribute("src") + "?t=" + Date.now();
+  addEventListener("hashchange", show);
+  addEventListener("load", show);
+  show();
+</script>

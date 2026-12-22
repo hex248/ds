@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="18" height="11" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="34">
+ <properties>
+  <property name="indoor" value="true"/>
+  <property name="backdrop" value="substation"/>
+  <property name="border" value="void"/>
+  <property name="music" value="abandoned"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/wirefield_station_1f.png" width="288" height="176"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room" type="room" x="16" y="0" width="144" height="176">
+   <properties>
+    <property name="doors" value="2"/>
+    <property name="windows" value="5"/>
+    <property name="wall" value="tile"/>
+    <property name="wall_tint" value="water"/>
+    <property name="dado" value="paint"/>
+    <property name="dado_tint" value="slate"/>
+    <property name="floor" value="checker"/>
+    <property name="damp" value="0.6"/>
+   </properties>
+  </object>
+  <object id="2" name="office" type="room" x="160" y="0" width="112" height="176">
+   <properties>
+    <property name="windows" value="3"/>
+    <property name="wall" value="plaster"/>
+    <property name="wall_tint" value="fog"/>
+    <property name="floor" value="boards"/>
+    <property name="floor_tint" value="grey"/>
+    <property name="trim" value="grey"/>
+    <property name="damp" value="0.8"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_1" type="furniture" x="144" y="0" width="16" height="176">
+   <properties>
+    <property name="item" value="partition"/>
+    <property name="doors" value="6"/>
+    <property name="wall" value="tile"/>
+    <property name="wall_tint" value="water"/>
+    <property name="trim" value="grey"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_2" type="furniture" x="16" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="notice_board"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_3" type="furniture" x="16" y="32" width="32" height="16">
+   <properties>
+    <property name="item" value="bench"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_4" type="furniture" x="48" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="dead"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_5" type="furniture" x="112" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="picture"/>
+    <property name="kind" value="sea"/>
+    <property name="crooked" value="true"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_6" type="furniture" x="128" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="lamp"/>
+    <property name="lit" value="false"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_7" type="furniture" x="16" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="cobweb"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_8" type="furniture" x="128" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="cobweb"/>
+    <property name="corner" value="right"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_9" type="furniture" x="80" y="80" width="48" height="16">
+   <properties>
+    <property name="item" value="counter"/>
+    <property name="set" value="desk"/>
+    <property name="tint" value="plum"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="12" name="furniture_10" type="furniture" x="96" y="64" width="16" height="16">
+   <properties>
+    <property name="item" value="broken_chair"/>
+   </properties>
+  </object>
+  <object id="13" name="furniture_11" type="furniture" x="16" y="112" width="48" height="32">
+   <properties>
+    <property name="item" value="papers"/>
+   </properties>
+  </object>
+  <object id="14" name="furniture_12" type="furniture" x="96" y="112" width="32" height="32">
+   <properties>
+    <property name="item" value="papers"/>
+   </properties>
+  </object>
+  <object id="15" name="furniture_13" type="furniture" x="128" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="plant"/>
+    <property name="kind" value="dead"/>
+    <property name="pot" value="steel"/>
+   </properties>
+  </object>
+  <object id="16" name="furniture_14" type="furniture" x="16" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="kind" value="box"/>
+    <property name="stack" value="true"/>
+   </properties>
+  </object>
+  <object id="17" name="furniture_15" type="furniture" x="48" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="mat"/>
+   </properties>
+  </object>
+  <object id="18" name="furniture_16" type="furniture" x="160" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="filing_cabinet"/>
+   </properties>
+  </object>
+  <object id="19" name="furniture_17" type="furniture" x="176" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="filing_cabinet"/>
+    <property name="open" value="false"/>
+   </properties>
+  </object>
+  <object id="20" name="furniture_18" type="furniture" x="192" y="32" width="16" height="16">
+   <properties>
+    <property name="item" value="filing_cabinet"/>
+   </properties>
+  </object>
+  <object id="21" name="furniture_19" type="furniture" x="224" y="0" width="32" height="32">
+   <properties>
+    <property name="item" value="notice_board"/>
+   </properties>
+  </object>
+  <object id="22" name="furniture_20" type="furniture" x="256" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="stairs_up"/>
+   </properties>
+  </object>
+  <object id="23" name="furniture_21" type="furniture" x="176" y="64" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="steel" value="true"/>
+    <property name="set" value="typewriter,phone"/>
+   </properties>
+  </object>
+  <object id="24" name="furniture_22" type="furniture" x="192" y="48" width="16" height="16">
+   <properties>
+    <property name="item" value="chair"/>
+    <property name="wood" value="grey"/>
+   </properties>
+  </object>
+  <object id="25" name="furniture_23" type="furniture" x="224" y="64" width="32" height="16">
+   <properties>
+    <property name="item" value="desk"/>
+    <property name="steel" value="true"/>
+    <property name="set" value="papers,lamp,plate"/>
+    <property name="lit" value="false"/>
+   </properties>
+  </object>
+  <object id="26" name="furniture_24" type="furniture" x="240" y="96" width="16" height="16">
+   <properties>
+    <property name="item" value="broken_chair"/>
+    <property name="wood" value="grey"/>
+   </properties>
+  </object>
+  <object id="27" name="furniture_25" type="furniture" x="160" y="96" width="64" height="48">
+   <properties>
+    <property name="item" value="papers"/>
+   </properties>
+  </object>
+  <object id="28" name="furniture_26" type="furniture" x="224" y="128" width="48" height="32">
+   <properties>
+    <property name="item" value="papers"/>
+   </properties>
+  </object>
+  <object id="29" name="furniture_27" type="furniture" x="256" y="144" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="kind" value="box"/>
+   </properties>
+  </object>
+  <object id="30" name="furniture_28" type="furniture" x="160" y="0" width="16" height="32">
+   <properties>
+    <property name="item" value="cobweb"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="31" name="station_exit" type="warp" x="48" y="160" width="16" height="16">
+   <properties>
+    <property name="to" value="wirefield"/>
+    <property name="dest" value="station_door"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="32" name="stairs_up" type="warp" x="256" y="16" width="16" height="16">
+   <properties>
+    <property name="to" value="wirefield_station_2f"/>
+    <property name="dest" value="stairs_down"/>
+    <property name="exit" value="down"/>
+   </properties>
+  </object>
+  <object id="33" name="office_papers" type="sign" x="224" y="64" width="16" height="16">
+   <properties>
+    <property name="script" value="office_papers"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

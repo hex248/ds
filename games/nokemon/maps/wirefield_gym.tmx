@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="15" height="22" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="46">
+ <properties>
+  <property name="indoor" value="true"/>
+  <property name="backdrop" value="substation"/>
+  <property name="border" value="void"/>
+  <property name="music" value="wirefield"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/wirefield_gym.png" width="240" height="352"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="room" type="room" x="16" y="0" width="208" height="352">
+   <properties>
+    <property name="doors" value="6"/>
+    <property name="wall" value="concrete"/>
+    <property name="wall_tint" value="stone"/>
+    <property name="dado" value="paint"/>
+    <property name="dado_tint" value="teal"/>
+    <property name="floor" value="concrete"/>
+    <property name="damp" value="0.2"/>
+   </properties>
+  </object>
+  <object id="2" name="furniture_1" type="furniture" x="16" y="0" width="208" height="32">
+   <properties>
+    <property name="item" value="cable_tray"/>
+   </properties>
+  </object>
+  <object id="3" name="furniture_2" type="furniture" x="80" y="16" width="80" height="16">
+   <properties>
+    <property name="item" value="switchgear"/>
+    <property name="rise" value="12"/>
+   </properties>
+  </object>
+  <object id="4" name="furniture_3" type="furniture" x="16" y="32" width="32" height="16">
+   <properties>
+    <property name="item" value="transformer"/>
+   </properties>
+  </object>
+  <object id="5" name="furniture_4" type="furniture" x="192" y="32" width="32" height="16">
+   <properties>
+    <property name="item" value="transformer"/>
+   </properties>
+  </object>
+  <object id="6" name="furniture_5" type="furniture" x="64" y="112" width="32" height="16">
+   <properties>
+    <property name="item" value="transformer"/>
+   </properties>
+  </object>
+  <object id="7" name="furniture_6" type="furniture" x="96" y="112" width="64" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="8" name="furniture_7" type="furniture" x="160" y="112" width="32" height="16">
+   <properties>
+    <property name="item" value="switchgear"/>
+   </properties>
+  </object>
+  <object id="9" name="furniture_8" type="furniture" x="192" y="112" width="32" height="16">
+   <properties>
+    <property name="item" value="transformer"/>
+   </properties>
+  </object>
+  <object id="10" name="furniture_9" type="furniture" x="16" y="192" width="32" height="16">
+   <properties>
+    <property name="item" value="switchgear"/>
+   </properties>
+  </object>
+  <object id="11" name="furniture_10" type="furniture" x="48" y="192" width="32" height="16">
+   <properties>
+    <property name="item" value="transformer"/>
+   </properties>
+  </object>
+  <object id="12" name="furniture_11" type="furniture" x="80" y="192" width="64" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="13" name="furniture_12" type="furniture" x="144" y="192" width="32" height="16">
+   <properties>
+    <property name="item" value="transformer"/>
+   </properties>
+  </object>
+  <object id="14" name="furniture_13" type="furniture" x="16" y="272" width="32" height="16">
+   <properties>
+    <property name="item" value="transformer"/>
+   </properties>
+  </object>
+  <object id="15" name="furniture_14" type="furniture" x="48" y="272" width="48" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="16" name="furniture_15" type="furniture" x="144" y="272" width="48" height="16">
+   <properties>
+    <property name="item" value="railing"/>
+   </properties>
+  </object>
+  <object id="17" name="furniture_16" type="furniture" x="192" y="272" width="32" height="16">
+   <properties>
+    <property name="item" value="switchgear"/>
+   </properties>
+  </object>
+  <object id="18" name="furniture_17" type="furniture" x="16" y="288" width="16" height="16">
+   <properties>
+    <property name="item" value="switch"/>
+   </properties>
+  </object>
+  <object id="19" name="furniture_18" type="furniture" x="208" y="208" width="16" height="16">
+   <properties>
+    <property name="item" value="switch"/>
+   </properties>
+  </object>
+  <object id="20" name="furniture_19" type="furniture" x="16" y="128" width="16" height="16">
+   <properties>
+    <property name="item" value="switch"/>
+   </properties>
+  </object>
+  <object id="21" name="furniture_20" type="furniture" x="48" y="288" width="48" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="22" name="furniture_21" type="furniture" x="144" y="288" width="48" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="23" name="furniture_22" type="furniture" x="16" y="208" width="160" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="24" name="furniture_23" type="furniture" x="64" y="128" width="160" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="25" name="furniture_24" type="furniture" x="48" y="48" width="144" height="16">
+   <properties>
+    <property name="item" value="hazard"/>
+   </properties>
+  </object>
+  <object id="26" name="furniture_25" type="furniture" x="48" y="240" width="112" height="16">
+   <properties>
+    <property name="item" value="cables"/>
+   </properties>
+  </object>
+  <object id="27" name="furniture_26" type="furniture" x="80" y="160" width="112" height="16">
+   <properties>
+    <property name="item" value="cables"/>
+   </properties>
+  </object>
+  <object id="28" name="furniture_27" type="furniture" x="48" y="80" width="48" height="16">
+   <properties>
+    <property name="item" value="cables"/>
+   </properties>
+  </object>
+  <object id="29" name="furniture_28" type="furniture" x="208" y="304" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="stack" value="true"/>
+   </properties>
+  </object>
+  <object id="30" name="furniture_29" type="furniture" x="208" y="320" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="stack" value="false"/>
+   </properties>
+  </object>
+  <object id="31" name="furniture_30" type="furniture" x="192" y="320" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="kind" value="box"/>
+   </properties>
+  </object>
+  <object id="32" name="furniture_31" type="furniture" x="16" y="320" width="16" height="16">
+   <properties>
+    <property name="item" value="barrel"/>
+   </properties>
+  </object>
+  <object id="33" name="furniture_32" type="furniture" x="96" y="320" width="48" height="16">
+   <properties>
+    <property name="item" value="mat"/>
+   </properties>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="34" name="gym_exit" type="warp" x="112" y="336" width="16" height="16">
+   <properties>
+    <property name="to" value="wirefield"/>
+    <property name="dest" value="gym_door"/>
+    <property name="exit" value="up"/>
+   </properties>
+  </object>
+  <object id="35" name="switch_1" type="sign" x="16" y="288" width="16" height="16">
+   <properties>
+    <property name="script" value="gym_switch_1"/>
+   </properties>
+  </object>
+  <object id="36" name="switch_2" type="sign" x="208" y="208" width="16" height="16">
+   <properties>
+    <property name="script" value="gym_switch_2"/>
+   </properties>
+  </object>
+  <object id="37" name="switch_3" type="sign" x="16" y="128" width="16" height="16">
+   <properties>
+    <property name="script" value="gym_switch_3"/>
+   </properties>
+  </object>
+  <object id="38" name="dark_1" type="dark" x="0" y="208" width="240" height="80">
+   <properties>
+    <property name="unless" value="gym_lit_1"/>
+   </properties>
+  </object>
+  <object id="39" name="dark_2" type="dark" x="0" y="128" width="240" height="80">
+   <properties>
+    <property name="unless" value="gym_lit_2"/>
+   </properties>
+  </object>
+  <object id="40" name="dark_3" type="dark" x="0" y="0" width="240" height="128">
+   <properties>
+    <property name="unless" value="gym_lit_3"/>
+   </properties>
+  </object>
+  <object id="41" name="guide" type="npc" x="144" y="304" width="16" height="16">
+   <properties>
+    <property name="sprite" value="townsfolk_b"/>
+    <property name="facing" value="left"/>
+    <property name="script" value="gym_guide"/>
+   </properties>
+  </object>
+  <object id="42" name="pell" type="npc" x="176" y="240" width="16" height="16">
+   <properties>
+    <property name="sprite" value="lineworker"/>
+    <property name="facing" value="left"/>
+    <property name="script" value="pell"/>
+    <property name="trainer" value="pell"/>
+   </properties>
+  </object>
+  <object id="43" name="rhys" type="npc" x="48" y="160" width="16" height="16">
+   <properties>
+    <property name="sprite" value="lineworker"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="rhys"/>
+    <property name="trainer" value="rhys"/>
+   </properties>
+  </object>
+  <object id="44" name="nell" type="npc" x="176" y="80" width="16" height="16">
+   <properties>
+    <property name="sprite" value="lineworker"/>
+    <property name="facing" value="left"/>
+    <property name="script" value="nell"/>
+    <property name="trainer" value="nell"/>
+   </properties>
+  </object>
+  <object id="45" name="lizzy" type="npc" x="112" y="32" width="16" height="16">
+   <properties>
+    <property name="sprite" value="lizzy"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="lizzy"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>

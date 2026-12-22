@@ -1,0 +1,141 @@
+# gravenhurst, its chapel, and the boarded-up school
+
+script gravenhurst_sign
+  say "Gravenhurst\nWest: Route 2 and Wirefield."
+  end
+
+script gravenhurst_south
+  say "Route 3\nThe cliff road to Brinemouth."
+  end
+
+script gravenhurst_clerk
+  face
+  say "Welcome. The stone jars are on the top shelf. Mind the weight."
+  shop gravenhurst
+  end
+
+script gravenhurst_clerk_empty
+  say "Nobody's behind the counter. The till is open, with a note in it: Pay when you're passing."
+  shop gravenhurst
+  end
+
+script gravenhurst_spade
+  say "The gravedigger's spade, left standing in the soil. The handle is still warm."
+  end
+
+script gravenhurst_vicar
+  face
+  if badge_vigil vicar_after
+  say "I took Willow in when he was small. He used to make me wait outside until he'd lit every lamp."
+  say "Now he keeps watch in the chapel after dark. I asked if he ever gets frightened. He had to think what I meant."
+  end
+vicar_after:
+  say "He said there was good company in the chapel tonight. I hope he meant you."
+  end
+
+script gravenhurst_gravedigger
+  face
+  say "See how the yews all lean in? They do well on this hill. I don't think it's the soil."
+  end
+
+script gravenhurst_home
+  say "Someone has set out two cups of tea. The second is still steaming."
+  end
+
+script school_front
+  say "The school door is boarded over. The nails are bent inwards."
+  end
+
+script school_kid_gravenhurst
+  face
+  if badge_vigil school_hint
+  say "Nobody goes in there. If you hear the bell, you didn't."
+  end
+school_hint:
+  set school_board_known
+  say "You went into the chapel and came out again? All right. Round the back, the last board lifts."
+  say "If anyone calls your name, don't answer for me."
+  end
+
+script school_board
+  unless school_board_known board_shut
+  clear rollcall_resting
+  warp gravenhurst_school classroom_exit
+  end
+board_shut:
+  say "A row of damp boards runs along the back of the school."
+  end
+
+script school_blackboard
+  say "A list of names in chalk. The last is at the very edge, in handwriting you recognise as your own."
+  end
+
+script school_note
+  say "An exercise book, open to a page marked Things I Hear at Night."
+  whisper "i hear it after the lights go out"
+  say "In the teacher's red ink: Please finish this in your own words."
+  end
+
+script rollcall
+  if rollcall_caught rollcall_done
+  if rollcall_resting rollcall_quiet
+  say "The register is open to today. A bell rings in the room, though nothing moves."
+  say "A small voice calls a name. From the desk comes a second voice: Here."
+  wildbattle rollcall 22
+  caught rollcall_jar
+  won rollcall_knocked_out
+  end
+rollcall_knocked_out:
+  set rollcall_resting
+  say "The chalk dust settles. The register is blank for now."
+  end
+rollcall_jar:
+  set rollcall_caught
+  say "Something in the jar taps the glass once, as if to say present."
+  end
+rollcall_done:
+  say "The register is shut. The room is quiet."
+  end
+rollcall_quiet:
+  say "No one answers the register."
+  end
+
+script chapel_guide
+  say "Light the four stands along the aisle. Willow always keeps a full vigil before a battle."
+  end
+
+script iris_chapel
+  face
+  beaten iris iris_done
+  say "Oh. I saw two shadows and thought you were someone I knew."
+  battle iris
+iris_done:
+  say "The next stand is past the pews, where the aisle bends."
+  end
+
+script rowena_chapel
+  face
+  beaten rowena rowena_done
+  say "There's a light behind you now. Try not to look at what it leaves in front."
+  battle rowena
+rowena_done:
+  say "The last candle is just below the altar."
+  end
+
+script willow
+  face
+  if badge_vigil willow_done
+  ifcandles willow_ready
+  say "A vigil takes four candles. I'll be here when you have lit them all."
+  end
+willow_ready:
+  say "I heard your steps count themselves up the aisle. I'm Willow. I keep the chapel after dark."
+  say "Let's see how quietly your monsters can stand their ground."
+  battle willow
+  set badge_vigil
+  say "You got the Vigil Badge!"
+  say "Keep a little light of your own. There are places even a lantern won't reach."
+  end
+willow_done:
+  say "The candles can go out now. You've done enough for one night."
+  end

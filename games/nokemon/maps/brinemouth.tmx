@@ -1,0 +1,364 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="32" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="76">
+ <properties>
+  <property name="display" value="Brinemouth"/>
+  <property name="border" value="water"/>
+  <property name="backdrop" value="shore"/>
+  <property name="variant" value="tide"/>
+  <property name="north" value="route3 -12"/>
+  <property name="west" value="route4 21"/>
+  <property name="west_locked" value="badge_tide"/>
+  <property name="pool_encounters" value="brinemouth_shallows"/>
+  <property name="music" value="brinemouth"/>
+ </properties>
+ <imagelayer id="1" name="painted" locked="1" offsetx="0" offsety="0">
+  <image source="../gen/previews/brinemouth.png" width="640" height="512"/>
+ </imagelayer>
+ <objectgroup id="2" name="shapes">
+  <object id="1" name="forest_1" type="forest" x="0" y="0">
+   <polygon points="0,0 96,0 96,64 80,96 48,128 0,128"/>
+  </object>
+  <object id="2" name="forest_2" type="forest" x="192" y="0">
+   <polygon points="0,0 448,0 448,80 352,96 288,80 192,96 96,80 32,64"/>
+  </object>
+  <object id="3" name="forest_3" type="forest" x="0" y="144">
+   <polygon points="0,0 48,0 64,64 48,128 32,192 0,208"/>
+  </object>
+  <object id="4" name="forest_4" type="forest" x="0" y="464">
+   <polygon points="0,0 80,-32 144,-16 192,16 304,32 384,48 0,48"/>
+  </object>
+  <object id="5" name="sand_1" type="sand" x="336" y="112">
+   <polygon points="0,0 96,-16 192,-16 304,-32 304,400 -32,400 -48,336 0,272 -16,192 16,128 0,64"/>
+  </object>
+  <object id="6" name="sea_1" type="sea" x="368" y="128">
+   <polygon points="0,0 64,-8 176,-16 272,-48 304,-48 304,416 -48,416 -48,352 0,304 16,224 16,160 0,96"/>
+  </object>
+  <object id="7" name="land_1" type="land" x="432" y="144">
+   <polygon points="0,0 96,-8 144,16 128,64 128,112 48,112 0,80 -16,32"/>
+  </object>
+  <object id="8" name="land_2" type="land" x="480" y="336">
+   <polygon points="0,0 80,-16 144,16 144,80 128,128 48,128 0,96 -32,64"/>
+  </object>
+  <object id="9" name="land_3" type="land" x="304" y="432">
+   <polygon points="0,0 32,8 61,29 62,48 16,48 0,32"/>
+  </object>
+  <object id="10" name="land_4" type="land" x="347" y="398">
+   <properties>
+    <property name="state" value="alternate"/>
+   </properties>
+   <polygon points="0,0 53,-11 117,-14 165,2 133,23 69,18 5,29"/>
+  </object>
+  <object id="11" name="gravel_1" type="gravel" x="352" y="408">
+   <properties>
+    <property name="state" value="alternate"/>
+   </properties>
+   <polygon points="0,0 64,-10 112,-16 144,-8 128,5 48,3 0,8"/>
+  </object>
+  <object id="12" name="gravel_2" type="gravel" x="160" y="240">
+   <polygon points="0,0 96,-16 192,-32 208,16 192,96 128,128 32,112 -16,80"/>
+  </object>
+  <object id="13" name="path_1" type="path" x="128" y="-16">
+   <properties>
+    <property name="width" value="29"/>
+   </properties>
+   <polyline points="0,0 0,80 16,128 64,176 64,224 96,272 144,304 160,352 128,400 48,416 -32,416 -144,416"/>
+  </object>
+  <object id="14" name="path_2" type="path" x="208" y="272">
+   <properties>
+    <property name="width" value="16"/>
+   </properties>
+   <polyline points="0,0 -64,16 -96,-16"/>
+  </object>
+  <object id="15" name="path_3" type="path" x="256" y="288">
+   <properties>
+    <property name="width" value="19"/>
+   </properties>
+   <polyline points="0,0 64,16 96,-16 96,-48 176,-48 224,-48 224,-80"/>
+  </object>
+  <object id="16" name="path_4" type="path" x="272" y="336">
+   <properties>
+    <property name="width" value="17"/>
+   </properties>
+   <polyline points="0,0 32,32 64,64 96,80"/>
+  </object>
+  <object id="17" name="path_5" type="path" x="560" y="432">
+   <properties>
+    <property name="width" value="19"/>
+   </properties>
+   <polyline points="0,0 -16,-32 -48,-32"/>
+  </object>
+  <object id="18" name="wall_1" type="wall" x="264" y="136">
+   <polyline points="0,0 80,0 80,80"/>
+  </object>
+  <object id="19" name="bank_1" type="bank" x="48" y="128" width="112" height="32"/>
+  <object id="20" name="steps_1" type="steps" x="160" y="128" width="32" height="32"/>
+  <object id="21" name="bank_2" type="bank" x="192" y="128" width="80" height="32"/>
+  <object id="22" name="house_1" type="house" x="80" y="192" width="80" height="64">
+   <properties>
+    <property name="style" value="home"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="23" name="house_2" type="house" x="240" y="160" width="96" height="64">
+   <properties>
+    <property name="style" value="shop"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,4"/>
+   </properties>
+  </object>
+  <object id="24" name="house_3" type="house" x="80" y="320" width="80" height="64">
+   <properties>
+    <property name="style" value="home"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="25" name="house_4" type="house" x="176" y="400" width="80" height="64">
+   <properties>
+    <property name="style" value="home"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,3"/>
+   </properties>
+  </object>
+  <object id="26" name="house_5" type="house" x="432" y="144" width="128" height="80">
+   <properties>
+    <property name="style" value="pumphouse"/>
+    <property name="door" value="3"/>
+    <property name="windows" value="1,5,6"/>
+   </properties>
+  </object>
+  <object id="27" name="house_6" type="house" x="512" y="352" width="96" height="64">
+   <properties>
+    <property name="style" value="chapel"/>
+    <property name="door" value="2"/>
+    <property name="windows" value="1,4"/>
+   </properties>
+  </object>
+  <object id="28" name="boardwalk_1" type="boardwalk" x="336" y="224" width="144" height="32">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="29" name="boardwalk_2" type="boardwalk" x="336" y="256" width="32" height="96">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="30" name="boardwalk_3" type="boardwalk" x="336" y="336" width="96" height="32">
+   <properties>
+    <property name="kind" value="bog"/>
+   </properties>
+  </object>
+  <object id="31" name="wall_2" type="wall" x="376" y="456">
+   <polyline points="0,0 128,0"/>
+  </object>
+  <object id="32" name="boardwalk_4" type="boardwalk" x="352" y="432" width="160" height="16"/>
+  <object id="33" name="ledge_1" type="ledge" x="352" y="448" width="16" height="16"/>
+  <object id="34" name="solid_1" type="solid" x="336" y="432" width="16" height="16"/>
+  <object id="35" name="solid_2" type="solid" x="352" y="416" width="16" height="16">
+   <properties>
+    <property name="state" value="normal"/>
+   </properties>
+  </object>
+  <object id="36" name="walk_1" type="walk" x="352" y="464" width="16" height="16"/>
+  <object id="37" name="walk_2" type="walk" x="352" y="400" width="112" height="16">
+   <properties>
+    <property name="state" value="alternate"/>
+   </properties>
+  </object>
+  <object id="38" name="encounter_1" type="encounter" x="400" y="400" width="32" height="16">
+   <properties>
+    <property name="table" value="pool"/>
+    <property name="state" value="alternate"/>
+   </properties>
+  </object>
+  <object id="39" name="furniture_1" type="furniture" x="256" y="240" width="48" height="16">
+   <properties>
+    <property name="item" value="bench"/>
+    <property name="wood" value="dark"/>
+   </properties>
+  </object>
+  <object id="40" name="furniture_2" type="furniture" x="272" y="256" width="48" height="16">
+   <properties>
+    <property name="item" value="counter"/>
+    <property name="wood" value="grey"/>
+    <property name="set" value="fish"/>
+   </properties>
+  </object>
+  <object id="41" name="furniture_3" type="furniture" x="304" y="272" width="32" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+    <property name="kind" value="box"/>
+   </properties>
+  </object>
+  <object id="42" name="furniture_4" type="furniture" x="336" y="320" width="16" height="16">
+   <properties>
+    <property name="item" value="barrel"/>
+   </properties>
+  </object>
+  <object id="43" name="furniture_5" type="furniture" x="368" y="336" width="16" height="16">
+   <properties>
+    <property name="item" value="crate"/>
+   </properties>
+  </object>
+  <object id="44" name="pine_1" type="pine" x="72" y="248">
+   <point/>
+  </object>
+  <object id="45" name="pine_2" type="pine" x="184" y="232">
+   <point/>
+  </object>
+  <object id="46" name="pine_3" type="pine" x="232" y="328">
+   <point/>
+  </object>
+  <object id="47" name="pine_4" type="pine" x="296" y="456">
+   <point/>
+  </object>
+  <object id="48" name="pine_5" type="pine" x="216" y="472">
+   <point/>
+  </object>
+  <object id="49" name="rock_1" type="rock" x="312" y="408">
+   <point/>
+  </object>
+  <object id="50" name="rock_2" type="rock" x="376" y="488">
+   <point/>
+  </object>
+  <object id="51" name="rock_3" type="rock" x="568" y="440">
+   <point/>
+  </object>
+  <object id="52" name="rock_4" type="rock" x="600" y="424">
+   <point/>
+  </object>
+  <object id="53" name="rock_5" type="rock" x="504" y="344">
+   <point/>
+  </object>
+  <object id="54" name="lantern_1" type="lantern" x="184" y="296">
+   <point/>
+  </object>
+  <object id="55" name="signpost_1" type="signpost" x="152" y="72">
+   <point/>
+  </object>
+  <object id="56" name="signpost_2" type="signpost" x="56" y="392">
+   <point/>
+  </object>
+  <object id="57" name="signpost_3" type="signpost" x="344" y="392">
+   <point/>
+  </object>
+  <object id="58" name="fishing_rod_1" type="fishing_rod" x="424" y="360">
+   <point/>
+  </object>
+ </objectgroup>
+ <objectgroup id="3" name="objects">
+  <object id="59" name="lantern" type="sign" x="176" y="288" width="16" height="16">
+   <properties>
+    <property name="script" value="lantern"/>
+   </properties>
+  </object>
+  <object id="60" name="lantern_glow" type="light" x="176" y="288" width="16" height="16"/>
+  <object id="61" name="harbour_sign" type="sign" x="144" y="64" width="16" height="16">
+   <properties>
+    <property name="script" value="brinemouth_sign"/>
+   </properties>
+  </object>
+  <object id="62" name="route4_sign" type="sign" x="48" y="384" width="16" height="16">
+   <properties>
+    <property name="script" value="brinemouth_route4"/>
+   </properties>
+  </object>
+  <object id="63" name="tide_sign" type="sign" x="336" y="384" width="16" height="16">
+   <properties>
+    <property name="script" value="brinemouth_tide"/>
+   </properties>
+  </object>
+  <object id="64" name="widow_door" type="warp" x="112" y="240" width="16" height="16">
+   <properties>
+    <property name="to" value="brinemouth_widow"/>
+    <property name="dest" value="widow_exit"/>
+    <property name="exit" value="down"/>
+   </properties>
+  </object>
+  <object id="65" name="shop_door" type="warp" x="272" y="208" width="16" height="16">
+   <properties>
+    <property name="to" value="brinemouth_shop"/>
+    <property name="dest" value="shop_exit"/>
+    <property name="exit" value="down"/>
+   </properties>
+  </object>
+  <object id="66" name="gym_door" type="warp" x="480" y="208" width="16" height="16">
+   <properties>
+    <property name="to" value="brinemouth_gym"/>
+    <property name="dest" value="gym_exit"/>
+    <property name="exit" value="down"/>
+   </properties>
+  </object>
+  <object id="67" name="chapel_door" type="sign" x="544" y="400" width="16" height="16">
+   <properties>
+    <property name="script" value="drowned_door"/>
+   </properties>
+  </object>
+  <object id="68" name="chapel_return" type="spot" x="544" y="416" width="16" height="16">
+   <properties>
+    <property name="facing" value="down"/>
+   </properties>
+  </object>
+  <object id="69" name="fishwife" type="npc" x="288" y="224" width="16" height="16">
+   <properties>
+    <property name="sprite" value="fishwife"/>
+    <property name="facing" value="down"/>
+    <property name="script" value="brinemouth_fishwife"/>
+   </properties>
+  </object>
+  <object id="70" name="fisher" type="npc" x="416" y="352" width="16" height="16">
+   <properties>
+    <property name="sprite" value="fisher"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="brinemouth_fisher"/>
+   </properties>
+  </object>
+  <object id="71" name="coast_gate" type="trigger" x="16" y="352" width="16" height="96">
+   <properties>
+    <property name="script" value="coast_road_blocked"/>
+    <property name="unless" value="badge_tide"/>
+   </properties>
+  </object>
+  <object id="72" name="cloak_quay_sound" type="npc" x="288" y="288" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="cloak_quay_sound"/>
+    <property name="show_if" value="badge_vigil"/>
+    <property name="hide_if" value="game_finished"/>
+    <property name="night_only" value="false"/>
+   </properties>
+  </object>
+  <object id="73" name="cloak_quay_water" type="npc" x="304" y="304" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="cloak_quay_water"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="74" name="cloak_quay_answer" type="npc" x="320" y="320" width="16" height="16">
+   <properties>
+    <property name="sprite" value="cloak"/>
+    <property name="facing" value="right"/>
+    <property name="script" value="cloak_quay_answer"/>
+    <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
+    <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="75" name="basket" type="npc" x="304" y="240" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_basket"/>
+    <property name="script" value="brinemouth_basket"/>
+    <property name="facing" value="down"/>
+    <property name="show_if" value="world_empty"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
+ </objectgroup>
+</map>
