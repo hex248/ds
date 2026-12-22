@@ -25,4 +25,8 @@ for bmp in "$gen"/graphics/battle_*.bmp; do
 done
 magick "${backdrops[@]}" -bordercolor '#0e0d14' -border 4 +append -scale 200% "$out/backdrops.png"
 rm "${backdrops[@]}"
+# the soundtracks, recorded from the console's mixer (run ../music/record.sh first)
+for wav in ../../build/listen/*.wav; do
+  [[ -f $wav ]] && ffmpeg -y -loglevel error -i "$wav" -codec:a libmp3lame -q:a 2 "$out/music-$(basename "$wav" .wav).mp3"
+done
 echo "art bible in $(cd ../../build/bible && pwd)"

@@ -19,6 +19,7 @@
   p { margin: 0 0 10px; color: #ac9c7b; }
   img { image-rendering: pixelated; max-width: 100%; border: 1px solid #29204a; background: #181829; display: block; margin-bottom: 8px; }
   .new { color: #5a8b52; }
+  audio { display: block; margin: 0 0 14px; width: min(100%, 480px); }
   .toc { margin: 0 0 12px; }
   .toc a { color: #ac9c7b; margin-right: 12px; }
 </style>
@@ -34,6 +35,7 @@
   <a href="#interiors">Interiors</a>
   <a href="#battle">Battle</a>
   <a href="#ui">UI</a>
+  <a href="#music">Music</a>
 </nav>
 </header>
 <main>
@@ -571,6 +573,18 @@
 <h3>The jar</h3>
 <p>Upright, its two wobbles, and open.</p>
 <img src="jar.png">
+</section>
+
+<section data-page="music">
+<h2>Music</h2>
+<p>Recorded from the GBA's own mixer (tools/music/record.sh). Each plays once, then a few seconds of its loop.</p>
+<h3>Hollowmere</h3>
+<audio controls preload="none" src="music-hollowmere.mp3"></audio>
+<h3>Wild battle</h3>
+<audio controls preload="none" src="music-battle.mp3"></audio>
+<h3>Deepcaller, asleep</h3>
+<p>Hollowmere's tune, backwards.</p>
+<audio controls preload="none" src="music-sleeper.mp3"></audio>
 </section>
 
 <section data-page="ui">

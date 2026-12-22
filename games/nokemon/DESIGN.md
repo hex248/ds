@@ -265,10 +265,9 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 
 ## Audio
 
-- Two soundtracks are made side by side for comparison:
-  - **GBA:** chiptune on the GBA's own sound chips plus Maxmod sample modules.
-  - **Full quality:** arrangements not limited by the GBA.
-- How the full-quality version would ship (streamed in the ROM, played by the site alongside the game, or listening only) is decided after comparing 2 to 3 tracks.
+- **The style is eerie**, chosen over a melodic classic one after hearing both: a worn music box, drones, static and long gaps, everywhere in the game. It ships as GBA modules.
+- **One tune runs through it:** Hollowmere's (a c d c a, g f d). Deepcaller's theme is that tune backwards, as the cloaks' speech is.
+- **How they're made:** songs are text (`tools/music/songs`) in the format the other games here share (`games/shared/tools/music`), whose compiler checks key, range, chord tones and loop seams. `tools/music/voices.ts` synthesises the instruments as small samples and `tools/music/xm.ts` writes the modules, which Butano plays through Maxmod: 16 channels at most, echoes included. `tools/music/record.sh` builds a jukebox cart and records it through the emulator, to hear and measure what the console plays.
 - **Tracks:**
   - title
   - Hollowmere
