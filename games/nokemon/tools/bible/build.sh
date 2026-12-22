@@ -5,7 +5,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-for script in palette player scene frog characters ui people trainers props deepcaller sunrise; do bun "$script.cjs" >/dev/null; done
+for script in palette player scene frog characters ui people trainers props deepcaller sunrise title; do bun "$script.cjs" >/dev/null; done
 for monster in moldermole barrowking cindernewt wispwyrm brackmaw sorrowpie ghowl bellhermit gloamoth antennare hedgewight bogwarden vesperwing barghest hengelord sluicefang deathwatch selkith hollowcap heathadder settwarden shriekgull ammonarch pyrevixen tidelamp lensgeist deadair rollcall psalmon hagstone; do bun review.cjs "$monster" >/dev/null; done
 bun lineup.cjs
 
@@ -25,6 +25,7 @@ for bmp in "$gen"/graphics/battle_*.bmp; do
 done
 magick "${backdrops[@]}" -bordercolor '#0e0d14' -border 4 +append -scale 200% "$out/backdrops.png"
 rm "${backdrops[@]}"
+cp "$gen/label.png" "$out/cart-label.png"
 # the soundtrack, recorded from the console's mixer (run ../music/record.sh first), and the short
 # sounds, which are the raw files, turned down to where the game's mixer plays them
 encode() { ffmpeg -y -loglevel error -i "$1" -af "volume=$2" -codec:a libmp3lame -q:a 2 "$out/music-$(basename "$1" .wav).mp3"; }

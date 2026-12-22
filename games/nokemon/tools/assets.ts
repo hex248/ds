@@ -361,6 +361,26 @@ const deepSurfacing: string[] = [];
   write("sleeper", column(cells), palette("sleeper", cells, 15), 4, { type: "sprite", height: 64, bpp_mode: "bpp_4" });
 }
 
+// --- the title: greywash in the dark, what the lighthouse's beam shows, and what's under the water ------
+
+const title = require("./bible/title.cjs");
+{
+  const darkness = title.dark();
+  write("title_dark", darkness, palette("title_dark", [darkness], 255), 8, {
+    type: "regular_bg",
+    bpp_mode: "bpp_4_auto",
+  });
+  const lit = title.lit();
+  write("title_lit", lit, palette("title_lit", [lit], 15), 4, { type: "regular_bg", bpp_mode: "bpp_4_manual" });
+  const under = title.under();
+  const halves = [0, 64].map((x) => P.crop(under, x, 0, 64, 32));
+  write("title_under", column(halves), palette("title_under", halves, 15), 4, {
+    type: "sprite",
+    height: 32,
+    bpp_mode: "bpp_4",
+  });
+}
+
 // --- the ending: the dawn sky, the sun and the shore in front of it, and the player dancing (each pose
 // as three 64x32 strips, like a portrait) -------------------------------------------------------------
 
@@ -554,28 +574,40 @@ const POPUP = { w: 64, h: 20 };
   write("popup", panel, palette("popup", [panel], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
 }
 
-// --- the cartridge label (128x112, saved at 4x) -----------------------------------------------------
+// --- the cartridge label (256x224, saved at 2x): the title, with the beam across the name --------------
 
 {
-  const label = new P.Buf(128, 112);
-  blit(label, P.crop(scene.render(true, { actors: false }), 40, 8, 128, 112), 0, 0);
+  const label = new P.Buf(256, 224);
+  const darkness = title.dark();
+  const lit = title.lit();
+  const mix = (a: number, b: number) => {
+    const [p, q] = [P.unpack(a), P.unpack(b)];
+    return P.col([0, 1, 2].map((i) => Math.round(p[i] * 0.4 + q[i] * 0.6)));
+  };
+  // the name is to the right on the screen, which is a little narrower: moved over to the middle
+  const top = 36;
+  const left = 12;
+  const lamp = title.LAMP;
+  for (let y = 0; y < 224; y++)
+    for (let x = 0; x < 256; x++) {
+      // past the painting's edges, it folds back on itself
+      const sx = x + left > 255 ? 510 - x - left : x + left;
+      const sy = Math.min(159, Math.abs(y - top));
+      const out = x + left - lamp.x;
+      const beam = out > 0 && Math.abs(y - top - lamp.y) < 2 + out * 0.52;
+      label.pset(x, y, beam ? mix(darkness.get(sx, sy), lit.get(sx, sy)) : darkness.get(sx, sy));
+    }
   // the printed strips, top and bottom
   const strip = (y0: number, y1: number, text: string) => {
     for (let y = y0; y < y1; y++)
-      for (let x = 0; x < 128; x++) label.pset(x, y, y === (y0 === 0 ? y1 - 1 : y0) ? ui.EDGE : ui.INK);
-    ui.text(label, 4, y0 + 2, text, ui.DIM);
+      for (let x = 0; x < 256; x++) label.pset(x, y, y === (y0 === 0 ? y1 - 1 : y0) ? ui.EDGE : ui.INK);
+    const words = new P.Buf(ui.textWidth(text) + 1, 10);
+    ui.text(words, 0, 0, text, ui.DIM);
+    blit(label, words.scaled(2), 8, y0 + 4);
   };
-  // the name at 2x, with its shadow
-  const nameW = ui.textWidth("Nokémon");
-  const name = new P.Buf(nameW + 1, 10);
-  ui.text(name, 0, 0, "Nokémon", ui.BRIGHT, ui.INK);
-  blit(label, name.scaled(2), Math.floor((128 - name.w * 2) / 2), 18);
-  // the fog-frog, cropped to its ink, low in the middle
-  const bb = P.bounds(frog);
-  blit(label, P.crop(frog, bb.x, bb.y, bb.w, bb.h), Math.floor((128 - bb.w) / 2), 100 - bb.h);
-  strip(0, 13, "GBA PAK");
-  strip(101, 112, "GBA-NKMN");
-  P.save(label.scaled(4), join(gen, "label.png"));
+  strip(0, 26, "GBA PAK");
+  strip(202, 224, "GBA-NKMN");
+  P.save(label.scaled(2), join(gen, "label.png"));
 }
 
 // --- the world: maps and scripts; the game's data -----------------------------------------------------
@@ -652,6 +684,12 @@ writeFileSync(
     "};",
     "",
     `constexpr surfacing_colour deep_surfacing[] = { ${deepSurfacing.join(", ")} };`,
+    "",
+    "// the title's lamp, and the top left of what's under the water, in screen pixels",
+    `constexpr int title_lamp_x = ${title.LAMP.x};`,
+    `constexpr int title_lamp_y = ${title.LAMP.y};`,
+    `constexpr int title_under_x = ${title.UNDER.x};`,
+    `constexpr int title_under_y = ${title.UNDER.y};`,
     "",
     "// the battle backdrops, by the maps' backdrop ids, and their night colours (nullptr indoors)",
     "constexpr const bn::regular_bg_item* backdrops[] = {",

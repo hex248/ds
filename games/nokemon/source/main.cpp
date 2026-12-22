@@ -11,7 +11,6 @@
 #include "evolution.h"
 #include "field.h"
 #include "intro.h"
-#include "menu.h"
 #include "music.h"
 #include "nk_assets.h"
 #include "nk_maps.h"
@@ -20,6 +19,7 @@
 #include "save.h"
 #include "sfx.h"
 #include "state.h"
+#include "title.h"
 
 namespace
 {
@@ -33,36 +33,27 @@ namespace
         bn::core::update();
     }
 
-    // with a save: carry on, or start again. true to carry on
-    bool choose_game()
+    // true to carry on with the save, false for a new game
+    bool show_title()
     {
-        if(! nk::save::exists())
+        bn::unique_ptr<nk::title> screen(new nk::title());
+
+        while(! screen->done())
         {
-            return false;
+            screen->update();
+            next_frame();
         }
 
-        constexpr bn::string_view options[] = { "Continue", "New game" };
-        nk::ui_layer layer(0, 0);
-        nk::menu choice(layer, 10, 7, 10, 5, options, 1, false);
+        bool carrying_on = screen->carrying_on();
+        screen.reset();
+        next_frame();
 
-        while(true)
+        if(carrying_on)
         {
-            int chosen = choice.update();
-            layer.update();
-            nk::music::update();
-            nk::sfx::update();
-            bn::core::update();
-
-            if(chosen >= 0)
-            {
-                if(chosen == 0)
-                {
-                    nk::save::load();
-                }
-
-                return chosen == 0;
-            }
+            nk::save::load();
         }
+
+        return carrying_on;
     }
 
     // the morning after the ending: everyone's back, and the player wakes up at home
@@ -90,7 +81,7 @@ int main()
     bn::blending::set_transparency_alpha(0.375);
 
     nk::music::play(nk::music::track::title);
-    bool new_game = ! choose_game();
+    bool new_game = ! show_title();
 
     if(new_game)
     {
@@ -106,8 +97,8 @@ int main()
         next_frame();
     }
 
-    // after the intro, out of its fade
-    bn::unique_ptr<nk::field> field(new nk::field(new_game));
+    // out of the title's fade, or the intro's
+    bn::unique_ptr<nk::field> field(new nk::field(true));
     bn::unique_ptr<nk::battle> battle;
     int trainer = -1;
     bool scripted = false;
