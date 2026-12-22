@@ -202,6 +202,8 @@ body[data-idle] .scene {
 
 .status {
   position: fixed;
+  /* over the gate too, which can ask for a click */
+  z-index: 4;
   left: 0;
   right: 0;
   top: 1.25rem;
