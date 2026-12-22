@@ -147,7 +147,8 @@ Old Gil is the Brinemouth harbourmaster and everyone's grandad, which is what ma
 - The giant red sea monster is Water/Dark, #64.
 - **Design (approved):** the Sleeper, a face the size of a whale, half out of the water with its eyes shut, a finned frill at each side and a lure shaped like a magic lantern (`tools/bible/deepcaller.cjs`). It talks in its sleep, and people dream along with it. The lamp flares to warn of Red Tide and goes out for Submerge; its eyes open at 33%, when it starts using The Call.
 - **Layout:** the whole party (up to 4) stands in a row of back sprites along the bottom. The monster fills the top of the screen as a background-layer painting, so it can be far bigger than any sprite. It sways and breathes using the scroll registers and per-scanline effects.
-- **Turns:** each party member acts, then the monster makes one big move.
+- **Turns:** each party member is told what to do (B goes back to the one before), they act in order, then the monster makes one big move. The message box and menus slide over the party's lower half only while they're in use; whoever is choosing hops up.
+- **Actions:** Fight, Bag, Brace (halves what it takes this round) and Run (refused). An item uses its monster's turn; jars don't work until the post-game.
 - **Moves:**
 
 | Move | What it does |
@@ -160,6 +161,8 @@ Old Gil is the Brinemouth harbourmaster and everyone's grandad, which is what ma
 | The Call | Its last-phase move: one party member is "called" (confused, and may hit an ally), as a nod to the cloaks. |
 
 - **Phases:** Red Tide is added at 66% HP and The Call at 33%.
+- **Numbers** (`source/boss.cpp`): level 40, 1100 HP against a party of four and less against fewer. Red Tide breaks at 9% of its HP in one round, Undertow's grip at 5% (or after two rounds). It can be burned or poisoned (2% a round) but not paralysed or confused, it's already asleep, and its stats fall two stages at most. Simulated with random fully evolved parties: level 34 wins about 30% of the time without items and 50% with six thick salves; level 40 wins about 85%.
+- **No experience** is given for it, as the ending follows straight on.
 
 ## Characters
 
@@ -446,8 +449,8 @@ The cloak sightings, badge and night escalation, and four optional notes are com
 ### Milestone 8 plan
 
 1. **Gil's turn and the empty world (done):** reading the keeper's log and returning to Gil starts it.
-2. **The beach (done):** the gathering, the rumble and the rising, and his father's shout. The scene is `beach_gathering` in `scripts/greywash.nks`; `beach_seen` makes a return after losing skip to the walk (`beach_again`). The rising is its own full-screen scene (`source/rising.cpp`), run between two fields as a battle is: the head is a separate background that scrolls up behind the near sea. Its layers are there for the boss battle to use. Until that exists, `beach_wake` ends the scene in a blackout. While `world_empty` is set the clock stays at 23:00.
-3. **The boss battle:** tough but fair, so an untrained party should expect a loss or two. Losing heals the party and leads straight back in.
+2. **The beach (done):** the gathering, the rumble and the rising, and his father's shout. The scene is `beach_gathering` in `scripts/greywash.nks`; `beach_seen` makes a return after losing skip to the walk (`beach_again`). The rising is its own full-screen scene (`source/rising.cpp`), run between two fields as a battle is: the head is a separate background that scrolls up behind the near sea. The boss battle uses the same layers. While `world_empty` is set the clock stays at 23:00.
+3. **The boss battle (done):** tough but fair, so an untrained party should expect a loss or two. Losing heals the party and wakes the player at the top of the beach; walking back down leads straight in. It's its own class (`source/boss.cpp`), started by the script op `boss`; it shares the ordinary battles' rules (`source/combat.cpp`) and move menu, and the rising's painting (`source/sleeper_view.cpp`). Winning sets `sleeper_beaten` and stops there until the ending is built.
 4. **The ending:** the cloaks come off, everyone goes home, the dance, the credits and the post-game catch.
 
 ## Open

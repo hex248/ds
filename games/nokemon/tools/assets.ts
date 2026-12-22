@@ -315,7 +315,7 @@ const UI_TILES = uiTiles();
   });
 }
 
-// --- deepcaller, the size of the screen: what's behind it, its head (asleep, and roaring) and the sea in
+// --- deepcaller, the size of the screen: what's behind it, its head in each pose and the sea in
 // front of it; and its back in the water at the beach, as four 64x64 sprites ----------
 
 const deep = require("./bible/deepcaller.cjs");
@@ -331,12 +331,23 @@ const deepSurfacing: string[] = [];
   const heads: [string, Buf][] = [
     ["deep_asleep", deep.head()],
     ["deep_roar", deep.head({ talk: 1, lit: 2 })],
+    ["deep_dark", deep.head({ lit: 0 })],
+    ["deep_awake", deep.head({ open: 1 })],
+    ["deep_awake_roar", deep.head({ open: 1, talk: 1, lit: 2 })],
+    ["deep_awake_dark", deep.head({ open: 1, lit: 0 })],
   ];
   for (const [name, b] of heads)
     write(name, b, palette(name, [b], 255), 8, { type: "regular_bg", bpp_mode: "bpp_4_auto" });
   for (const [risen, calm] of deep.SURFACING) {
     const [from, to] = colours([rgb(calm), rgb(risen)]).split(/,\s*(?=bn::color)/);
     deepSurfacing.push(`{ ${pal.of(risen)}, ${from}, ${to} }`);
+  }
+  for (const [name, red] of [
+    ["wave", false],
+    ["red_wave", true],
+  ] as const) {
+    const sizes = [0, 1, 2].map((size) => deep.wave(size, red));
+    write(name, column(sizes), palette(name, sizes, 15), 4, { type: "sprite", height: 64, bpp_mode: "bpp_4" });
   }
   const behind = deep.fromBehind();
   const cells = [0, 1, 2, 3].map((i) => P.crop(behind, (i % 2) * 64, (i >> 1) * 64, 64, 64));

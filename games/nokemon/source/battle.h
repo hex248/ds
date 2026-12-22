@@ -10,6 +10,7 @@
 #include "front_sprite.h"
 #include "menu.h"
 #include "monster.h"
+#include "move_menu.h"
 #include "screens.h"
 #include "portrait.h"
 #include "state.h"
@@ -168,9 +169,6 @@ private:
     bn::vector<bn::sprite_ptr, 12> _foe_labels;
     bn::vector<bn::sprite_ptr, 16> _player_labels;
     bn::vector<bn::sprite_ptr, 4> _hp_labels;
-    bn::vector<bn::sprite_ptr, 8> _info_labels;
-    // the move the info panel shows
-    int _info_slot = -1;
     int _shown_active = -1;
     int _shown_hp[2] = {};
     int _shown_level = 0;
@@ -186,6 +184,7 @@ private:
     phase _phase = phase::intro;
     int _frame = 0;
     bn::optional<menu> _menu;
+    bn::optional<move_menu> _moves;
     bn::optional<yes_no> _question;
     bn::optional<party_screen> _party;
     bn::optional<bag_screen> _bag;
@@ -245,7 +244,6 @@ private:
     void _next_phase();
     void _open_action();
     void _open_moves();
-    void _show_move_info(int slot);
     void _update_action();
     void _update_moves();
     void _update_bag();

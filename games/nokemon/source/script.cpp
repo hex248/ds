@@ -290,6 +290,11 @@ void script::update(field& host)
             host.start_rising(script_data::strings[u16(_pc - 2)]);
             break;
 
+        case op::boss_:
+            ++_pc;
+            host.start_boss();
+            break;
+
         case op::startle_:
         {
             int count = code[_pc + 2];

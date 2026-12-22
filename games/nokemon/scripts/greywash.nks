@@ -126,7 +126,7 @@ script beach_gathering
   walk player down
   look gil_beach right
   say "LET THE BATTLE COMMENCE!!!"
-  run beach_wake
+  run beach_battle
 beach_return:
   run beach_again
 
@@ -144,11 +144,20 @@ script beach_again
   walkto player 21 18
   look gil_beach right
   say "Again, {name}! It's still listening!"
+  run beach_battle
+
+script beach_battle
+  boss
+  won beach_won
+  say "The water closes over your head. Then someone has you by the arms."
   run beach_wake
+beach_won:
+  set sleeper_beaten
+  say "The sea is flat and black. Whatever was calling has stopped."
+  end
 
 script beach_wake
   fadeout 60
-  heal
   warp greywash_shore beach_wake
   fadein 20
   say "You wake at the top of the beach. Someone has carried you up from the water."

@@ -5,6 +5,7 @@
 #include "bn_unique_ptr.h"
 
 #include "battle.h"
+#include "boss.h"
 #include "clock.h"
 #include "evolution.h"
 #include "field.h"
@@ -168,6 +169,33 @@ int main()
                 scene.reset();
                 next_frame();
                 field.reset(new nk::field(true, true));
+            }
+            else if(field->battle_ready() && field->boss_waiting())
+            {
+                field.reset();
+                next_frame();
+                bn::unique_ptr<nk::boss> fight(new nk::boss());
+
+                while(! fight->done())
+                {
+                    fight->update();
+                    next_frame();
+                }
+
+                nk::last_battle_won = fight->won();
+                nk::last_battle_caught = false;
+                fight.reset();
+                next_frame();
+                field.reset(new nk::field(true, true));
+
+                if(nk::last_battle_won)
+                {
+                    field->hide_sleeper();
+                }
+                else
+                {
+                    nk::heal_party();
+                }
             }
             else if(field->battle_ready())
             {

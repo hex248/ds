@@ -695,6 +695,18 @@ void field::show_sleeper(int x, int y)
     }
 }
 
+void field::hide_sleeper()
+{
+    _sleeper.clear();
+    _sleeper_y = 0;
+}
+
+void field::start_boss()
+{
+    _boss_waiting = true;
+    _suspend_script();
+}
+
 void field::start_rising(const char* text)
 {
     _rising_text = text;
@@ -1783,8 +1795,7 @@ void field::_update_fade()
         // a scene warping within its own map starts it afresh: everyone back where they belong
         if(_warp_map == _map)
         {
-            _sleeper.clear();
-            _sleeper_y = 0;
+            hide_sleeper();
             _pan_x = _pan_y = 0;
             _pan_to_x = _pan_to_y = 0;
             _load(_map);

@@ -457,7 +457,35 @@ function fromBehind() {
   return b;
 }
 
-module.exports = { scene, head, surroundings, fromBehind, SURFACING, height, SEA, SHORE };
+/**
+ * the wave it throws over the beach, 64x64 and tiling across: size 0 (far off) to 2 (over your head).
+ * red for the red tide
+ */
+function wave(size, red = false) {
+  const b = new P.Buf(64, 64);
+  const ramp = red ? R.abyss.slice(0, 4) : R.water.slice(0, 4);
+  const tall = [18, 38, 62][size];
+  const turn = (x, k) => Math.sin(((x * k) / 64) * Math.PI * 2);
+  for (let x = 0; x < 64; x++) {
+    const top = 64 - tall + Math.round(turn(x, 1) * 1.6 + turn(x + 9, 3));
+    // its foot is spray, not an edge
+    const foot = 63 - Math.round(2 + turn(x, 4) * 1.5 + P.hash(x, size, 671) * 3);
+    for (let y = Math.max(0, top); y <= foot; y++) {
+      const down = (y - top) / tall;
+      const streak = Math.sin(y * 0.55 + turn(x, 2) * 2.2 + turn(x, 5) * 0.8);
+      let c = ramp[P.band(clamp(0.75 - down * 0.75 + streak * 0.16), ramp.length, x, y, 0.25)];
+      const curl = y - top;
+      if (curl < 2) c = R.surf[2];
+      else if (curl < 6 + turn(x, 4) * 2 && P.hash(x, curl, 672) < 0.75 - curl * 0.08) c = R.surf[curl < 4 ? 2 : 1];
+      else if (streak > 0.93) c = R.surf[0];
+      if (y > foot - 3 && P.hash(x, y, 673) < 0.6) c = R.surf[1];
+      b.pset(x, y, c);
+    }
+  }
+  return b;
+}
+
+module.exports = { scene, wave, head, surroundings, fromBehind, SURFACING, height, SEA, SHORE };
 
 if (require.main === module) {
   const { join } = require("node:path");

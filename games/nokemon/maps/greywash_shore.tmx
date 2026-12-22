@@ -288,6 +288,7 @@
    <properties>
     <property name="script" value="beach_gathering"/>
     <property name="needs" value="world_empty"/>
+    <property name="unless" value="sleeper_beaten"/>
    </properties>
   </object>
  </objectgroup>

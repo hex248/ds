@@ -9,6 +9,7 @@
 #include "bn_sprite_items_trainer_back.h"
 #include "bn_sprite_palettes.h"
 
+#include "combat.h"
 #include "daylight.h"
 #include "nk_assets.h"
 #include "rng.h"
@@ -55,42 +56,8 @@ namespace
     constexpr int sleep_limit = 6;
     constexpr int confusion_min = 2;
     constexpr int confusion_limit = 6;
-    constexpr int max_stage = 6;
 
     constexpr bn::string_view action_names[] = { "Fight", "Bag", "Party", "Run" };
-
-    constexpr bn::string_view type_names[] = {
-        "Normal", "Fire", "Water", "Grass", "Electric", "Ground", "Rock", "Flying", "Bug", "Poison", "Ghost", "Dark"
-    };
-
-    constexpr bn::string_view stat_names[] = {
-        "Attack", "Defense", "Sp. Attack", "Sp. Defense", "Speed", "accuracy", "evasiveness"
-    };
-
-    // when nothing has pp left: typeless, and it hurts the user too
-    constexpr data::move_data struggle = {
-        "Struggle", data::type::normal, data::category::physical, 50, 0, 1, 0, false, data::effect::recoil, 100, 0,
-        0, false, 25
-    };
-
-    [[nodiscard]] int apply_stage(int value, int stage)
-    {
-        return stage >= 0 ? (value * (2 + stage)) / 2 : (value * 2) / (2 - stage);
-    }
-
-    // how well a move's type hits a monster: 0 to 16, where 4 is normal
-    [[nodiscard]] int effectiveness(data::type attack, const monster& target)
-    {
-        const data::monster_data& data = target.data();
-        int first = data::chart[int(attack)][int(data.types[0])];
-        return data.types_count > 1 ? first * data::chart[int(attack)][int(data.types[1])] : first * 2;
-    }
-
-    [[nodiscard]] bool has_type(const monster& m, data::type type)
-    {
-        const data::monster_data& data = m.data();
-        return data.types[0] == type || (data.types_count > 1 && data.types[1] == type);
-    }
 
     // a monster's max hp at another level, for showing it part way through levelling up
     [[nodiscard]] int max_hp_at(const monster& m, int level)
@@ -98,16 +65,6 @@ namespace
         monster copy = m;
         copy.level = uint8_t(level);
         return copy.max_hp();
-    }
-
-    [[nodiscard]] bn::string<96> sentence(const bn::string_view& a, const bn::string_view& b = "",
-                                          const bn::string_view& c = "", const bn::string_view& d = "")
-    {
-        bn::string<96> result(a);
-        result.append(b);
-        result.append(c);
-        result.append(d);
-        return result;
     }
 
     void fade(bn::fixed amount)
@@ -624,7 +581,7 @@ bool battle::_can_act(int side)
             // a typeless 40 power hit on itself
             int attack = apply_stage(m.stat(stat_id::attack), f.stages[int(data::stat::attack)]);
             int defense = apply_stage(m.stat(stat_id::defense), f.stages[int(data::stat::defense)]);
-            int damage = ((2 * m.level / 5 + 2) * 40 * attack / bn::max(defense, 1)) / 50 + 2;
+            int damage = base_damage(m.level, 40, attack, defense);
             _say("It hurt itself in its confusion!");
             _hurt(side, damage);
             _check_faint(side);
@@ -658,9 +615,8 @@ void battle::_use_move(int side, int slot)
     if(move.accuracy)
     {
         const fighter& f = _fighters[side];
-        int stage = bn::clamp(f.stages[int(data::stat::accuracy)] -
-                              _fighters[1 - side].stages[int(data::stat::evasion)], -max_stage, max_stage);
-        int chance = stage >= 0 ? (move.accuracy * (3 + stage)) / 3 : (move.accuracy * 3) / (3 - stage);
+        int stage = f.stages[int(data::stat::accuracy)] - _fighters[1 - side].stages[int(data::stat::evasion)];
+        int chance = hit_chance(move.accuracy, stage);
 
         if(rng().get_int(100) >= chance)
         {
@@ -701,7 +657,7 @@ void battle::_use_move(int side, int slot)
         attack /= 2;
     }
 
-    int damage = ((2 * user.level / 5 + 2) * move.power * attack / defense) / 50 + 2;
+    int damage = base_damage(user.level, move.power, attack, defense);
 
     if(critical)
     {
@@ -1359,66 +1315,20 @@ void battle::_update_action()
 
 void battle::_open_moves()
 {
-    const monster& m = _side(0);
-    bn::string_view names[max_moves];
-
-    for(int slot = 0; slot < max_moves; ++slot)
-    {
-        names[slot] = m.moves[slot] >= 0 ? bn::string_view(data::moves[m.moves[slot]].name) : bn::string_view("-");
-    }
-
     _phase = phase::moves;
-    _menu.emplace(_layer, 0, message_y, 20, message_height, bn::span<const bn::string_view>(names, max_moves), 2, true,
-                  _last_move);
-    _layer.panel(20, message_y, 10, message_height);
-    _info_slot = -1;
-    _show_move_info(_menu->selected());
-}
-
-void battle::_show_move_info(int slot)
-{
-    if(slot == _info_slot)
-    {
-        return;
-    }
-
-    _info_slot = slot;
-    _info_labels.clear();
-    const monster& m = _side(0);
-
-    if(m.moves[slot] < 0)
-    {
-        return;
-    }
-
-    const data::move_data& move = data::moves[m.moves[slot]];
-    bn::string<16> pp = "PP ";
-    pp.append(bn::to_string<4>(m.pp[slot]));
-    pp.push_back('/');
-    pp.append(bn::to_string<4>(move.pp));
-    ui_text::print(_info_labels, 168, 124, pp, m.pp[slot] ? tone::bright : tone::dim);
-    ui_text::print(_info_labels, 168, 138, type_names[int(move.kind)], tone::dim);
+    _moves.emplace(_layer, message_y, _side(0), _last_move);
 }
 
 void battle::_update_moves()
 {
-    int chosen = _menu->update();
+    int chosen = _moves->update();
 
     if(chosen == menu::waiting)
     {
-        _show_move_info(_menu->selected());
         return;
     }
 
-    const monster& m = _side(0);
-
-    if(chosen >= 0 && (m.moves[chosen] < 0 || ! m.pp[chosen]))
-    {
-        return;
-    }
-
-    _menu.reset();
-    _info_labels.clear();
+    _moves.reset();
     _text.redraw();
 
     if(chosen == menu::cancelled)
@@ -2047,7 +1957,6 @@ void battle::_hide_scene()
     _foe_labels.clear();
     _player_labels.clear();
     _hp_labels.clear();
-    _info_labels.clear();
     _text.close();
 }
 

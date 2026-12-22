@@ -27,7 +27,8 @@
 // pan x y frames moves the view that many pixels off the player (pan 0 0 to come back). shake frames
 // rumbles. startle ! who... (or ?) puts the mark over them all at once, with a jump. back who dirs...
 // steps slowly backwards, like move. rise "text" plays deepcaller's rising over a black screen, ending
-// on the text in the cloaks' speech; sleeper x y leaves its back in the sea there.
+// on the text in the cloaks' speech; sleeper x y leaves its back in the sea there. boss is the battle
+// with it: the script carries on win or lose (won label), the party healed after a loss.
 //
 // showmon monster shows a monster's picture, name and types over the field until hidemon.
 //
@@ -92,6 +93,7 @@ export const OPS = [
   "startle",
   "back",
   "sleeper",
+  "boss",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -135,6 +137,7 @@ const FLAG_ORDER = [
   "keeper_log_read",
   "world_empty",
   "beach_seen",
+  "sleeper_beaten",
 ];
 
 /** the text box's line width in pixels and its lines per page */
@@ -450,6 +453,9 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
           return;
         case "sleeper":
           code.push(op("sleeper"), Number(args[0]), Number(args[1]));
+          return;
+        case "boss":
+          code.push(op("boss"));
           return;
         case "wakehere":
           code.push(op("wakehere"));

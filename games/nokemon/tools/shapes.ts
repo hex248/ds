@@ -694,7 +694,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     y: 10,
     w: 40,
     h: 9,
-    props: { script: "beach_gathering", needs: "world_empty" },
+    props: { script: "beach_gathering", needs: "world_empty", unless: "sleeper_beaten" },
   });
   m.write("greywash_shore", {
     display: "Greywash Shore",

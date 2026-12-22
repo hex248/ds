@@ -141,6 +141,16 @@ public:
     // a script plays deepcaller's rising, which ends on this text, and carries on afterwards
     void start_rising(const char* text);
 
+    // the same, for the battle with it
+    void start_boss();
+
+    [[nodiscard]] bool boss_waiting() const
+    {
+        return _boss_waiting;
+    }
+
+    void hide_sleeper();
+
     // what the rising ends on, or null when it's a battle that's ready
     [[nodiscard]] const char* rising_text() const
     {
@@ -260,6 +270,7 @@ private:
     int _sleeper_x = 0;
     int _sleeper_y = 0;
     const char* _rising_text = nullptr;
+    bool _boss_waiting = false;
     // a script's fade: its length, the frames left, and which way
     int _curtain_frames = 0;
     int _curtain_left = 0;
