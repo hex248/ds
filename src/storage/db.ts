@@ -1,6 +1,7 @@
 /**
- * Battery saves and save states in IndexedDB, keyed by a hash of the ROM so
- * they follow the game whatever its file is called.
+ * Battery saves and save states in IndexedDB. The player's own ROMs are keyed by
+ * their hash, so they follow the game whatever its file is called. The games on the
+ * shelf keep their saves under a fixed id, so a new release still finds them.
  */
 
 const DB_NAME = "ds";
@@ -39,11 +40,24 @@ async function run<T>(store: string, mode: IDBTransactionMode, action: (s: IDBOb
   });
 }
 
+/** Save memory nothing was ever written to: every byte the same. */
+const isBlank = (data: ArrayBuffer) => new Uint8Array(data).every((byte, _, bytes) => byte === bytes[0]);
+
 const stateKey = (game: string, slot: number) => `${game}:${slot}`;
 
 export const storage = {
   getSave: (game: string) => run<ArrayBuffer | undefined>(SAVES, "readonly", (s) => s.get(game)),
   putSave: (game: string, data: ArrayBuffer) => run<void>(SAVES, "readwrite", (s) => s.put(data, game)),
+  /** Copies the first save found under one of a game's old ids to its new one, and returns it. */
+  async carrySave(from: string[], to: string): Promise<ArrayBuffer | undefined> {
+    for (const id of from) {
+      const save = await storage.getSave(id);
+      if (!save || isBlank(save)) continue;
+      await storage.putSave(to, save);
+      return save;
+    }
+    return undefined;
+  },
   getState: (game: string, slot: number) =>
     run<SaveState | undefined>(STATES, "readonly", (s) => s.get(stateKey(game, slot))),
   putState: (game: string, slot: number, state: SaveState) =>

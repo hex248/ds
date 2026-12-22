@@ -9,6 +9,7 @@
 #include "combat.h"
 #include "menu.h"
 #include "monster.h"
+#include "move_fx.h"
 #include "move_menu.h"
 #include "screens.h"
 #include "sfx.h"
@@ -83,6 +84,8 @@ private:
         text,
         // one that waits for a
         wait_text,
+        // a move, or what has happened to somebody (move_fx); who: the party member's index, or itself
+        effect,
         // who: party members, as bits by index
         attack,
         hit,
@@ -185,8 +188,9 @@ private:
     int _shown_hp;
     bn::fixed _sunk = 0;
     int _rumble = 0;
+    bn::optional<move_fx> _fx;
 
-    bn::vector<event, 32> _events;
+    bn::vector<event, 44> _events;
     int _next_event = 0;
     int _event_frame = 0;
 
@@ -220,11 +224,15 @@ private:
     // working out a step
     void _push(event_kind kind, int who = 0, int value = 0);
     void _say(const bn::string_view& text, bool wait = false);
+    // a line that stays up until there's another
+    void _say_over(const bn::string_view& text);
+    // a line that stays up while somebody's shown burning, asleep and so on (move_fx::condition)
+    void _show(int who, int condition, const bn::string_view& text);
     void _advance();
     void _act(int index);
     void _use_item(int index);
     void _use_move(int index);
-    void _strike(int index, const data::move_data& move);
+    void _strike(int index, int id, const data::move_data& move);
     void _apply_effect(int index, const data::move_data& move, int damage);
     void _give_status(data::status status, bool said_on_fail);
     void _change_stage(int index, int stat, int stages, bool said_on_fail);
@@ -257,6 +265,8 @@ private:
     void _play();
     [[nodiscard]] bool _play_event(const event& current);
     void _set_scene_visible(bool visible);
+    // the middle of a party member, or of its head
+    [[nodiscard]] move_fx::spot _middle(int who) const;
     void _draw_bars();
     [[nodiscard]] sleeper_view::pose _resting_pose() const;
     void _place();

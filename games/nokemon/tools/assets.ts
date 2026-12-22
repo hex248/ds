@@ -353,6 +353,14 @@ const UI_TILES = uiTiles();
   }
   const jars = jar();
   write("jar", column(jars), palette("jar", jars, 15), 4, { type: "sprite", height: 16, bpp_mode: "bpp_4" });
+  // what moves are staged with (bible/fx.cjs, source/move_fx.cpp)
+  const { SHEETS: fx }: { SHEETS: Record<string, Buf[]> } = require("./bible/fx.cjs");
+  for (const [name, cells] of Object.entries(fx))
+    write(`fx_${name}`, column(cells), palette(`fx_${name}`, cells, 15), 4, {
+      type: "sprite",
+      height: cells[0].h,
+      bpp_mode: "bpp_4",
+    });
   // a monster's silhouette, all white, for the jar's flash
   const white: Rgb = [255, 255, 255];
   const flash = { rgb: [CLEAR, ...Array.from({ length: 15 }, () => white)], of: () => 0 };

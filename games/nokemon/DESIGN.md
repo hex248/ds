@@ -114,7 +114,7 @@ There are 12: Normal, Fire, Water, Grass, Electric, Ground, Rock, Flying, Bug, P
 
 - **Stats:** HP, Attack, Defense, Sp. Attack, Sp. Defense and Speed, from base stats plus level. There are no IVs, EVs, natures, abilities or held items.
 - **Physical or special:** set per move.
-- **Moves:** up to 4 each, learned by level. A move has a type, power, accuracy, PP, priority and effect.
+- **Moves:** up to 4 each, learned by level. A move has a type, power, accuracy, PP, priority and effect, and a line or two on what it does (`about` in `data/moves.ts`). A monster that already knows four opens the learning screen (`learn_screen` in `source/screens.h`), after Gen 3's: all five moves, starting on the new one, with the type, kind, power, accuracy, PP and description of whichever is pointed at.
 - **Status:** burn, poison, paralysis, sleep and confusion. There's no freeze, as there's no Ice type.
 - **Catching:** with monster jars, using the gen 3 style formula (catch rate, HP left, status).
 - **Experience:** two growth curves (fast and slow), with 1.75 times gen 3's yield. Everyone who fought gets all of it, and the rest of the standing party half, so nobody needs to grind or train one at a time.
@@ -368,6 +368,14 @@ Milestone 7 art review: night-only cloaks appear and disappear at the light thre
 ### Walking and running
 
 Learned from gen 3's sheets and timing tables, with our own drawings (`tools/bible/player.cjs`): a stride plants one leg forward near the middle, tucks the other behind it and swings the opposite arm across; from the side the legs open wide and the back foot comes up on its toe. The game drops the whole figure a pixel on each stride (`source/actor.cpp`). A stride is held for 8 frames of a 16 frame step, or 5 of 8 running. Running has nine frames of its own, for the player only: leaning in, head down, elbows bent, the back leg kicked up. A costume's `holds` keeps a hand that's carrying something still. Sliding, he stands and is carried.
+
+### Battle animations
+
+A move is a timed list of small pieces (`source/move_fx.cpp`), drawn in `tools/bible/fx.cjs`: thrown, woven, scattered, raised, rained down or circled between the two monsters, with the target shaking as they land and, for some, the scene behind darkened. Most go by type and kind (weaker, strong, touching, status); about thirty have their own by name in `own_stage`. They last a second or so, are soft rather than flashy, and never flash the whole screen. "X used Y!" stays up while one plays. A miss, or a move that doesn't affect the target, plays none.
+
+What happens to a monster is shown the same way (`move_fx::condition`): stats rising and falling, healing, burns, poison, paralysis, sleep and confusion, when they start and each turn they matter.
+
+In the Deepcaller battle (`source/boss.cpp`) the party's moves land on its face, and whoever's acting or affected steps up from behind the message box. Its own attacks are staged separately. Pieces are optional sprites: with a full party out there may be no palette left for one, and the move goes on without it.
 
 ### Milestone 11 plan
 

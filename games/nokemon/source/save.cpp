@@ -94,6 +94,20 @@ namespace
 
         return found;
     }
+
+    // throwing a stone jar once took a plain one, and with none left the count wrapped round to 255. more
+    // than a bag holds can only have come from that
+    void mend_jars()
+    {
+        constexpr int bag_limit = 99;
+        constexpr int fair_count = 10;
+        uint8_t& jars = state().bag[data::item::jar];
+
+        if(jars > bag_limit)
+        {
+            jars = fair_count;
+        }
+    }
 }
 
 bool load()
@@ -104,6 +118,7 @@ bool load()
     if(newest(new_slots, s) >= 0)
     {
         memcpy(bytes, s.state, sizeof(s.state));
+        mend_jars();
         return true;
     }
 
@@ -124,6 +139,7 @@ bool load()
         state().beaten_later = {};
     }
 
+    mend_jars();
     return true;
 }
 

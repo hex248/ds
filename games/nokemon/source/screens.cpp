@@ -271,6 +271,206 @@ bool summary_screen::update()
     return true;
 }
 
+// --- learning a move ------------------------------------------------------------------------------------
+
+namespace
+{
+    // the panels, in tiles: the prompt, the numbers beside the list, and what the move does
+    constexpr int numbers_width = 13;
+    constexpr int lists_y = 3;
+    constexpr int lists_height = 12;
+    constexpr int about_y = 15;
+    constexpr int about_height = 5;
+
+    constexpr int numbers_right = numbers_width * ui_layer::tile - 8;
+    constexpr int numbers_top = 29;
+    constexpr int numbers_spacing = 17;
+    constexpr int names_x = numbers_width * ui_layer::tile + 16;
+    constexpr int pp_right = 232;
+    constexpr int about_width = 212;
+    // beside the yes or no
+    constexpr int question_width = 168;
+
+    constexpr bn::string_view category_names[] = { "Physical", "Special", "Status" };
+
+    // the four it knows, then the new one under its heading
+    constexpr int learn_row_y(int row)
+    {
+        return row < max_moves ? 28 + row * 14 : 101;
+    }
+
+    constexpr int new_heading_y = 87;
+}
+
+learn_screen::learn_screen(ui_layer& layer, const monster& learner, int move) :
+    _origin(layer),
+    _layer(layer),
+    _learner(learner),
+    _move(move),
+    _cursor(make_cursor())
+{
+    _layer.panel(0, 0, 30, 3);
+    _layer.panel(0, lists_y, numbers_width, lists_height);
+    _layer.panel(numbers_width, lists_y, 30 - numbers_width, lists_height);
+    _layer.panel(0, about_y, 30, about_height);
+
+    bn::string<48> prompt("Which move should ");
+    prompt.append(learner.data().name);
+    prompt.append(" forget?");
+    ui_text::print(_labels, 8, 4, prompt);
+    ui_text::print(_labels, names_x, new_heading_y, "New move", tone::dim);
+    constexpr bn::string_view number_names[] = { "Type", "Kind", "Power", "Accuracy", "PP" };
+
+    for(int index = 0; index < 5; ++index)
+    {
+        ui_text::print(_labels, 8, numbers_top + index * numbers_spacing, number_names[index], tone::dim);
+    }
+
+    for(int row = 0; row < rows; ++row)
+    {
+        const data::move_data& shown = data::moves[_move_at(row)];
+        int pp = row == new_row ? shown.pp : learner.pp[row];
+        _names.emplace_back();
+        ui_text::print(_names.back(), names_x, learn_row_y(row), shown.name, tone::dim);
+        ui_text::print_right(_labels, pp_right, learn_row_y(row), fraction(pp, shown.pp), tone::dim);
+    }
+
+    _point(_selected);
+    _describe();
+}
+
+learn_screen::~learn_screen()
+{
+    _layer.clear();
+}
+
+int learn_screen::_move_at(int row) const
+{
+    return row == new_row ? _move : _learner.moves[row];
+}
+
+void learn_screen::_point(int row)
+{
+    ui_text::set_tone(_names[_selected], tone::dim);
+    _selected = row;
+    ui_text::set_tone(_names[_selected], tone::bright);
+    _cursor.set_top_left_position(names_x - 10, learn_row_y(row) + 4);
+}
+
+void learn_screen::_describe()
+{
+    const data::move_data& shown = data::moves[_move_at(_selected)];
+    const bn::string<8> numbers[] = {
+        type_names[int(shown.kind)], category_names[int(shown.group)],
+        shown.power ? bn::to_string<8>(shown.power) : bn::string<8>("-"),
+        shown.accuracy ? bn::to_string<8>(shown.accuracy) : bn::string<8>("-"), bn::to_string<8>(shown.pp)
+    };
+
+    for(int index = 0; index < 5; ++index)
+    {
+        ui_text::print_right(_numbers, numbers_right, numbers_top + index * numbers_spacing, numbers[index]);
+    }
+
+    _print_lines(shown.about, about_width);
+}
+
+void learn_screen::_ask()
+{
+    bn::string<64> question;
+
+    if(_selected == new_row)
+    {
+        question.append("Give up on learning ");
+    }
+    else
+    {
+        question.append("Forget ");
+        question.append(data::moves[_move_at(_selected)].name);
+        question.append(" and learn ");
+    }
+
+    question.append(data::moves[_move].name);
+    question.append("?");
+    _lines.clear();
+    _print_lines(question, question_width);
+    // the new move can't be had back, so giving it up takes more than pressing a again
+    _question.emplace(_layer, 29, about_y + about_height - 1, _selected == new_row ? 1 : 0);
+}
+
+void learn_screen::_print_lines(const bn::string_view& text, int width)
+{
+    bn::string<128> wrapped;
+    ui_text::wrap(text, width, wrapped);
+    int start = 0;
+    int y = about_y * ui_layer::tile + 5;
+
+    for(int index = 0; index <= wrapped.size(); ++index)
+    {
+        if(index == wrapped.size() || wrapped[index] == '\n')
+        {
+            ui_text::print(_lines, 8, y, bn::string_view(wrapped.data() + start, index - start));
+            start = index + 1;
+            y += 14;
+        }
+    }
+}
+
+int learn_screen::update()
+{
+    sfx::menu_keys();
+
+    if(_question)
+    {
+        int answer = _question->update();
+
+        if(answer == menu::waiting)
+        {
+            return menu::waiting;
+        }
+
+        _question.reset();
+
+        if(answer == 0)
+        {
+            return _selected == new_row ? menu::cancelled : _selected;
+        }
+
+        _layer.panel(0, about_y, 30, about_height);
+        _lines.clear();
+        _numbers.clear();
+        _stale = true;
+        return menu::waiting;
+    }
+
+    if(_stale)
+    {
+        _stale = false;
+        _describe();
+    }
+
+    if(bn::keypad::up_pressed() || bn::keypad::down_pressed())
+    {
+        _point((_selected + (bn::keypad::up_pressed() ? rows - 1 : 1)) % rows);
+        _numbers.clear();
+        _lines.clear();
+        _stale = true;
+    }
+    else if(bn::keypad::a_pressed() || bn::keypad::b_pressed())
+    {
+        if(bn::keypad::b_pressed() && _selected != new_row)
+        {
+            _numbers.clear();
+            _lines.clear();
+            _point(new_row);
+            _describe();
+        }
+
+        _ask();
+    }
+
+    return menu::waiting;
+}
+
 // --- the party ------------------------------------------------------------------------------------------
 
 namespace

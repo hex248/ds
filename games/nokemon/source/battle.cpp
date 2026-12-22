@@ -36,6 +36,8 @@ namespace
     constexpr int foe_feet = 64;
     constexpr int back_x = 32;
     constexpr int back_y = 58;
+    // their middles, from the screen's: where moves start and land
+    constexpr move_fx::spot middles[] = { { -56, 12 }, { 56, -38 } };
     constexpr int trainer_frames = 4;
     // the foe trainer's portrait stands where their monster will, in front of its pad: it's taller than
     // the screen above the pad, so its feet are just above the message box
@@ -51,6 +53,11 @@ namespace
 
     // the turn menu's prompt fits beside the menu
     constexpr int prompt_width = 128;
+
+    // what follows a line of text: it's over with first; or it starts straight away; or the line stays up,
+    // once it's typed, until there's another
+    constexpr int text_carries_on = 1;
+    constexpr int text_stays = 2;
 
     constexpr int intro_frames = 48;
     constexpr int fade_frames = 24;
@@ -175,7 +182,7 @@ void battle::_send_out_foe(int index)
     // experience goes to whoever faces this one
     _participants = uint8_t(1 << _active);
     state().seen.set(_enemy().species, true);
-    _push(event_kind::text, 0, 1, 0, sentence(_trainer_data().name, " sent out ", _enemy().data().name, "!"));
+    _push(event_kind::text, 0, text_carries_on, 0, sentence(_trainer_data().name, " sent out ", _enemy().data().name, "!"));
     _push(event_kind::foe_send_out, 1, index, _enemy().hp);
 }
 
@@ -239,6 +246,12 @@ void battle::_say(const bn::string_view& text, bool wait)
     _push(wait ? event_kind::wait_text : event_kind::text, 0, 0, 0, text);
 }
 
+void battle::_show(int side, int condition, const bn::string_view& text)
+{
+    _push(event_kind::text, 0, text_stays, 0, text);
+    _push(event_kind::effect, side, condition);
+}
+
 void battle::_tell(const bn::string_view& text)
 {
     _events.clear();
@@ -277,7 +290,7 @@ void battle::_run_turn(const choice& player)
     case choice::kind::item:
         if(data::items[player.index].kind == data::use::capture)
         {
-            _throw_jar();
+            _throw_jar(player.index);
 
             if(_ending != outcome::none)
             {
@@ -564,7 +577,7 @@ bool battle::_can_act(int side)
 
         if(m.sleep_turns)
         {
-            _say(sentence(_name(side), " is fast asleep."));
+            _show(side, move_fx::sleep, sentence(_name(side), " is fast asleep."));
             return false;
         }
 
@@ -575,7 +588,7 @@ bool battle::_can_act(int side)
 
     if(m.status == data::status::paralysis && rng().get_int(4) == 0)
     {
-        _say(sentence(_name(side), " is paralysed! It can't move!"));
+        _show(side, move_fx::paralysis, sentence(_name(side), " is paralysed! It can't move!"));
         return false;
     }
 
@@ -587,7 +600,7 @@ bool battle::_can_act(int side)
             return true;
         }
 
-        _say(sentence(_name(side), " is confused!"));
+        _show(side, move_fx::confusion, sentence(_name(side), " is confused!"));
 
         if(rng().get_bool())
         {
@@ -622,7 +635,7 @@ void battle::_use_move(int side, int slot)
         --user.pp[slot];
     }
 
-    _say(sentence(_name(side), " used ", move.name, "!"));
+    _push(event_kind::text, 0, text_stays, 0, sentence(_name(side), " used ", move.name, "!"));
     _push(event_kind::attack, side, move.group == data::category::status);
 
     if(move.accuracy)
@@ -638,8 +651,15 @@ void battle::_use_move(int side, int slot)
         }
     }
 
+    int id = slot >= 0 ? user.moves[slot] : -1;
+
     if(move.group == data::category::status)
     {
+        if(move_fx::has(id))
+        {
+            _push(event_kind::effect, side, id);
+        }
+
         _apply_effect(side, move, 0);
         return;
     }
@@ -650,6 +670,11 @@ void battle::_use_move(int side, int slot)
     {
         _say(sentence("It doesn't affect ", _name(1 - side, false), "..."));
         return;
+    }
+
+    if(move_fx::has(id))
+    {
+        _push(event_kind::effect, side, id);
     }
 
     // gen 3's damage formula
@@ -757,7 +782,7 @@ void battle::_apply_effect(int side, const data::move_data& move, int damage)
             break;
         }
 
-        _push(event_kind::sound, 0, int(sfx::effect::heal));
+        _push(event_kind::effect, side, move_fx::heal);
         user.hp = uint16_t(user.hp + healed);
         _push(event_kind::hp, side, user.hp);
         _say(sentence(_name(side), " got some of its strength back."));
@@ -812,6 +837,8 @@ bool battle::_give_status(int target, data::status status, bool said_on_fail)
         }
 
         f.confusion = uint8_t(rng().get_int(confusion_min, confusion_limit));
+        _push(event_kind::sound, 0, int(sfx::effect::ailment));
+        _push(event_kind::effect, target, move_fx::confusion);
         _say(sentence(_name(target), " became confused!"));
         return true;
     }
@@ -832,6 +859,7 @@ bool battle::_give_status(int target, data::status status, bool said_on_fail)
     m.status = status;
     _push(event_kind::sound, 0, int(sfx::effect::ailment));
     _push(event_kind::refresh, target);
+    _push(event_kind::effect, target, move_fx::of(status));
 
     switch(status)
     {
@@ -873,7 +901,7 @@ void battle::_change_stage(int target, int stat, int stages, bool said_on_fail)
     }
 
     stage = int8_t(bn::clamp(stage + stages, -max_stage, max_stage));
-    _push(event_kind::sound, 0, int(stages > 0 ? sfx::effect::stat_up : sfx::effect::stat_down));
+    _push(event_kind::effect, target, stages > 0 ? move_fx::stat_up : move_fx::stat_down);
     bn::string_view how = stages > 1 ? " rose sharply!" : stages > 0 ? " rose!" : stages < -1 ? " fell sharply!" :
                                                                                                " fell!";
     _say(sentence(_name(target), "'s ", stat_names[stat], how));
@@ -1053,11 +1081,11 @@ void battle::_grow(int index, int gained, bool said)
     }
 }
 
-void battle::_throw_jar()
+void battle::_throw_jar(int item)
 {
     game_state& s = state();
-    const data::item_data& jar = data::items[data::item::jar];
-    --s.bag[data::item::jar];
+    const data::item_data& jar = data::items[item];
+    --s.bag[item];
     _push(event_kind::text, 0, 1, 0, sentence("You threw a ", jar.name, "!"));
     _push(event_kind::jar_throw);
 
@@ -1136,7 +1164,8 @@ void battle::_end_of_turn()
         }
 
         int damage = bn::max(m.max_hp() / 8, 1);
-        _say(sentence(_name(side), m.status == data::status::burn ? " is hurt by its burn!" : " is hurt by poison!"));
+        _show(side, move_fx::of(m.status),
+              sentence(_name(side), m.status == data::status::burn ? " is hurt by its burn!" : " is hurt by poison!"));
         m.hp = uint16_t(bn::max(int(m.hp) - damage, 0));
         _push(event_kind::hp, side, m.hp);
         _check_faint(side);
@@ -1182,8 +1211,7 @@ void battle::update()
         _update_party();
         break;
 
-    case phase::learn_ask:
-    case phase::learn_pick:
+    case phase::learning:
         _update_learn();
         break;
 
@@ -1500,72 +1528,33 @@ void battle::_update_party()
 
 void battle::_update_learn()
 {
+    int slot = _learn->update();
+
+    if(slot == menu::waiting)
+    {
+        return;
+    }
+
     event& current = _events[_next_event];
     monster& m = state().party[current.side];
-    const char* move_name = data::moves[current.value].name;
+    const data::move_data& move = data::moves[current.value];
     bn::string<96> outcome_text;
 
-    if(_phase == phase::learn_ask)
+    if(slot == menu::cancelled)
     {
-        int answer = _question->update();
-
-        if(answer == menu::waiting)
-        {
-            return;
-        }
-
-        _question.reset();
-
-        if(answer == 0)
-        {
-            bn::string_view names[max_moves + 1];
-
-            for(int slot = 0; slot < max_moves; ++slot)
-            {
-                names[slot] = data::moves[m.moves[slot]].name;
-            }
-
-            names[max_moves] = "Keep them";
-            _text.show(sentence("Which move should ", m.data().name, " forget?"), text_box::mode::hold);
-            _menu.emplace(_layer, 17, 4, 13, 10, bn::span<const bn::string_view>(names, max_moves + 1));
-            _phase = phase::learn_pick;
-            return;
-        }
-
-        outcome_text = sentence(m.data().name, " didn't learn ", move_name, ".");
+        outcome_text = sentence(m.data().name, " didn't learn ", move.name, ".");
     }
     else
     {
-        int slot = _menu->update();
-
-        if(slot == menu::waiting)
-        {
-            return;
-        }
-
-        _menu.reset();
-
-        if(slot >= 0 && slot < max_moves)
-        {
-            outcome_text = sentence(m.data().name, " forgot ", data::moves[m.moves[slot]].name, " and learned ");
-            outcome_text.append(move_name);
-            outcome_text.append("!");
-            m.moves[slot] = int8_t(current.value);
-            m.pp[slot] = data::moves[current.value].pp;
-        }
-        else
-        {
-            outcome_text = sentence(m.data().name, " didn't learn ", move_name, ".");
-        }
+        outcome_text = sentence(m.data().name, " forgot ", data::moves[m.moves[slot]].name, " and learned ");
+        outcome_text.append(move.name);
+        outcome_text.append("!");
+        m.moves[slot] = int8_t(current.value);
+        m.pp[slot] = move.pp;
     }
 
-    if(_panel_under_choices)
-    {
-        _draw_panel(0);
-    }
-
-    _text.close();
-    _draw_panel(0);
+    _learn.reset();
+    _show_scene();
     event said{ event_kind::wait_text, 0, 0, 0, outcome_text };
     _events.insert(_events.begin() + _next_event + 1, said);
     ++_next_event;
@@ -1606,12 +1595,11 @@ bool battle::_play_event(event& current)
         if(f == 0)
         {
             _text.show(current.text, current.kind == event_kind::wait_text ? text_box::mode::wait :
-                                                                              text_box::mode::timed);
-            // a line with value 1 carries on with what follows while it shows
-            return current.value == 1;
+                                     current.value == text_stays ? text_box::mode::hold : text_box::mode::timed);
+            return current.value == text_carries_on;
         }
 
-        return ! _text.active();
+        return current.value == text_stays ? _text.typed() : ! _text.active();
 
     case event_kind::refresh:
         _draw_panel(side);
@@ -1645,6 +1633,35 @@ bool battle::_play_event(event& current)
         }
 
         return f >= 12;
+    }
+
+    case event_kind::effect:
+    {
+        if(f == 0)
+        {
+            _fx.emplace(current.value, middles[side], middles[1 - side], side == 1);
+        }
+
+        bool playing = _fx->update();
+        int shake = playing ? _fx->shake() : 0;
+        int quake = playing ? _fx->quake() : 0;
+        _foe.set_position(foe_x + (side ? 0 : shake), foe_feet - _enemy().data().front_bottom + quake);
+
+        if(_back)
+        {
+            _back->set_top_left_position(back_x + (side ? shake : 0), back_y + quake);
+        }
+
+        _backdrop.set_top_left_position(0, quake);
+        bn::bg_palette_ptr scene = _backdrop.palette();
+        scene.set_fade(bn::color(0, 0, 0), playing ? _fx->dim() : bn::fixed(0));
+
+        if(! playing)
+        {
+            _fx.reset();
+        }
+
+        return ! playing;
     }
 
     case event_kind::hit:
@@ -1860,22 +1877,9 @@ bool battle::_play_event(event& current)
         return true;
 
     case event_kind::learn:
-        if(f == 0)
-        {
-            _text.show(sentence("Forget a move to make room for ", data::moves[current.value].name, "?"),
-                       text_box::mode::hold);
-            // the choices open over the player's panel, whose text would show through them
-            _panel_under_choices = _panel_shown[0];
-
-            if(_panel_under_choices)
-            {
-                _hide_panel(0);
-            }
-
-            _question.emplace(_layer, 29, message_y - 1);
-            _phase = phase::learn_ask;
-        }
-
+        _hide_scene();
+        _learn.emplace(_layer, state().party[side], current.value);
+        _phase = phase::learning;
         return false;
 
     case event_kind::jar_throw:

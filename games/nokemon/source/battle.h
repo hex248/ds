@@ -10,6 +10,7 @@
 #include "front_sprite.h"
 #include "menu.h"
 #include "monster.h"
+#include "move_fx.h"
 #include "move_menu.h"
 #include "screens.h"
 #include "portrait.h"
@@ -66,8 +67,7 @@ private:
         item_target,
         party,
         forced_party,
-        learn_ask,
-        learn_pick,
+        learning,
         fade_out
     };
 
@@ -79,6 +79,9 @@ private:
         wait_text,
         hp,
         attack,
+        // the move itself, between the two of them (move_fx), or what has happened to
+        // one of them; value is the move or the condition
+        effect,
         hit,
         faint,
         send_out,
@@ -170,6 +173,7 @@ private:
     bn::optional<bn::sprite_ptr> _trainer;
     bn::optional<portrait> _portrait;
     bn::sprite_ptr _jar;
+    bn::optional<move_fx> _fx;
     bn::vector<bn::sprite_ptr, 12> _foe_labels;
     bn::vector<bn::sprite_ptr, 16> _player_labels;
     bn::vector<bn::sprite_ptr, 4> _hp_labels;
@@ -184,14 +188,13 @@ private:
     // a strong foe's faint can take a whole weak party up many levels, each with moves to learn
     bn::vector<event, 96> _events;
     int _next_event = 0;
-    bool _panel_under_choices = false;
     int _event_frame = 0;
 
     phase _phase = phase::intro;
     int _frame = 0;
     bn::optional<menu> _menu;
     bn::optional<move_menu> _moves;
-    bn::optional<yes_no> _question;
+    bn::optional<learn_screen> _learn;
     bn::optional<party_screen> _party;
     bn::optional<bag_screen> _bag;
     int _pending_item = -1;
@@ -222,6 +225,8 @@ private:
     // working out a turn
     void _push(event_kind kind, int side = 0, int value = 0, int extra = 0, const bn::string_view& text = "");
     void _say(const bn::string_view& text, bool wait = false);
+    // a line that stays up while its monster's shown burning, asleep and so on (move_fx::condition)
+    void _show(int side, int condition, const bn::string_view& text);
     // a line on its own, outside a turn, then back to the turn menu
     void _tell(const bn::string_view& text);
     [[nodiscard]] bool _try_run();
@@ -243,7 +248,7 @@ private:
     bool _check_faint(int side);
     void _award_exp();
     void _grow(int index, int gained, bool said);
-    void _throw_jar();
+    void _throw_jar(int item);
     void _send_out(int index, bool first);
     void _end_of_turn();
 

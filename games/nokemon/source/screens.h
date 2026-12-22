@@ -86,6 +86,46 @@ private:
     void _draw();
 };
 
+// a monster that knows four moves could learn another: all five, with what the one pointed at does. it
+// starts on the new one. choosing an old move forgets it; choosing the new one, or b, leaves them be. both
+// ask first.
+class learn_screen
+{
+
+public:
+    learn_screen(ui_layer& layer, const monster& learner, int move);
+    ~learn_screen();
+
+    // menu::waiting, menu::cancelled if it isn't learned, or the slot to forget
+    int update();
+
+private:
+    // the new move's place in the list, after the four it knows
+    static constexpr int new_row = max_moves;
+    static constexpr int rows = max_moves + 1;
+
+    screen_origin _origin;
+    ui_layer& _layer;
+    const monster& _learner;
+    int _move;
+    int _selected = new_row;
+    bn::vector<bn::sprite_ptr, 24> _labels;
+    bn::vector<bn::vector<bn::sprite_ptr, 4>, rows> _names;
+    // the numbers, and what it does (or the question)
+    bn::vector<bn::sprite_ptr, 10> _numbers;
+    bn::vector<bn::sprite_ptr, 20> _lines;
+    // the move pointed at has changed, and is shown once the last one's sprite memory is free
+    bool _stale = false;
+    bn::optional<yes_no> _question;
+    bn::sprite_ptr _cursor;
+
+    [[nodiscard]] int _move_at(int row) const;
+    void _point(int row);
+    void _describe();
+    void _ask();
+    void _print_lines(const bn::string_view& text, int width);
+};
+
 class party_screen
 {
 
