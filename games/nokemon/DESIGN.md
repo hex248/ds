@@ -31,16 +31,16 @@ Unlike the other carts it's a real `.gba` ROM, written in C++ on Butano. It runs
 
 ### The finale
 
-1. The third gym leader (Brinemouth, Water) loses, puts on a cloak and laughs maniacally: "Meet me at the beach..."
+1. After losing, the third gym leader (Brinemouth, Water) gives the Tide Badge and asks the player to read the last page of the keeper's log. When they return, he admits he has been answering the voice, puts on a cloak and laughs maniacally: "Meet me at the beach..."
 2. The player passes out. Fade to black, fade back in.
-3. Every NPC in the game is gone. The magic lanterns and the shops are self-service, so the player can still heal and buy before going to the beach. At home, his father's chair is empty, with a cold cup of tea on the table.
+3. Every NPC in the game is gone. The magic lanterns and the shops are self-service, so the player can still heal and buy before going to the beach. At home, his father's chair is empty, with a cold cup of tea on the table. Each town has one thing left where its owner stood: a spade, a pair of boots, a spilled basket and his father's slippers.
 4. At Greywash Shore, everyone is gathered, some cloaked, some not, his father among the uncloaked. Closest to the water stands the gym leader, hood down, still laughing.
 5. After a few seconds the screen shakes and rumbles. The giant red sea monster (#64, Water/Dark) rises from the water and roars.
 6. Every uncloaked NPC jumps with a `!`, then backs away slowly so as not to alarm it, until they're all gone. Only his father stays: he backs off too, but stops at the edge of the beach.
 7. The leader calls the player forward. The player walks to the monster on their own. On the way, his father shouts "No! [name], don't do it!" The leader shouts "LET THE BATTLE COMMENCE!!!"
 8. **The boss battle** (see below).
 9. On defeat it screams and sinks back into the water. The cloaked NPCs get `?` marks and look around. "WHY AM I WEARING THIS???" They take their cloaks off, revealing their normal clothes, and everyone walks home happy.
-10. The ending music starts: the player dances with their party, then the credits roll.
+10. The ending music starts: the player dances with their party (up to four), then the credits roll.
 
 - **Losing the boss battle:** a fade, then the player wakes on the beach with a healed party, and the skippable cutscene leads straight back into the battle.
 - **Post-game:** the monster is calm and can be found and caught at the beach.
@@ -305,6 +305,9 @@ Dark minimal: near-black panels, thin bone-coloured frames, one accent colour an
 - **Trainer records:** the first sixteen trainer bits stay at their original save offsets. `NKM2` uses a trailing padding byte for eight more, and clears that byte when loading an older `NKMN` save.
 - **Two-state maps:** the `variant` property is `tide` or a script flag. Shapes with `state: "normal"` or `"alternate"` appear only in that state; unmarked shapes appear in both. Both versions share a palette. The runtime swaps the art and walk grid together, waiting until a cell is clear before flooding it.
 - **Locked edges:** `<side>_locked` holds an edge connection closed until its flag is set. When the neighbour's alternate terrain uses that same flag, the open side sees the alternate terrain across the join.
+- **The empty world:** the `world_empty` flag removes every NPC except those with `remains: "true"` (the things left behind). A sign on a clerk's cell only answers once the clerk has gone, which is how the shops become self-service.
+- **Staging:** `hidden: "true"` keeps an NPC away until a script runs `show`. `fadeout` and `fadein` hold the screen black between them.
+- **Saves:** `NKM4` keeps 64 flags in its own two slots from 0x2000. Older saves are read from the start of SRAM and left untouched.
 - **Night NPCs:** `night_only: "true"` can be combined with `show_if` and `hide_if`. Their schedule changes in place at the same threshold as night encounters. They do not occupy a cell during the day, and they wait for it to be clear before appearing.
 - **Tide and wet planks:** low tide at Brinemouth runs from 05:00 to 08:00 and 17:00 to 20:00. `iflowtide label` checks the clock. An indoor `basin` is either flooded or has a drained plank lane (`lane`, zero-based from the left); on wet planks the player slides straight ahead until a dry tile or obstacle. `NKM3` stores the new story flags in a byte that was previously save padding.
 - **Intro** (`source/intro.cpp`): a new game starts in the dark, with fog rolling in and Edith (her portrait) speaking; then the name entry (`name_entry`: the player's portrait, three rows of letters and a row of marks and controls; a capital first, then lower case by itself; an empty name is Rowan), her farewell, and the field fading in at home. Text in scripts can say `{name}`; the compiler measures it as a long name and the text box rewraps it.
@@ -438,6 +441,13 @@ Built in this order, each place reviewed as one batch (its maps, interiors, trai
 ### Milestone 7 status
 
 The cloak sightings, badge and night escalation, and four optional notes are complete and approved.
+
+### Milestone 8 plan
+
+1. **Gil's turn and the empty world (done):** reading the keeper's log and returning to Gil starts it.
+2. **The beach:** Deepcaller's art and data, the gathering, the rumble and the rising, and his father's shout.
+3. **The boss battle:** tough but fair, so an untrained party should expect a loss or two. Losing heals the party and leads straight back in.
+4. **The ending:** the cloaks come off, everyone goes home, the dance, the credits and the post-game catch.
 
 ## Open
 

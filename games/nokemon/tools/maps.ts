@@ -429,7 +429,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       if (trainer < 0 && o.props.trainer)
         throw new Error(`${where}: npc "${o.name}" is an unknown trainer "${o.props.trainer}"`);
       const sight = Number(o.props.sight ?? 4);
-      return `{ ${o.x}, ${o.y}, ${sprite}, direction(${direction(o.props.facing, where)}), movement(${move}), ${scripts.actors.indexOf(o.name) + 2}, ${script(o.props.script, where)}, ${flag(o.props.show_if, where)}, ${flag(o.props.hide_if, where)}, ${trainer}, ${sight}, ${o.props.night_only === "true"} }`;
+      return `{ ${o.x}, ${o.y}, ${sprite}, direction(${direction(o.props.facing, where)}), movement(${move}), ${scripts.actors.indexOf(o.name) + 2}, ${script(o.props.script, where)}, ${o.props.hidden === "true" ? -2 : flag(o.props.show_if, where)}, ${flag(o.props.hide_if, where)}, ${trainer}, ${sight}, ${o.props.night_only === "true"}, ${o.props.remains === "true"} }`;
     });
     const signs = of("sign").map((o) => `{ ${o.x}, ${o.y}, ${script(required(o, "script", where), where)} }`);
     const triggers = of("trigger").map(

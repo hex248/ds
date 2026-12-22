@@ -43,6 +43,7 @@ script keeper_log
   say "A log of clear nights and fog. On the last page the keeper has written: Beam observed from inside the room."
   say "Below that: The voice called out across the harbour again tonight. This time someone ashore answered."
   whisper "someone has started to answer"
+  set keeper_log_read
   end
 
 script lensgeist_lantern

@@ -232,6 +232,23 @@ void script::update(field& host)
             _pc += 2;
             break;
 
+        case op::show_:
+            host.show_npc(code[_pc + 1]);
+            _pc += 2;
+            break;
+
+        case op::fadeout_:
+            _wait = code[_pc + 1];
+            host.fade_out(_wait);
+            _pc += 2;
+            break;
+
+        case op::fadein_:
+            _wait = code[_pc + 1];
+            host.fade_in(_wait);
+            _pc += 2;
+            break;
+
         case op::setvar_:
             s.vars[code[_pc + 1]] = int16_t(u16(_pc + 2));
             _pc += 4;

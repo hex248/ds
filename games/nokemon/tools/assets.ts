@@ -123,6 +123,9 @@ const SPRITES: [string, Buf[]][] = [];
     "cloak",
     [...still(scene.cloaked(true)), ...still(scene.cloaked(false)), ...still(scene.cloaked(true))],
   ]);
+  // what people leave behind in the empty world
+  const { PROPS } = require("./bible/props.cjs");
+  for (const [name, b] of Object.entries<Buf>(PROPS)) SPRITES.push([name, [...still(b), ...still(b), ...still(b)]]);
 }
 // every trainer's sprite must be drawn
 {

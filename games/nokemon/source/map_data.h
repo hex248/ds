@@ -54,13 +54,15 @@ struct npc_data
     // what scripts call it: 2 on (0 is the player and 1 the npc running the script)
     int16_t name;
     int16_t script;
-    // flags that decide whether it's there; -1 for none
+    // flags that decide whether it's there; -1 for none, and a show_if of -2 waits for a script to show it
     int16_t show_if;
     int16_t hide_if;
     // a trainer (data::trainers), or -1: it spots the player this many cells along where it faces
     int8_t trainer;
     int8_t sight;
     bool night_only;
+    // still there once everyone else has gone (the finale's empty world)
+    bool remains;
 };
 
 struct sign_data

@@ -1,5 +1,9 @@
 # hollowmere: the player's village
 
+script hollowmere_slippers
+  say "Dad's slippers, side by side, toes towards the shore."
+  end
+
 script town_sign
   say "Hollowmere\nPlease keep to the boardwalks."
   end

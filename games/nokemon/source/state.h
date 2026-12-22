@@ -43,7 +43,10 @@ struct bits
 // everything a save keeps. trivially copyable: the save writes it to sram as it is
 struct game_state
 {
-    bits<script_data::flags_count> flags;
+    // room for flags to come: the save's layout doesn't move until it's full
+    static constexpr int flags_capacity = 64;
+    static_assert(script_data::flags_count <= flags_capacity);
+    bits<flags_capacity> flags;
     bn::array<int16_t, script_data::vars_count> vars = {};
     // the clock: minutes since midnight, and frames into the current minute
     int minutes = 8 * 60;

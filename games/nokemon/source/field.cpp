@@ -175,6 +175,11 @@ namespace
     {
         const game_state& s = state();
 
+        if(data.show_if == -2 || (s.flags[script_data::flag::world_empty] && ! data.remains))
+        {
+            return false;
+        }
+
         if(data.show_if >= 0 && ! s.flags[data.show_if])
         {
             return false;
@@ -604,6 +609,32 @@ void field::hide_npc(int index)
     }
 }
 
+void field::show_npc(int name)
+{
+    for(npc_state& npc : _npcs)
+    {
+        if(npc.data->name == name)
+        {
+            npc.gone = false;
+            npc.body.set_visible(npc.active());
+        }
+    }
+}
+
+void field::fade_out(int frames)
+{
+    _curtain_frames = frames;
+    _curtain_left = frames;
+    _curtain_closing = true;
+}
+
+void field::fade_in(int frames)
+{
+    _curtain_frames = frames;
+    _curtain_left = frames;
+    _curtain_closing = false;
+}
+
 int field::find_npc(int name) const
 {
     for(int index = 0; index < _npcs.size(); ++index)
@@ -864,6 +895,7 @@ void field::update()
     }
 
     _update_fade();
+    _update_curtain();
     _update_layout();
     _update_night_npcs();
 
@@ -1690,6 +1722,18 @@ void field::_update_fade()
     {
         _fade = 0;
     }
+}
+
+void field::_update_curtain()
+{
+    if(! _curtain_left)
+    {
+        return;
+    }
+
+    --_curtain_left;
+    int dark = _curtain_closing ? _curtain_frames - _curtain_left : _curtain_left;
+    fade(bn::color(0, 0, 0), bn::fixed(dark) / _curtain_frames);
 }
 
 void field::_update_night_npcs()

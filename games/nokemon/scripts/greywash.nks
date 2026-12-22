@@ -39,7 +39,11 @@ edith_gives_now:
   run edith_gives
 
 script edith_notes
+  if world_empty edith_notes_empty
   say "Notes in a careful hand. Tide heights, every night for a month. The numbers keep going up."
+  end
+edith_notes_empty:
+  say "Tonight's entry has no number. She's drawn a line straight off the top of the page."
   end
 
 script edith_shelf

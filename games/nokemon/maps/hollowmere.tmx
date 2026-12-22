@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="30" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="59">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="30" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="60">
  <properties>
   <property name="display" value="Hollowmere"/>
   <property name="border" value="forest"/>
@@ -251,5 +251,14 @@
   <object id="56" name="home_window" type="light" x="128" y="96" width="16" height="16"/>
   <object id="57" name="lab_window_1" type="light" x="368" y="96" width="16" height="16"/>
   <object id="58" name="lab_window_2" type="light" x="416" y="96" width="16" height="16"/>
+  <object id="59" name="slippers" type="npc" x="208" y="336" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_slippers"/>
+    <property name="script" value="hollowmere_slippers"/>
+    <property name="facing" value="down"/>
+    <property name="show_if" value="world_empty"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
  </objectgroup>
 </map>

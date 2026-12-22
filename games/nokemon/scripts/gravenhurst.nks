@@ -14,6 +14,15 @@ script gravenhurst_clerk
   shop gravenhurst
   end
 
+script gravenhurst_clerk_empty
+  say "Nobody's behind the counter. The till is open, with a note in it: Pay when you're passing."
+  shop gravenhurst
+  end
+
+script gravenhurst_spade
+  say "The gravedigger's spade, left standing in the soil. The handle is still warm."
+  end
+
 script gravenhurst_vicar
   face
   if badge_vigil vicar_after

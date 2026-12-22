@@ -1,7 +1,26 @@
 # home: the player's house
 
 script radio
+  if world_empty radio_empty
   say "The radio hisses. Under the static, someone is whispering."
+  end
+radio_empty:
+  say "The radio is on, but there's no hiss. No whispering, either. It sounds like it's listening."
+  end
+
+script table
+  unless world_empty table_radio
+  say "Dad's cup of tea. It's stone cold, and he hasn't touched it."
+  end
+table_radio:
+  run radio
+
+script armchair
+  if world_empty armchair_empty
+  say "Dad's chair. It has worn to the shape of him."
+  end
+armchair_empty:
+  say "Dad's chair is empty. The cushion hasn't finished rising."
   end
 
 script bed

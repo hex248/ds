@@ -121,6 +121,17 @@ class Map_ {
   }
 }
 
+/** something left behind in the empty world, where its owner stood */
+function trace(m: Map_, name: string, x: number, y: number, sprite: string, script: string) {
+  m.obj({
+    name,
+    type: "npc",
+    x,
+    y,
+    props: { sprite, script, facing: "down", show_if: "world_empty", remains: "true" },
+  });
+}
+
 function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag: string, nightOnly = false) {
   m.obj({
     name,
@@ -412,6 +423,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   m.obj({ name: "home_window", type: "light", x: 8, y: 6 });
   m.obj({ name: "lab_window_1", type: "light", x: 23, y: 6 });
   m.obj({ name: "lab_window_2", type: "light", x: 26, y: 6 });
+  trace(m, "slippers", 13, 21, "prop_slippers", "hollowmere_slippers");
   m.write("hollowmere", { display: "Hollowmere", border: "forest", north: "route1 3", south: "greywash_shore -4" });
 }
 
@@ -930,6 +942,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   });
   cloak(m, "cloak_wire_window", 27, 9, "up", "badge_filament");
   cloak(m, "cloak_wire_roof", 3, 11, "right", "badge_vigil", true);
+  trace(m, "boots", 9, 17, "prop_boots", "wirefield_boots");
   m.write("wirefield", {
     display: "Wirefield",
     backdrop: "town",
@@ -1776,6 +1789,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   cloak(m, "cloak_school_eaves", 30, 8, "up", "badge_vigil", true);
   cloak(m, "cloak_grave_hush", 12, 10, "up", "badge_tide", true);
   cloak(m, "cloak_grave_bell", 19, 10, "up", "badge_tide", true);
+  trace(m, "spade", 19, 9, "prop_spade", "gravenhurst_spade");
   m.write("gravenhurst", {
     display: "Gravenhurst",
     border: "forest",
@@ -2424,6 +2438,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   cloak(m, "cloak_quay_sound", 18, 18, "right", "badge_vigil");
   cloak(m, "cloak_quay_water", 19, 19, "right", "badge_tide", true);
   cloak(m, "cloak_quay_answer", 20, 20, "right", "badge_tide", true);
+  trace(m, "basket", 19, 15, "prop_basket", "brinemouth_basket");
   m.write("brinemouth", {
     display: "Brinemouth",
     border: "water",
@@ -2836,6 +2851,13 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     y: 3,
     props: { sprite: "old_gil", facing: "down", script: "old_gil_gym" },
   });
+  m.obj({
+    name: "gil_cloaked",
+    type: "npc",
+    x: 11,
+    y: 3,
+    props: { sprite: "cloak", facing: "down", hidden: "true" },
+  });
   m.write("brinemouth_gym", { indoor: "true", border: "void", backdrop: "substation", variant: "brine_lower_drained" });
 }
 
@@ -2931,6 +2953,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     props: { sprite: "clerk", facing: "down", script: "brinemouth_market" },
   });
   m.obj({ name: "shop_exit", type: "warp", x: 6, y: 9, props: { to: "brinemouth", dest: "shop_door", exit: "up" } });
+  m.obj({ name: "self_service", type: "sign", x: 4, y: 3, props: { script: "brinemouth_market_empty" } });
   m.write("brinemouth_shop", { indoor: "true", border: "void", backdrop: "town" });
 }
 
@@ -3069,6 +3092,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     y: 3,
     props: { sprite: "clerk", facing: "down", script: "gravenhurst_clerk" },
   });
+  m.obj({ name: "self_service", type: "sign", x: 3, y: 3, props: { script: "gravenhurst_clerk_empty" } });
   m.write("gravenhurst_shop", { indoor: "true", border: "void", backdrop: "substation" });
 }
 
@@ -3201,6 +3225,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     y: 3,
     props: { sprite: "townsfolk_c", facing: "up", script: "shopper" },
   });
+  m.obj({ name: "self_service", type: "sign", x: 2, y: 3, props: { script: "clerk_empty" } });
   m.write("wirefield_shop", { indoor: "true", border: "void" });
 }
 
@@ -3508,7 +3533,8 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
   m.obj({ name: "home_exit", type: "warp", x: 5, y: 9, props: { to: "hollowmere", dest: "home_door", exit: "up" } });
   m.obj({ name: "start", type: "start", x: 8, y: 3 });
   m.obj({ name: "radio", type: "sign", x: 3, y: 5, props: { script: "radio" } });
-  m.obj({ name: "table", type: "sign", x: 4, y: 5, props: { script: "radio" } });
+  m.obj({ name: "table", type: "sign", x: 4, y: 5, props: { script: "table" } });
+  m.obj({ name: "armchair", type: "sign", x: 2, y: 5, props: { script: "armchair" } });
   m.obj({ name: "bed", type: "sign", x: 9, y: 3, props: { script: "bed" } });
   m.obj({ name: "bed_head", type: "sign", x: 9, y: 2, props: { script: "bed" } });
   m.obj({ name: "clock", type: "sign", x: 5, y: 1, props: { script: "clock" } });

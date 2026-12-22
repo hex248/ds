@@ -119,6 +119,14 @@ public:
     // the index of the npc a script calls this (map_data.h's npc_data::name), or -1 if it isn't here
     [[nodiscard]] int find_npc(int name) const;
 
+    // brings on the npc a script calls this, if it's on this map
+    void show_npc(int name);
+
+    // to black (or back from it) over this many frames; it stays black until it's faded back
+    void fade_out(int frames);
+
+    void fade_in(int frames);
+
     // a monster's card over the field, until it's hidden
     void show_monster(int species);
 
@@ -216,6 +224,10 @@ private:
     int _fade = 0;
     int _warp_map = 0;
     int _warp_index = 0;
+    // a script's fade: its length, the frames left, and which way
+    int _curtain_frames = 0;
+    int _curtain_left = 0;
+    bool _curtain_closing = false;
     // frames left fading in, back from a battle
     int _fade_in = 0;
     // frames into a wild encounter's flashes, then its fade
@@ -253,6 +265,7 @@ private:
     void _cross();
     void _move_npcs();
     void _update_fade();
+    void _update_curtain();
     void _update_transition();
     void _roll_encounter(int encounters);
     [[nodiscard]] bool _spot();

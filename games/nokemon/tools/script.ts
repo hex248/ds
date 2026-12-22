@@ -21,6 +21,9 @@
 // run script carries on in another script (and doesn't come back). walkto who x y walks to a cell,
 // up or down first, then across, and waits.
 //
+// show who brings on an npc that was hidden, or one placed with hidden: "true". fadeout frames fades to
+// black and stays there until fadein frames; both wait for the fade.
+//
 // showmon monster shows a monster's picture, name and types over the field until hidemon.
 //
 // the party and the bag: heal (the whole party), box (opens the storage box), givemon monster level,
@@ -75,6 +78,9 @@ export const OPS = [
   "wakehere",
   "ifcandles",
   "iflowtide",
+  "show",
+  "fadeout",
+  "fadein",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -115,6 +121,8 @@ const FLAG_ORDER = [
   "hagstone_resting",
   "lensgeist_caught",
   "lensgeist_resting",
+  "keeper_log_read",
+  "world_empty",
 ];
 
 /** the text box's line width in pixels and its lines per page */
@@ -295,6 +303,17 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
         case "hide":
           code.push(op("hide"), who(args[0] ?? "self"));
           return;
+        case "show":
+          code.push(op("show"), who(args[0]));
+          return;
+        case "fadeout":
+        case "fadein": {
+          const frames = Number(args[0]);
+          if (!Number.isInteger(frames) || frames < 1 || frames > 255)
+            throw new Error(`${where}: bad frames "${args[0]}"`);
+          code.push(op(cmd), frames);
+          return;
+        }
         case "showmon": {
           const monster = Object.keys(MONSTERS).indexOf(args[0]);
           if (monster < 0) throw new Error(`${where}: no monster "${args[0]}"`);

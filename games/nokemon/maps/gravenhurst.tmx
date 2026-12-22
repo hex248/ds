@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="34" height="30" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="53">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="34" height="30" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="54">
  <properties>
   <property name="display" value="Gravenhurst"/>
   <property name="border" value="forest"/>
@@ -269,6 +269,15 @@
     <property name="script" value="cloak_grave_bell"/>
     <property name="show_if" value="badge_tide"/>
     <property name="night_only" value="true"/>
+   </properties>
+  </object>
+  <object id="53" name="spade" type="npc" x="304" y="144" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_spade"/>
+    <property name="script" value="gravenhurst_spade"/>
+    <property name="facing" value="down"/>
+    <property name="show_if" value="world_empty"/>
+    <property name="remains" value="true"/>
    </properties>
   </object>
  </objectgroup>

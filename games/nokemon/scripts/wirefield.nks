@@ -85,6 +85,15 @@ script clerk
   say "Mind the wires on your way home."
   end
 
+script clerk_empty
+  say "Nobody's behind the counter. A sign has been turned round to read: Please serve yourself."
+  shop wirefield
+  end
+
+script wirefield_boots
+  say "The lineman's boots, laces still tied. He must have walked right out of them."
+  end
+
 script shopper
   face
   say "Jars are cheap here. Mind, I've never caught anything. They don't seem to like me."

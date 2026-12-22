@@ -94,7 +94,50 @@ script old_gil_gym
   say "The coast road's yours. Keep to the stones when the sea starts talking."
   end
 old_gil_gym_done:
-  say "Leave a light on when you go out at night. Someone might want to follow it home."
+  if keeper_log_read gil_answers
+  say "Funny thing. That lighthouse has been dark for years, and some nights I still see it lit."
+  say "The keeper's widow has his key. Go up and read the last page of his log, would you?"
+  say "Then come and tell me what it says."
+  end
+gil_answers:
+  run gil_turns
+
+# the finale begins: gil was the one answering. the lights dip, and he's in a cloak
+script gil_turns
+  say "You've read it, then. The last page."
+  look old_gil up
+  wait 50
+  say "I've got a voice that carries. Everyone says so."
+  say "It was calling every night, {name}, and nobody was answering. It seemed rude."
+  fadeout 20
+  hide old_gil
+  show gil_cloaked
+  wait 40
+  fadein 20
+  wait 40
+  say "Ha."
+  wait 30
+  say "Ha ha. Ha ha ha ha!"
+  say "Meet me at the beach..."
+  wait 20
+  fadeout 90
+  set world_empty
+  hide gil_cloaked
+  hide nellie
+  hide kit
+  wait 120
+  fadein 90
+  wait 30
+  say "The pump has stopped. There's nobody here."
+  end
+
+script brinemouth_market_empty
+  say "Nobody's behind the counter. A card on the scales says: Take what you need. Leave what you can."
+  shop brinemouth
+  end
+
+script brinemouth_basket
+  say "The fishwife's basket, on its side. The fish are fresh. Every one of them is facing the sea."
   end
 
 script drowned_door
