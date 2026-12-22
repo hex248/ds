@@ -485,7 +485,122 @@ function wave(size, red = false) {
   return b;
 }
 
-module.exports = { scene, wave, head, surroundings, fromBehind, SURFACING, height, SEA, SHORE };
+// --- small enough for an ordinary battle, once it's calm: the same face, seen from further out ---------
+
+const SMALL = 2.1; // how many of the painting's pixels to one of the sprite's
+const lampAtSmall = (b, x0, y0) => {
+  const box = (x, y, w, h, c) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) b.pset(x0 + x + i, y0 + y + j, c);
+  };
+  box(-1, -8, 3, 1, O);
+  box(-3, -7, 7, 1, O);
+  box(-4, -6, 9, 12, O);
+  box(-3, -5, 7, 1, R.abyss[2]);
+  box(-3, -4, 7, 9, R.lantern[3]);
+  box(-1, -2, 3, 6, R.bone[4]);
+  box(-2, -4, 1, 9, O);
+  box(2, -4, 1, 9, O);
+  box(-3, 5, 7, 1, R.abyss[1]);
+};
+const foamAlong = (b, x0, x1, y) => {
+  for (let x = x0; x <= x1; x++) {
+    const yy = y + Math.round(Math.sin(x * 0.5) * 0.8 + P.noise(x * 0.3, 1, 681));
+    b.pset(x, yy, R.surf[2]);
+    b.pset(x, yy + 1, P.hash(x, 1, 682) < 0.6 ? R.surf[1] : R.water[2]);
+    if (P.hash(x, 2, 683) < 0.5) b.pset(x, yy + 2, R.water[2]);
+  }
+};
+const stalk = (b, from, via, to, thick) => {
+  for (let i = 0; i <= 200; i++) {
+    const t = i / 200;
+    const x = (1 - t) ** 2 * from[0] + 2 * t * (1 - t) * via[0] + t * t * to[0];
+    const y = (1 - t) ** 2 * from[1] + 2 * t * (1 - t) * via[1] + t * t * to[1];
+    const r = thick * (1 - t) + 0.6;
+    for (let dy = -3; dy <= 3; dy++)
+      for (let dx = -3; dx <= 3; dx++) if (Math.hypot(dx, dy) <= r) b.pset(Math.round(x + dx), Math.round(y + dy), dx + dy < 0 ? R.abyss[4] : R.abyss[2]);
+  }
+};
+
+/** 96x96: asleep in the shallows, its lamp lit */
+function front() {
+  const b = new P.Buf(96, 96);
+  const cx = 42, foot = 92;
+  const at = (x, y) => height(CX + (x - cx) * SMALL, SEA + (y - foot) * SMALL);
+  // the frill, a fan of spines each side
+  for (const s of [-1, 1])
+    for (const [a, len] of [[-0.95, 17], [-0.5, 20], [-0.08, 20], [0.32, 16]])
+      for (let d = 0; d < len; d += 0.5) {
+        const x = Math.round(cx + s * (33 + Math.cos(a) * d)), y = Math.round(72 + Math.sin(a) * d);
+        for (let w = 0; w < (len - d) * 0.4; w++) if (y + w < foot) b.pset(x, y + w, w ? R.abyss[1] : R.abyss[3]);
+      }
+  for (let y = 0; y < foot; y++)
+    for (let x = 0; x < 96; x++) {
+      if (at(x, y) < 0) continue;
+      const n = norm([-(at(x + 0.5, y) - at(x - 0.5, y)) / 2, -(at(x, y + 0.5) - at(x, y - 0.5)) / 2, 1.25]);
+      const v = clamp((n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) * 0.86 - 0.02 - clamp((y - 80) / 30) * 0.3);
+      const edge = [[1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => at(x + dx, y + dy) < 0);
+      b.pset(x, y, edge ? O : R.abyss[Math.min(4, P.band(v * 0.92, 5, x, y, 0.12))]);
+    }
+  // the shut eyes: a heavy lash line under each lid
+  for (const s of [-1, 1])
+    for (let i = -9; i <= 9; i++) {
+      const x = cx + s * 23 + i, y = 71 + Math.round(4 * (1 - (i / 9.5) ** 2));
+      b.pset(x, y, O);
+      if (Math.abs(i) < 8) b.pset(x, y + 1, R.abyss[0]);
+    }
+  // nostrils, and the long line of its mouth
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.pset(cx + s * (3 + i), 79 + (i > 2 ? 1 : 0), O);
+  for (let i = -31; i <= 31; i++) {
+    const y = 89 - Math.round(6 * (i / 32) ** 2);
+    b.pset(cx + i, y, O);
+    if (Math.abs(i) < 24 && i % 2) b.pset(cx + i, y + 1, R.bone[1]);
+  }
+  // barnacles, and a strand of weed
+  for (const [x, y] of [[26, 51], [30, 54], [58, 54], [68, 79], [18, 80]]) {
+    b.pset(x, y, R.bone[3]);
+    b.pset(x + 1, y, R.bone[2]);
+    b.pset(x, y + 1, R.bone[1]);
+  }
+  for (let i = 0; i < 9; i++) b.pset(62 + Math.round(Math.sin(i * 0.8)), 50 + i, R.marsh[i % 4 ? 2 : 3]);
+  stalk(b, [46, 52], [62, 14], [84, 41], 2.2);
+  lampAtSmall(b, 85, 50);
+  foamAlong(b, 5, 79, foot);
+  return b;
+}
+
+/** 64x64: its crown from behind, the lamp hanging out ahead of it */
+function back() {
+  const b = new P.Buf(64, 64);
+  const cx = 30, cy = 58, rx = 29, ry = 34;
+  const dome = (x, y) => {
+    const q = (Math.abs(x - cx) / rx) ** 2.2 + (Math.abs(y - cy) / ry) ** 2;
+    return q >= 1 ? -1 : Math.sqrt(1 - q) * 20 + (P.fbm(x * 0.13, y * 0.16, 2, 661) - 0.5) * 4 - 4 * Math.exp(-(((x - cx) / 2) ** 2));
+  };
+  for (const s of [-1, 1])
+    for (const [a, len] of [[-0.9, 12], [-0.45, 13]])
+      for (let d = 0; d < len; d += 0.5) {
+        const x = Math.round(cx + s * (22 + Math.cos(a) * d)), y = Math.round(46 + Math.sin(a) * d);
+        for (let w = 0; w < (len - d) * 0.4; w++) b.pset(x, y + w, w ? R.abyss[1] : R.abyss[3]);
+      }
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      if (dome(x, y) < 0) continue;
+      const n = norm([-(dome(x + 1, y) - dome(x - 1, y)) / 2, -(dome(x, y + 1) - dome(x, y - 1)) / 2, 1.2]);
+      const v = clamp((n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2]) * 0.84 - 0.03);
+      const edge = [[1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => dome(x + dx, y + dy) < 0);
+      b.pset(x, y, edge ? O : R.abyss[Math.min(4, P.band(v, 5, x, y, 0.15))]);
+    }
+  for (const [x, y] of [[17, 40], [20, 43], [15, 44], [41, 38], [45, 42], [38, 50]]) {
+    b.pset(x, y, R.bone[3]);
+    b.pset(x + 1, y, R.bone[2]);
+    b.pset(x, y + 1, R.bone[1]);
+  }
+  stalk(b, [33, 27], [42, -6], [54, 13], 1.8);
+  lampAtSmall(b, 55, 21);
+  return b;
+}
+
+module.exports = { deepcaller: front(), deepcallerBack: back(), scene, wave, head, surroundings, fromBehind, SURFACING, height, SEA, SHORE };
 
 if (require.main === module) {
   const { join } = require("node:path");

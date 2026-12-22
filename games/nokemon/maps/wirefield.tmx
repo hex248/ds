@@ -265,6 +265,7 @@
     <property name="facing" value="up"/>
     <property name="script" value="cloak_wire_window"/>
     <property name="show_if" value="badge_filament"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="false"/>
    </properties>
   </object>
@@ -274,6 +275,7 @@
     <property name="facing" value="right"/>
     <property name="script" value="cloak_wire_roof"/>
     <property name="show_if" value="badge_vigil"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="true"/>
    </properties>
   </object>

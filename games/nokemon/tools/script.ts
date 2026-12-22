@@ -29,6 +29,8 @@
 // steps slowly backwards, like move. rise "text" plays deepcaller's rising over a black screen, ending
 // on the text in the cloaks' speech; sleeper x y leaves its back in the sea there. boss is the battle
 // with it: the script carries on win or lose (won label), the party healed after a loss.
+// dress who sprite puts someone in another sprite. credits plays the ending over a black screen, and
+// doesn't come back: the player wakes up at home. sleeper 0 0 takes its back out of the sea.
 //
 // showmon monster shows a monster's picture, name and types over the field until hidemon.
 //
@@ -94,6 +96,9 @@ export const OPS = [
   "back",
   "sleeper",
   "boss",
+  "dress",
+  "credits",
+  "ifnight",
 ] as const;
 type Op = (typeof OPS)[number];
 const op = (name: Op) => OPS.indexOf(name);
@@ -138,6 +143,10 @@ const FLAG_ORDER = [
   "world_empty",
   "beach_seen",
   "sleeper_beaten",
+  "game_finished",
+  "morning_after",
+  "deepcaller_caught",
+  "deepcaller_resting",
 ];
 
 /** the text box's line width in pixels and its lines per page */
@@ -226,7 +235,7 @@ function tokens(line: string) {
   return out;
 }
 
-export function compile(sources: { file: string; text: string }[], maps: MapRef[]): Compiled {
+export function compile(sources: { file: string; text: string }[], maps: MapRef[], sprites: string[]): Compiled {
   const code: number[] = [];
   const starts: number[] = [];
   const ids = new Map<string, number>();
@@ -460,7 +469,17 @@ export function compile(sources: { file: string; text: string }[], maps: MapRef[
         case "wakehere":
           code.push(op("wakehere"));
           return;
+        case "credits":
+          code.push(op("credits"));
+          return;
+        case "dress": {
+          const sprite = sprites.indexOf(args[1]);
+          if (sprite < 0) throw new Error(`${where}: no sprite "${args[1]}"`);
+          code.push(op("dress"), who(args[0]), sprite);
+          return;
+        }
         case "ifcandles":
+        case "ifnight":
         case "iflowtide":
         case "caught":
         case "won":

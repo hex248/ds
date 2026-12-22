@@ -311,6 +311,7 @@ export function buildWorld(paths: Paths, sprites: string[]) {
       warps: warpsOf(w).map((o) => o.name),
       actors: w.map.objects.filter((o) => o.type === "npc").map((o) => o.name),
     })),
+    sprites,
   );
   const script = (name: string | undefined, where: string) => {
     if (!name) return -1;
@@ -494,7 +495,8 @@ export function buildWorld(paths: Paths, sprites: string[]) {
         `      ${array("dark_data", "darks", darks)},`,
         `      ${array("candle_data", "candles", candles)}, ${candlelit},`,
         `      ${SIDES.map(connection).join(", ")},`,
-        `      ${w.indoor}, ${encounters}, ${pools}, ${backdrop}, ${variant ? `&${w.name}_variant` : "nullptr"} }`,
+        `      ${w.indoor}, ${encounters}, ${pools}, ${backdrop}, ${variant ? `&${w.name}_variant` : "nullptr"},`,
+        `      ${map.props.sleeper ? map.props.sleeper.split(" ").map(Number).join(", ") : "-1, -1"} }`,
       ].join("\n"),
     );
   }

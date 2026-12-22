@@ -34,6 +34,23 @@ public:
         }
     }
 
+    // another of the item's figures, each three strips
+    void set_frame(const bn::sprite_item& item, int frame)
+    {
+        for(int index = 0; index < _strips.size(); ++index)
+        {
+            _strips[index].set_tiles(item.tiles_item(), frame * _strips.size() + index);
+        }
+    }
+
+    void set_z_order(int z_order)
+    {
+        for(bn::sprite_ptr& sprite : _strips)
+        {
+            sprite.set_z_order(z_order);
+        }
+    }
+
     void set_visible(bool visible)
     {
         for(bn::sprite_ptr& sprite : _strips)

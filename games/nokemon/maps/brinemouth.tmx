@@ -329,6 +329,7 @@
     <property name="facing" value="right"/>
     <property name="script" value="cloak_quay_sound"/>
     <property name="show_if" value="badge_vigil"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="false"/>
    </properties>
   </object>
@@ -338,6 +339,7 @@
     <property name="facing" value="right"/>
     <property name="script" value="cloak_quay_water"/>
     <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="true"/>
    </properties>
   </object>
@@ -347,6 +349,7 @@
     <property name="facing" value="right"/>
     <property name="script" value="cloak_quay_answer"/>
     <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="true"/>
    </properties>
   </object>

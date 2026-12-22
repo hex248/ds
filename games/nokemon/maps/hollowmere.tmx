@@ -214,6 +214,7 @@
     <property name="facing" value="up"/>
     <property name="script" value="cloak_home"/>
     <property name="show_if" value="shore_done"/>
+    <property name="hide_if" value="game_finished"/>
    </properties>
   </object>
   <object id="49" name="town_sign" type="sign" x="192" y="32" width="16" height="16">

@@ -219,8 +219,7 @@ public:
 
 private:
     static constexpr int rows = 8;
-    // #64 isn't in the data until the finale: it shows as unseen
-    static constexpr int entries = 64;
+    static constexpr int entries = data::monsters_count;
 
     screen_origin _origin;
     ui_layer& _layer;

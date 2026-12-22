@@ -138,7 +138,14 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     type: "npc",
     x,
     y,
-    props: { sprite: "cloak", facing, script: name, show_if: flag, night_only: String(nightOnly) },
+    props: {
+      sprite: "cloak",
+      facing,
+      script: name,
+      show_if: flag,
+      hide_if: "game_finished",
+      night_only: String(nightOnly),
+    },
   });
 }
 
@@ -403,7 +410,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     type: "npc",
     x: 4,
     y: 5,
-    props: { sprite: "cloak", facing: "up", script: "cloak_home", show_if: "shore_done" },
+    props: { sprite: "cloak", facing: "up", script: "cloak_home", show_if: "shore_done", hide_if: "game_finished" },
   });
   m.obj({ name: "town_sign", type: "sign", x: 12, y: 2, props: { script: "town_sign" } });
   m.obj({ name: "flood_sign", type: "sign", x: 17, y: 20, props: { script: "flood_sign" } });
@@ -686,6 +693,17 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     [30, 18],
   ].entries())
     gathered(`cloak_beach_${i + 1}`, x, y, "cloak");
+  // the cloaks they drop, a step behind them
+  for (const [i, x] of [18, 16, 26, 28, 30].entries())
+    m.obj({
+      name: `dropped_${i + 1}`,
+      type: "npc",
+      x: x + 1,
+      y: 18,
+      props: { sprite: "prop_cloak", facing: "down", hidden: "true", remains: "true" },
+    });
+  for (const x of [19, 20, 21, 22, 23])
+    m.obj({ name: `sleeper_sea_${x}`, type: "sign", x, y: 20, props: { script: "sleeper_sea" } });
   m.obj({ name: "beach_wake", type: "spot", x: 19, y: 8, props: { facing: "down" } });
   m.obj({
     name: "gathering",
@@ -701,6 +719,7 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     encounters: "greywash_dunes",
     pool_encounters: "greywash_pools",
     backdrop: "shore",
+    sleeper: "21 21",
     border: "forest",
     north: "hollowmere 4",
     east: "route4 -26",
@@ -3580,6 +3599,15 @@ function cloak(m: Map_, name: string, x: number, y: number, facing: string, flag
     w: 9,
     h: 7,
     props: { script: "father_morning", unless: "met_father" },
+  });
+  m.obj({
+    name: "morning_after",
+    type: "trigger",
+    x: 1,
+    y: 2,
+    w: 9,
+    h: 7,
+    props: { script: "father_after_all", needs: "game_finished", unless: "morning_after" },
   });
   m.write("home", { indoor: "true", border: "void" });
 }

@@ -26,5 +26,11 @@ for name in birdwatcher moth_catcher rambler lineworker lizzy edith peat_cutter 
   ba --session "$session" script "$here/trainer.js" --timeout_ms 600000 --root "$out" --module_paths "$here" \
     --params "{\"out\": \"$out\", \"name\": \"$name\"}" >/dev/null
 done
+# the player dancing, for the ending
+for pose in left right up down; do
+  ba --session "$session" session.open --path "$here/figure.blend" >/dev/null
+  ba --session "$session" script "$here/trainer.js" --timeout_ms 600000 --root "$out" --module_paths "$here" \
+    --params "{\"out\": \"$out\", \"name\": \"player\", \"pose\": \"$pose\"}" >/dev/null
+done
 ba --session "$session" session.shutdown >/dev/null
 echo "figure renders in $out"

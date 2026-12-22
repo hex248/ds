@@ -54,6 +54,7 @@ namespace
     constexpr int fade_frames = 24;
     constexpr int sleep_min = 2;
     constexpr int sleep_limit = 6;
+    constexpr int deepcaller_sleep = 5;
     constexpr int confusion_min = 2;
     constexpr int confusion_limit = 6;
 
@@ -83,6 +84,13 @@ namespace
         if(trainer < 0)
         {
             result.push_back(make_monster(species, level));
+
+            // it never did wake up properly
+            if(species == data::monster::deepcaller)
+            {
+                result.back().status = data::status::sleep;
+                result.back().sleep_turns = deepcaller_sleep;
+            }
         }
         else
         {
@@ -1882,7 +1890,7 @@ void battle::_draw_panel(int side)
         bn::string<8> level = "Lv";
         level.append(bn::to_string<4>(_enemy().level));
         ui_text::print_right(_foe_labels, 106, 10, level, tone::dim);
-        ui_text::print(_foe_labels, 70, 10, status_tag(_enemy().status), tone::dim);
+        ui_text::print(_foe_labels, 62, 10, status_tag(_enemy().status), tone::dim);
         ui_text::print(_foe_labels, 14, 21, "HP", tone::dim);
     }
     else

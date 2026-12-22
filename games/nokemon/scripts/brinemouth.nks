@@ -94,6 +94,7 @@ script old_gil_gym
   say "The coast road's yours. Keep to the stones when the sea starts talking."
   end
 old_gil_gym_done:
+  if game_finished gil_after
   if keeper_log_read gil_answers
   say "Funny thing. That lighthouse has been dark for years, and some nights I still see it lit."
   say "The keeper's widow has his key. Go up and read the last page of his log, would you?"
@@ -101,6 +102,10 @@ old_gil_gym_done:
   end
 gil_answers:
   run gil_turns
+gil_after:
+  say "Best night's sleep I've had in years, {name}. And I woke up in a field."
+  say "I've still got the voice, mind. I'm giving it to the choir."
+  end
 
 # the finale begins: gil was the one answering. the lights dip, and he's in a cloak
 script gil_turns

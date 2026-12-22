@@ -704,7 +704,7 @@ const DEX = [
     where: "Greywash Shore (the finale, then catchable)",
     concept: "The giant red sea monster.",
     twist: "It calls to people in their sleep.",
-    dex: "(written with the finale)",
+    dex: "It talks in its sleep. If you're tired enough, you'll find you already know the words.",
   },
 ];
 

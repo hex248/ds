@@ -209,8 +209,15 @@ const SPRITES: [string, Buf[]][] = [];
 }
 
 const nights: string[] = [];
+// a cloak worn and one dropped are on screen together with a crowd, so they share a palette
+const CLOAKS = ["cloak", "prop_cloak"];
+const cloaks = palette(
+  "cloaks",
+  SPRITES.filter(([name]) => CLOAKS.includes(name)).flatMap(([, frames]) => frames),
+  15,
+);
 for (const [name, frames] of SPRITES) {
-  const pal = write(`char_${name}`, column(frames), palette(name, frames, 15), 4, {
+  const pal = write(`char_${name}`, column(frames), CLOAKS.includes(name) ? cloaks : palette(name, frames, 15), 4, {
     type: "sprite",
     height: 32,
     bpp_mode: "bpp_4",
@@ -352,6 +359,29 @@ const deepSurfacing: string[] = [];
   const behind = deep.fromBehind();
   const cells = [0, 1, 2, 3].map((i) => P.crop(behind, (i % 2) * 64, (i >> 1) * 64, 64, 64));
   write("sleeper", column(cells), palette("sleeper", cells, 15), 4, { type: "sprite", height: 64, bpp_mode: "bpp_4" });
+}
+
+// --- the ending: the dawn sky, the sun and the shore in front of it, and the player dancing (each pose
+// as three 64x32 strips, like a portrait) -------------------------------------------------------------
+
+{
+  const sunrise = require("./bible/sunrise.cjs");
+  const { DANCE } = require("./bible/trainers.cjs");
+  for (const [name, b] of [
+    ["dawn_sky", sunrise.sky()],
+    ["dawn_shore", sunrise.shore()],
+  ])
+    write(name, b, palette(name, [b], 15), 4, { type: "regular_bg", bpp_mode: "bpp_4_manual" });
+  const sun = sunrise.sun();
+  write("dawn_sun", sun, palette("dawn_sun", [sun], 15), 4, { type: "sprite", bpp_mode: "bpp_4" });
+  const strips = ["left", "up", "right", "down"].flatMap((pose) =>
+    [0, 1, 2].map((i) => P.crop(DANCE[pose], 0, i * 32, 64, 32)),
+  );
+  write("player_dance", column(strips), palette("player_dance", strips, 15), 4, {
+    type: "sprite",
+    height: 32,
+    bpp_mode: "bpp_4",
+  });
 }
 
 // --- the monsters: fronts as 9 32x32 cells a frame (sprites go up to 64x64), two frames; backs 64x64 ----

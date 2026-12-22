@@ -63,6 +63,9 @@ public:
     // moves it to a cell, standing
     void place(int x, int y);
 
+    // other clothes, or someone else: another sheet in the same place
+    void dress(const bn::sprite_item& item, const bn::color* night);
+
     void set_visible(bool visible);
 
     [[nodiscard]] bool visible() const
@@ -76,7 +79,7 @@ public:
     bool update();
 
 private:
-    const bn::sprite_item& _item;
+    const bn::sprite_item* _item;
     const bn::color* _night;
     bn::sprite_ptr _sprite;
     int _x;

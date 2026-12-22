@@ -4,6 +4,7 @@
 import { frameCamera, landmarks, rays, shoot } from './capture.js';
 import { reset, turn } from './pose.js';
 import { dress } from './dress.js';
+import { DANCE } from './dance.js';
 
 const S = C.scene, rig = D.objects.get('Rig'), jar = D.objects.get('Jar');
 if (rig.animation_data) rig.animation_data.action = null;
@@ -11,7 +12,9 @@ if (jar.animation_data) jar.animation_data.action = null;
 jar.hide_render = true;
 reset();
 const look = dress(params.name);
-look.pose?.();
+const pose = params.pose ? DANCE[params.pose] : look.pose;
+const file = `trainer_${params.name}${params.pose ? `_${params.pose}` : ''}`;
+pose?.();
 // gen 3's proportions: thicker, shorter limbs, a broader body and a bigger head. each bone scales on
 // its own (a child still sits at its parent's tail)
 const PROPORTIONS = {
@@ -35,7 +38,7 @@ const sun = D.objects.get('Sun');
 sun.rotation_mode = 'QUATERNION';
 const t = view.right.mul(0.55).sub(view.up.mul(0.6)).sub(view.dir.mul(0.6)).normalized();
 sun.rotation_quaternion = t.to_track_quat('-Z', 'Y');
-fs.write(`trainer_${params.name}.marks.json`, JSON.stringify(landmarks(view), null, 1));
-fs.write(`trainer_${params.name}.rays.json`, JSON.stringify(rays(view)));
-await shoot(`${params.out}/trainer_${params.name}`);
+fs.write(`${file}.marks.json`, JSON.stringify(landmarks(view), null, 1));
+fs.write(`${file}.rays.json`, JSON.stringify(rays(view)));
+await shoot(`${params.out}/${file}`);
 return 'ok';

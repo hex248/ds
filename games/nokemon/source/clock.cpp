@@ -30,6 +30,12 @@ void tick()
     {
         s.frames = 0;
         s.minutes = (s.minutes + 1) % minutes_per_day;
+
+        // knocked out, it's back in the bay by the next night
+        if(s.minutes == day)
+        {
+            s.flags.set(script_data::flag::deepcaller_resting, false);
+        }
     }
 }
 

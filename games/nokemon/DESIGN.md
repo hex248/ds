@@ -197,7 +197,7 @@ Darker and eerier than the gen 3 games, with denser detail on the same 240x160 s
 | Sea monster | A full-width background layer | Animated with scroll and per-scanline effects |
 | Player battle back | about 64x64 | Throw animation |
 | Player portrait | about 64x80 | Name entry and intro |
-| Ending dance | 16x32 or 32x32 | Looping, with the party |
+| Ending dance | 64x96, traced; the party's 96x96 fronts | Four poses to a beat, with the party |
 | Battle backdrops | 240x~100, unique tiles | Painted per area, day and night |
 | Maps | Painted whole, every tree and patch of ground unique, cut into 8x8 tiles | 14 banks of 15 colours shared by a family of maps |
 
@@ -450,8 +450,9 @@ The cloak sightings, badge and night escalation, and four optional notes are com
 
 1. **Gil's turn and the empty world (done):** reading the keeper's log and returning to Gil starts it.
 2. **The beach (done):** the gathering, the rumble and the rising, and his father's shout. The scene is `beach_gathering` in `scripts/greywash.nks`; `beach_seen` makes a return after losing skip to the walk (`beach_again`). The rising is its own full-screen scene (`source/rising.cpp`), run between two fields as a battle is: the head is a separate background that scrolls up behind the near sea. The boss battle uses the same layers. While `world_empty` is set the clock stays at 23:00.
-3. **The boss battle (done):** tough but fair, so an untrained party should expect a loss or two. Losing heals the party and wakes the player at the top of the beach; walking back down leads straight in. It's its own class (`source/boss.cpp`), started by the script op `boss`; it shares the ordinary battles' rules (`source/combat.cpp`) and move menu, and the rising's painting (`source/sleeper_view.cpp`). Winning sets `sleeper_beaten` and stops there until the ending is built.
-4. **The ending:** the cloaks come off, everyone goes home, the dance, the credits and the post-game catch.
+3. **The boss battle (done):** tough but fair, so an untrained party should expect a loss or two. Losing heals the party and wakes the player at the top of the beach; walking back down leads straight in. It's its own class (`source/boss.cpp`), started by the script op `boss`; it shares the ordinary battles' rules (`source/combat.cpp`) and move menu, and the rising's painting (`source/sleeper_view.cpp`). Winning sets `sleeper_beaten` and leads into the ending.
+4. **The ending (done):** `beach_ending` in `scripts/greywash.nks`: the cloaks come off (`dress` swaps a character's sprite; people out of sight are put in the cloak's palette first, as the console only has 16 for sprites) and everyone walks home. `credits` runs `source/ending.cpp`: sunrise on the beach (`tools/bible/sunrise.cjs`), the player's traced dance (`tools/figure/dance.js`) with each party member in turn while the credits rise, then all together. Then `finish_game` in `main.cpp` clears `world_empty`, sets `game_finished`, saves, and the player wakes at home at 8:00. The cloaks are gone for good.
+5. **The post-game catch (done):** Deepcaller (#64) sleeps off Greywash at night (the map's `sleeper` property). It's level 40, starts asleep and is hard to catch. Knocked out, it's back the next night.
 
 ## Open
 

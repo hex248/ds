@@ -5,6 +5,8 @@ const { trace } = require("./trace.cjs");
 const fs = require("node:fs");
 
 const LOOKS = {
+  // the player, for the dance at the end
+  player: { ramps: { boot: [R.shoe[0], R.shoe[1], R.shoe[1]] } },
   birdwatcher: {
     ramps: {
       skin: [R.skin[0], R.skin[1], R.skin[2]],
@@ -208,8 +210,8 @@ const LOOKS = {
   },
 };
 
-function portrait(name) {
-  const base = `${FIGURE}/trainer_${name}`;
+function portrait(name, pose) {
+  const base = `${FIGURE}/trainer_${name}${pose ? `_${pose}` : ""}`;
   const rays = JSON.parse(fs.readFileSync(`${base}.rays.json`, "utf8"));
   const [img] = trace([{ lit: `${base}.png`, id: `${base}.id.png`, ...rays }], {
     w: 64,
@@ -240,11 +242,23 @@ function portrait(name) {
   const [mx, my] = at("mouth");
   paint(mx, my, skinRamp[0]);
   paint(mx - 1, my, skinRamp[0]);
+  // dancing, he's grinning
+  if (pose) {
+    // the mark is at the face's edge from this side, so it starts at the first skin in from there
+    let x = mx - 3;
+    while (x < mx + 6 && !skin.has(img.get(x, my))) x++;
+    x++;
+    for (const dx of [0, 1, 2]) paint(x + dx, my, R.bone[4]);
+    for (const dx of [0, 1, 2]) paint(x + dx, my + 1, R.skin[0]);
+    paint(x + 3, my - 1, R.skin[0]);
+  }
   return img;
 }
 
-const PORTRAITS = Object.fromEntries(Object.keys(LOOKS).map((name) => [name, portrait(name)]));
-module.exports = { PORTRAITS };
+const PORTRAITS = Object.fromEntries(Object.keys(LOOKS).filter((name) => name !== "player").map((name) => [name, portrait(name)]));
+/** the player's dance, by pose (figure/dance.js) */
+const DANCE = Object.fromEntries(["left", "right", "up", "down"].map((pose) => [pose, portrait("player", pose)]));
+module.exports = { PORTRAITS, DANCE };
 
 if (require.main === module) {
   const items = [];
@@ -261,4 +275,5 @@ if (require.main === module) {
   });
   items.push({ buf: field, label: "1X IN THE GRASS", scale: 1 }, { buf: field, label: "2X", scale: 2 });
   P.save(P.sheet(items, { cols: 2, gap: 10 }), out("trainers.png"));
+  P.save(P.sheet(Object.entries(DANCE).map(([pose, buf]) => ({ buf, label: pose.toUpperCase(), scale: 4 })), { cols: 4, gap: 10 }), out("dance.png"));
 }

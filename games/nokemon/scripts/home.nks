@@ -2,10 +2,14 @@
 
 script radio
   if world_empty radio_empty
+  if game_finished radio_after
   say "The radio hisses. Under the static, someone is whispering."
   end
 radio_empty:
   say "The radio is on, but there's no hiss. No whispering, either. It sounds like it's listening."
+  end
+radio_after:
+  say "The radio is playing a brass band, quite badly. There's nothing underneath."
   end
 
 script table
@@ -24,7 +28,11 @@ armchair_empty:
   end
 
 script bed
+  if game_finished bed_after
   say "Your bed. You slept badly."
+  end
+bed_after:
+  say "Your bed. You slept like a stone."
   end
 
 script clock
@@ -50,10 +58,23 @@ script father_morning
 
 script father
   face
+  if game_finished father_after
   if chose_starter father_later
   say "Edith's house is out past the pond, at the edge of the marsh. You can't miss it."
   say "Well. You can, in this fog."
   end
 father_later:
   say "Out with one of Edith's monsters, are you? Mind how you go. And be home for your tea."
+  end
+father_after:
+  say "Something big's asleep out past the beach, they say. Only shows itself at night. Leave it be, I'd have said, but I know you."
+  end
+
+# the first step out of bed after the ending
+script father_after_all
+  set morning_after
+  look player left
+  say "Morning, {name}. You slept in! Not a word out of you all night."
+  say "Funny. I don't think I dreamt either. Everyone's saying the same."
+  say "There's tea in the pot. Oh, and Edith says there's something asleep in the bay. She sounded pleased."
   end

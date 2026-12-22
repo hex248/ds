@@ -290,6 +290,16 @@ void script::update(field& host)
             host.start_rising(script_data::strings[u16(_pc - 2)]);
             break;
 
+        case op::dress_:
+            host.dress_npc(code[_pc + 1], code[_pc + 2]);
+            _pc += 3;
+            break;
+
+        case op::credits_:
+            ++_pc;
+            host.start_ending();
+            break;
+
         case op::boss_:
             ++_pc;
             host.start_boss();
@@ -395,6 +405,10 @@ void script::update(field& host)
 
         case op::ifcandles_:
             _pc = host.candles_lit() ? u16(_pc + 1) : _pc + 3;
+            break;
+
+        case op::ifnight_:
+            _pc = clock::darkness() >= clock::darkest / 2 ? u16(_pc + 1) : _pc + 3;
             break;
 
         case op::iflowtide_:

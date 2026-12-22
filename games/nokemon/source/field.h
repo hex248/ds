@@ -123,6 +123,9 @@ public:
     void show_npc(int name);
 
     // to black (or back from it) over this many frames; it stays black until it's faded back
+    // puts someone, hidden or not, in another character's sprite
+    void dress_npc(int name, int sprite);
+
     void fade_out(int frames);
 
     void fade_in(int frames);
@@ -150,6 +153,14 @@ public:
     }
 
     void hide_sleeper();
+
+    // the ending, which the field doesn't come back from
+    void start_ending();
+
+    [[nodiscard]] bool ending_waiting() const
+    {
+        return _ending_waiting;
+    }
 
     // what the rising ends on, or null when it's a battle that's ready
     [[nodiscard]] const char* rising_text() const
@@ -271,6 +282,7 @@ private:
     int _sleeper_y = 0;
     const char* _rising_text = nullptr;
     bool _boss_waiting = false;
+    bool _ending_waiting = false;
     // a script's fade: its length, the frames left, and which way
     int _curtain_frames = 0;
     int _curtain_left = 0;
@@ -314,6 +326,7 @@ private:
     void _update_fade();
     void _update_curtain();
     void _update_view();
+    void _update_resting_sleeper();
     void _update_transition();
     void _roll_encounter(int encounters);
     [[nodiscard]] bool _spot();

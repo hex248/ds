@@ -28,7 +28,7 @@ namespace
 
 actor::actor(const bn::sprite_item& item, const bn::color* night, int x, int y, direction facing,
              const bn::camera_ptr& camera) :
-    _item(item),
+    _item(&item),
     _night(night),
     _sprite(item.create_sprite(0, 0)),
     _x(x),
@@ -125,6 +125,16 @@ void actor::place(int x, int y)
     _show();
 }
 
+void actor::dress(const bn::sprite_item& item, const bn::color* night)
+{
+    _item = &item;
+    _night = night;
+    _sprite.set_item(item);
+    // so it's tinted afresh
+    _darkness = -1;
+    _show();
+}
+
 void actor::set_visible(bool visible)
 {
     _sprite.set_visible(visible);
@@ -136,7 +146,7 @@ void actor::set_darkness(int darkness)
     {
         _darkness = darkness;
         bn::sprite_palette_ptr palette = _sprite.palette();
-        daylight::tint(palette, _item.palette_item().colors_ref(), _night, darkness);
+        daylight::tint(palette, _item->palette_item().colors_ref(), _night, darkness);
     }
 }
 
@@ -198,7 +208,7 @@ void actor::_show()
     direction shown = _backwards ? opposite(_facing) : _facing;
     int x = pixel_x();
     int y = pixel_y() - tile - lift;
-    _sprite.set_tiles(_item.tiles_item(), sheet_row(shown) * frames_per_direction + frame);
+    _sprite.set_tiles(_item->tiles_item(), sheet_row(shown) * frames_per_direction + frame);
     _sprite.set_horizontal_flip(shown == direction::left);
     _sprite.set_top_left_position(x, y);
     // further down the map is nearer: in front

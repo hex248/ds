@@ -180,6 +180,9 @@ struct map_data
     // where its battles are fought: assets::backdrops
     uint8_t backdrop;
     const map_variant* variant;
+    // where deepcaller rests at night once the story's over, or -1
+    int8_t sleeper_x;
+    int8_t sleeper_y;
 };
 
 }

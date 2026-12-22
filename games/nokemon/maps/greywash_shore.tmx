@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="53">
+<map version="1.10" tiledversion="1.11.0" orientation="orthogonal" renderorder="right-down" width="40" height="26" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="63">
  <properties>
   <property name="display" value="Greywash Shore"/>
   <property name="encounters" value="greywash_dunes"/>
   <property name="pool_encounters" value="greywash_pools"/>
   <property name="backdrop" value="shore"/>
+  <property name="sleeper" value="21 21"/>
   <property name="border" value="forest"/>
   <property name="north" value="hollowmere 4"/>
   <property name="east" value="route4 -26"/>
@@ -154,6 +155,7 @@
     <property name="facing" value="down"/>
     <property name="script" value="cloak_shore_count"/>
     <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="true"/>
    </properties>
   </object>
@@ -163,6 +165,7 @@
     <property name="facing" value="down"/>
     <property name="script" value="cloak_shore_call"/>
     <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="true"/>
    </properties>
   </object>
@@ -172,6 +175,7 @@
     <property name="facing" value="down"/>
     <property name="script" value="cloak_shore_wait"/>
     <property name="show_if" value="badge_tide"/>
+    <property name="hide_if" value="game_finished"/>
     <property name="night_only" value="true"/>
    </properties>
   </object>
@@ -279,12 +283,77 @@
     <property name="remains" value="true"/>
    </properties>
   </object>
-  <object id="51" name="beach_wake" type="spot" x="304" y="128" width="16" height="16">
+  <object id="51" name="dropped_1" type="npc" x="304" y="288" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_cloak"/>
+    <property name="facing" value="down"/>
+    <property name="hidden" value="true"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
+  <object id="52" name="dropped_2" type="npc" x="272" y="288" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_cloak"/>
+    <property name="facing" value="down"/>
+    <property name="hidden" value="true"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
+  <object id="53" name="dropped_3" type="npc" x="432" y="288" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_cloak"/>
+    <property name="facing" value="down"/>
+    <property name="hidden" value="true"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
+  <object id="54" name="dropped_4" type="npc" x="464" y="288" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_cloak"/>
+    <property name="facing" value="down"/>
+    <property name="hidden" value="true"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
+  <object id="55" name="dropped_5" type="npc" x="496" y="288" width="16" height="16">
+   <properties>
+    <property name="sprite" value="prop_cloak"/>
+    <property name="facing" value="down"/>
+    <property name="hidden" value="true"/>
+    <property name="remains" value="true"/>
+   </properties>
+  </object>
+  <object id="56" name="sleeper_sea_19" type="sign" x="304" y="320" width="16" height="16">
+   <properties>
+    <property name="script" value="sleeper_sea"/>
+   </properties>
+  </object>
+  <object id="57" name="sleeper_sea_20" type="sign" x="320" y="320" width="16" height="16">
+   <properties>
+    <property name="script" value="sleeper_sea"/>
+   </properties>
+  </object>
+  <object id="58" name="sleeper_sea_21" type="sign" x="336" y="320" width="16" height="16">
+   <properties>
+    <property name="script" value="sleeper_sea"/>
+   </properties>
+  </object>
+  <object id="59" name="sleeper_sea_22" type="sign" x="352" y="320" width="16" height="16">
+   <properties>
+    <property name="script" value="sleeper_sea"/>
+   </properties>
+  </object>
+  <object id="60" name="sleeper_sea_23" type="sign" x="368" y="320" width="16" height="16">
+   <properties>
+    <property name="script" value="sleeper_sea"/>
+   </properties>
+  </object>
+  <object id="61" name="beach_wake" type="spot" x="304" y="128" width="16" height="16">
    <properties>
     <property name="facing" value="down"/>
    </properties>
   </object>
-  <object id="52" name="gathering" type="trigger" x="0" y="160" width="640" height="144">
+  <object id="62" name="gathering" type="trigger" x="0" y="160" width="640" height="144">
    <properties>
     <property name="script" value="beach_gathering"/>
     <property name="needs" value="world_empty"/>

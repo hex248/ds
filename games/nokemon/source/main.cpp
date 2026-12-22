@@ -7,11 +7,13 @@
 #include "battle.h"
 #include "boss.h"
 #include "clock.h"
+#include "ending.h"
 #include "evolution.h"
 #include "field.h"
 #include "intro.h"
 #include "menu.h"
 #include "nk_assets.h"
+#include "nk_maps.h"
 #include "rising.h"
 #include "rng.h"
 #include "save.h"
@@ -55,6 +57,22 @@ namespace
                 return chosen == 0;
             }
         }
+    }
+
+    // the morning after the ending: everyone's back, and the player wakes up at home
+    void finish_game()
+    {
+        nk::game_state& s = nk::state();
+        s.flags.set(nk::script_data::flag::world_empty, false);
+        s.flags.set(nk::script_data::flag::game_finished, true);
+        s.minutes = 8 * 60;
+        s.frames = 0;
+        s.map = int8_t(nk::maps::start.map);
+        s.x = int8_t(nk::maps::start.x);
+        s.y = int8_t(nk::maps::start.y);
+        s.facing = nk::direction::down;
+        nk::heal_party();
+        nk::save::write();
     }
 }
 
@@ -169,6 +187,23 @@ int main()
                 scene.reset();
                 next_frame();
                 field.reset(new nk::field(true, true));
+            }
+            else if(field->battle_ready() && field->ending_waiting())
+            {
+                field.reset();
+                next_frame();
+                bn::unique_ptr<nk::ending> scene(new nk::ending());
+
+                while(! scene->done())
+                {
+                    scene->update();
+                    next_frame();
+                }
+
+                scene.reset();
+                next_frame();
+                finish_game();
+                field.reset(new nk::field(true));
             }
             else if(field->battle_ready() && field->boss_waiting())
             {

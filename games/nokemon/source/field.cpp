@@ -639,6 +639,17 @@ void field::show_npc(int name)
     }
 }
 
+void field::dress_npc(int name, int sprite)
+{
+    for(npc_state& npc : _npcs)
+    {
+        if(npc.data->name == name)
+        {
+            npc.body.dress(*assets::characters[sprite], assets::character_nights[sprite]);
+        }
+    }
+}
+
 void field::fade_out(int frames)
 {
     _curtain_frames = frames;
@@ -678,6 +689,12 @@ void field::startle(actor& who, int mark)
 
 void field::show_sleeper(int x, int y)
 {
+    if(! y)
+    {
+        hide_sleeper();
+        return;
+    }
+
     constexpr int size = 64;
     _sleeper_x = x;
     _sleeper_y = y;
@@ -699,6 +716,12 @@ void field::hide_sleeper()
 {
     _sleeper.clear();
     _sleeper_y = 0;
+}
+
+void field::start_ending()
+{
+    _ending_waiting = true;
+    _transition = transition_end;
 }
 
 void field::start_boss()
@@ -786,6 +809,7 @@ void field::_load(int map)
     }
     _set_layout(data, alternate);
 
+    hide_sleeper();
     _npcs.clear();
 
     for(const npc_data& npc : data.npcs)
@@ -804,6 +828,7 @@ void field::_load(int map)
     }
 
     _update_night_npcs();
+    _update_resting_sleeper();
     _glows.clear();
 
     for(const light_data& light : data.lights)
@@ -979,6 +1004,7 @@ void field::update()
     _update_view();
     _update_layout();
     _update_night_npcs();
+    _update_resting_sleeper();
 
     if(_fade_in)
     {
@@ -1845,6 +1871,29 @@ void field::_update_view()
     if(_marks_left && ! --_marks_left)
     {
         _marks.clear();
+    }
+}
+
+void field::_update_resting_sleeper()
+{
+    const map_data& data = _data();
+    const game_state& s = state();
+
+    if(data.sleeper_y < 0 || ! s.flags[script_data::flag::game_finished])
+    {
+        return;
+    }
+
+    bool there = clock::darkness() >= clock::darkest / 2 && ! s.flags[script_data::flag::deepcaller_caught] &&
+                 ! s.flags[script_data::flag::deepcaller_resting];
+
+    if(there && ! _sleeper_y)
+    {
+        show_sleeper(data.sleeper_x, data.sleeper_y);
+    }
+    else if(! there && _sleeper_y)
+    {
+        hide_sleeper();
     }
 }
 

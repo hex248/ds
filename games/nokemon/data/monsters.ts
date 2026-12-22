@@ -1253,4 +1253,21 @@ export const MONSTERS: Record<string, Monster> = {
     ],
     dex: "Look through the hole and you'll see the folk who aren't there. They're already looking back.",
   },
+  deepcaller: {
+    name: "Deepcaller",
+    types: ["water", "dark"],
+    base: [130, 95, 95, 100, 95, 30],
+    growth: "slow",
+    catchRate: 12,
+    yield: 240,
+    learns: [
+      [1, "undertow"],
+      [1, "lantern_lure"],
+      [1, "maw_crunch"],
+      [1, "night_tide"],
+      [46, "deluge"],
+      [52, "dirge"],
+    ],
+    dex: "It talks in its sleep. If you're tired enough, you'll find you already know the words.",
+  },
 };

@@ -10,6 +10,7 @@ const K = {
   N: R.water[1], n: R.water[3], m: R.water[5],
   B: R.night[1], b: R.night[3],
   C: R.bone[1], c: R.bone[3],
+  K: R.cloak[0], k: R.cloak[2], l: R.cloak[3], j: R.cloak[4],
 };
 
 /** draws the rows with their last one on the cell's floor, outlined */
@@ -51,6 +52,16 @@ const PROPS = {
     "....ffessSeE....",
     "...feeeeeeeEE...",
     "..feeEeeeEeeEE..",
+  ]),
+  // a cloak, dropped where its wearer stood, once the voice has stopped
+  prop_cloak: prop([
+    ".....lll........",
+    "...lljkkkl......",
+    "..ljkKKKkkll....",
+    ".lkkKKKKkljkkl..",
+    ".kkkkKkkkkkKkkl.",
+    "KkljkkKKkjlkkKkk",
+    ".KKkkkKKKkkkKKK.",
   ]),
   // the lineman's boots, side by side
   prop_boots: prop([
