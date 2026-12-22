@@ -290,7 +290,7 @@ void battle::_run_turn(const choice& player)
     case choice::kind::item:
         if(data::items[player.index].kind == data::use::capture)
         {
-            _throw_jar();
+            _throw_jar(player.index);
 
             if(_ending != outcome::none)
             {
@@ -1081,11 +1081,11 @@ void battle::_grow(int index, int gained, bool said)
     }
 }
 
-void battle::_throw_jar()
+void battle::_throw_jar(int item)
 {
     game_state& s = state();
-    const data::item_data& jar = data::items[data::item::jar];
-    --s.bag[data::item::jar];
+    const data::item_data& jar = data::items[item];
+    --s.bag[item];
     _push(event_kind::text, 0, 1, 0, sentence("You threw a ", jar.name, "!"));
     _push(event_kind::jar_throw);
 

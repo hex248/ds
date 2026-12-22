@@ -250,7 +250,7 @@ private:
     bool _check_faint(int side);
     void _award_exp();
     void _grow(int index, int gained, bool said);
-    void _throw_jar();
+    void _throw_jar(int item);
     void _send_out(int index, bool first);
     void _end_of_turn();
 
