@@ -369,6 +369,10 @@ Milestone 7 art review: night-only cloaks appear and disappear at the light thre
 
 Learned from gen 3's sheets and timing tables, with our own drawings (`tools/bible/player.cjs`): a stride plants one leg forward near the middle, tucks the other behind it and swings the opposite arm across; from the side the legs open wide and the back foot comes up on its toe. The game drops the whole figure a pixel on each stride (`source/actor.cpp`). A stride is held for 8 frames of a 16 frame step, or 5 of 8 running. Running has nine frames of its own, for the player only: leaning in, head down, elbows bent, the back leg kicked up. A costume's `holds` keeps a hand that's carrying something still. Sliding, he stands and is carried.
 
+### Battle animations
+
+A move is a timed list of small pieces (`source/move_fx.cpp`), drawn in `tools/bible/fx.cjs`: thrown, woven, scattered, raised or circled between the two monsters, with the target shaking as they land and, for some, the scene behind darkened. Most go by type and kind (weaker, strong from 85 power, touching, status); a move can have its own by name in `stage_of`. They last a second or so, are soft rather than flashy, and never flash the whole screen. "X used Y!" stays up while one plays. A miss, or a move that doesn't affect the target, plays none. Done: fire, water, ghost. To do: the other nine types, status conditions, and the boss battle (`source/boss.cpp`), which stages its own attacks.
+
 ### Milestone 11 plan
 
 Four groups, each compared with gen 3 for quality, shown before and after, and committed once approved. Flaws are fixed and only what clearly falls short is redrawn; approved art is otherwise left alone.

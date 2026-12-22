@@ -179,4 +179,55 @@ export const EFFECTS: Record<string, Short> = {
     ),
     peak: 0.5,
   },
+
+  // --- moves, by type: airy for fire, drops and pops for water, breath and a bent note for ghosts
+  fx_fire: { data: together([soft(0.8, 0.22, (t) => arch(0.8)(t) * (0.7 + 0.3 * Math.sin(t * 70))), 1]), peak: 0.34 },
+  fx_fire_big: {
+    data: together(
+      [soft(1.2, 0.2, (t) => Math.min(1, t * 5) * Math.max(0, 1 - t / 1.2) * (0.75 + 0.25 * Math.sin(t * 55))), 3],
+      [notes(1.2, [["drum", 48, 0.35, 0.8]]), 0.4],
+    ),
+    peak: 0.44,
+  },
+  fx_lure: {
+    data: notes(1.6, [
+      ["box", 74, 0, 0.6],
+      ["box", 77, 0.4, 0.6],
+      ["box", 73, 0.85, 0.7],
+      ["breath", 62, 0, 0.35, 1.3],
+    ]),
+    peak: 0.34,
+  },
+  fx_bubbles: {
+    data: notes(1, [
+      ["pluck", 74, 0, 0.6],
+      ["pluck", 79, 0.12, 0.6],
+      ["pluck", 72, 0.26, 0.6],
+      ["pluck", 81, 0.42, 0.7],
+      ["pluck", 76, 0.56, 0.6],
+      ["pluck", 84, 0.72, 0.6],
+    ]),
+    peak: 0.3,
+  },
+  fx_water: { data: soft(0.6, 0.32, (t) => Math.min(1, t * 20) * Math.exp(-t * 7)), peak: 0.38 },
+  fx_water_big: {
+    data: together([soft(1.3, 0.24, (t) => arch(1.3)(t)), 3], [notes(1.3, [["drum", 50, 0.35, 1]]), 0.4]),
+    peak: 0.46,
+  },
+  fx_ghost: {
+    data: notes(1.5, [
+      ["murmur", 57, 0, 0.8, 1.2],
+      ["murmur", 63, 0.1, 0.6, 1.1],
+      ["breath", 81, 0.2, 0.35, 0.9],
+    ]),
+    peak: 0.42,
+  },
+  fx_stare: {
+    data: notes(1.6, [
+      ["murmur", 50, 0, 1, 1.3],
+      ["murmur", 51, 0.3, 0.7, 1],
+      ["toll", 45, 0.1, 0.3],
+    ]),
+    peak: 0.4,
+  },
 };

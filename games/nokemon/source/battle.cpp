@@ -52,6 +52,11 @@ namespace
     // the turn menu's prompt fits beside the menu
     constexpr int prompt_width = 128;
 
+    // what follows a line of text: it's over with first; or it starts straight away; or the line stays up,
+    // once it's typed, until there's another
+    constexpr int text_carries_on = 1;
+    constexpr int text_stays = 2;
+
     constexpr int intro_frames = 48;
     constexpr int fade_frames = 24;
     constexpr int sleep_min = 2;
@@ -175,7 +180,7 @@ void battle::_send_out_foe(int index)
     // experience goes to whoever faces this one
     _participants = uint8_t(1 << _active);
     state().seen.set(_enemy().species, true);
-    _push(event_kind::text, 0, 1, 0, sentence(_trainer_data().name, " sent out ", _enemy().data().name, "!"));
+    _push(event_kind::text, 0, text_carries_on, 0, sentence(_trainer_data().name, " sent out ", _enemy().data().name, "!"));
     _push(event_kind::foe_send_out, 1, index, _enemy().hp);
 }
 
@@ -622,7 +627,7 @@ void battle::_use_move(int side, int slot)
         --user.pp[slot];
     }
 
-    _say(sentence(_name(side), " used ", move.name, "!"));
+    _push(event_kind::text, 0, text_stays, 0, sentence(_name(side), " used ", move.name, "!"));
     _push(event_kind::attack, side, move.group == data::category::status);
 
     if(move.accuracy)
@@ -638,8 +643,15 @@ void battle::_use_move(int side, int slot)
         }
     }
 
+    int id = slot >= 0 ? user.moves[slot] : -1;
+
     if(move.group == data::category::status)
     {
+        if(move_fx::has(id))
+        {
+            _push(event_kind::effect, side, id);
+        }
+
         _apply_effect(side, move, 0);
         return;
     }
@@ -650,6 +662,11 @@ void battle::_use_move(int side, int slot)
     {
         _say(sentence("It doesn't affect ", _name(1 - side, false), "..."));
         return;
+    }
+
+    if(move_fx::has(id))
+    {
+        _push(event_kind::effect, side, id);
     }
 
     // gen 3's damage formula
@@ -1606,12 +1623,11 @@ bool battle::_play_event(event& current)
         if(f == 0)
         {
             _text.show(current.text, current.kind == event_kind::wait_text ? text_box::mode::wait :
-                                                                              text_box::mode::timed);
-            // a line with value 1 carries on with what follows while it shows
-            return current.value == 1;
+                                     current.value == text_stays ? text_box::mode::hold : text_box::mode::timed);
+            return current.value == text_carries_on;
         }
 
-        return ! _text.active();
+        return current.value == text_stays ? _text.typed() : ! _text.active();
 
     case event_kind::refresh:
         _draw_panel(side);
@@ -1645,6 +1661,36 @@ bool battle::_play_event(event& current)
         }
 
         return f >= 12;
+    }
+
+    case event_kind::effect:
+    {
+        if(f == 0)
+        {
+            _fx.emplace(current.value, side);
+        }
+
+        bool playing = _fx->update();
+        int shake = playing ? _fx->shake() : 0;
+
+        if(side == 0)
+        {
+            _foe.set_position(foe_x + shake, foe_feet - _enemy().data().front_bottom);
+        }
+        else if(_back)
+        {
+            _back->set_top_left_position(back_x + shake, back_y);
+        }
+
+        bn::bg_palette_ptr scene = _backdrop.palette();
+        scene.set_fade(bn::color(0, 0, 0), playing ? _fx->dim() : bn::fixed(0));
+
+        if(! playing)
+        {
+            _fx.reset();
+        }
+
+        return ! playing;
     }
 
     case event_kind::hit:

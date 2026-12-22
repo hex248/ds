@@ -10,6 +10,7 @@
 #include "front_sprite.h"
 #include "menu.h"
 #include "monster.h"
+#include "move_fx.h"
 #include "move_menu.h"
 #include "screens.h"
 #include "portrait.h"
@@ -79,6 +80,8 @@ private:
         wait_text,
         hp,
         attack,
+        // the move itself, between the two of them (move_fx); value is the move
+        effect,
         hit,
         faint,
         send_out,
@@ -170,6 +173,7 @@ private:
     bn::optional<bn::sprite_ptr> _trainer;
     bn::optional<portrait> _portrait;
     bn::sprite_ptr _jar;
+    bn::optional<move_fx> _fx;
     bn::vector<bn::sprite_ptr, 12> _foe_labels;
     bn::vector<bn::sprite_ptr, 16> _player_labels;
     bn::vector<bn::sprite_ptr, 4> _hp_labels;
