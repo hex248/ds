@@ -12,6 +12,7 @@ import { SHOPS } from "../data/shops.ts";
 import { TRAINER_CLASSES, TRAINERS } from "../data/trainers.ts";
 import { CHART, TYPES } from "../data/types.ts";
 import { ART, artOf } from "./monsters.ts";
+import { wrap } from "./script.ts";
 
 const require = createRequire(import.meta.url);
 const { P } = require("./bible/palette.cjs");
@@ -81,6 +82,8 @@ export function buildData(include: string, source: string) {
     }),
   );
   const moves = Object.values(MOVES).map((m) => {
+    if (wrap(m.about, `data/moves.ts: ${m.name}`).includes("\f"))
+      throw new Error(`data/moves.ts: what ${m.name} does takes more than two lines`);
     const e = m.effect;
     const kind = EFFECTS.indexOf(e?.kind ?? "none");
     const chance = e && "chance" in e && e.chance !== undefined ? e.chance : 100;
@@ -88,7 +91,7 @@ export function buildData(include: string, source: string) {
     const stages = e?.kind === "stat" ? e.stages : 0;
     const self = e?.kind === "stat" && e.target === "self";
     const share = e && "share" in e ? Math.round(e.share * 100) : 0;
-    return `{ ${str(m.name)}, type(${TYPES.indexOf(m.type)}), category::${m.category}, ${m.power}, ${m.accuracy}, ${m.pp}, ${m.priority ?? 0}, ${!!m.keen}, effect(${kind}), ${chance}, ${arg}, ${stages}, ${self}, ${share} }`;
+    return `{ ${str(m.name)}, type(${TYPES.indexOf(m.type)}), category::${m.category}, ${m.power}, ${m.accuracy}, ${m.pp}, ${m.priority ?? 0}, ${!!m.keen}, effect(${kind}), ${chance}, ${arg}, ${stages}, ${self}, ${share}, ${str(m.about)} }`;
   });
   const learnsets: string[] = [];
   const monsters = Object.entries(MONSTERS).map(([id, m]) => {
@@ -208,6 +211,7 @@ export function buildData(include: string, source: string) {
       "    bool self;",
       "    // heal, drain, recoil: a percentage",
       "    uint8_t share;",
+      "    const char* about;",
       "};",
       "",
       "struct learn",

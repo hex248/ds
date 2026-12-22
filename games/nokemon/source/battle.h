@@ -67,8 +67,7 @@ private:
         item_target,
         party,
         forced_party,
-        learn_ask,
-        learn_pick,
+        learning,
         fade_out
     };
 
@@ -189,14 +188,13 @@ private:
     // a strong foe's faint can take a whole weak party up many levels, each with moves to learn
     bn::vector<event, 96> _events;
     int _next_event = 0;
-    bool _panel_under_choices = false;
     int _event_frame = 0;
 
     phase _phase = phase::intro;
     int _frame = 0;
     bn::optional<menu> _menu;
     bn::optional<move_menu> _moves;
-    bn::optional<yes_no> _question;
+    bn::optional<learn_screen> _learn;
     bn::optional<party_screen> _party;
     bn::optional<bag_screen> _bag;
     int _pending_item = -1;

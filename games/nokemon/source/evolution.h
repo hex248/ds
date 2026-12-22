@@ -6,7 +6,7 @@
 #include "bn_sprite_ptr.h"
 
 #include "front_sprite.h"
-#include "menu.h"
+#include "screens.h"
 #include "text_box.h"
 #include "ui_layer.h"
 
@@ -40,8 +40,7 @@ private:
     {
         scene,
         told,
-        learn_ask,
-        learn_pick,
+        learning,
         learn_told,
         fade_out,
         done
@@ -55,8 +54,7 @@ private:
     bn::regular_bg_ptr _fog;
     front_sprite _monster;
     bn::sprite_ptr _glint;
-    bn::optional<menu> _menu;
-    bn::optional<yes_no> _question;
+    bn::optional<learn_screen> _screen;
     phase _phase = phase::scene;
     int _frame = 0;
     // which shape is showing: the new one once true
@@ -65,12 +63,16 @@ private:
     int _learn[4] = {};
     int _learn_count = 0;
     int _learn_next = 0;
+    // it knows four already, so the screen to choose on opens after the text
+    bool _choosing = false;
 
     void _animate();
     void _show_shape(bool changed);
     void _place_glint(int species);
     void _offer_next();
+    void _open_learn();
     void _update_learn();
+    void _set_scene_visible(bool visible);
 };
 
 }

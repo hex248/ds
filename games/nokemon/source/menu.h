@@ -61,8 +61,8 @@ class yes_no
 {
 
 public:
-    // x and y: the menu's bottom right tile
-    yes_no(ui_layer& layer, int right, int bottom);
+    // x and y: the menu's bottom right tile. selected: 1 to start on no
+    yes_no(ui_layer& layer, int right, int bottom, int selected = 0);
 
     // waiting, cancelled (b, which is no), 0 yes or 1 no
     int update()

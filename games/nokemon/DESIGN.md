@@ -114,7 +114,7 @@ There are 12: Normal, Fire, Water, Grass, Electric, Ground, Rock, Flying, Bug, P
 
 - **Stats:** HP, Attack, Defense, Sp. Attack, Sp. Defense and Speed, from base stats plus level. There are no IVs, EVs, natures, abilities or held items.
 - **Physical or special:** set per move.
-- **Moves:** up to 4 each, learned by level. A move has a type, power, accuracy, PP, priority and effect.
+- **Moves:** up to 4 each, learned by level. A move has a type, power, accuracy, PP, priority and effect, and a line or two on what it does (`about` in `data/moves.ts`). A monster that already knows four opens the learning screen (`learn_screen` in `source/screens.h`), after Gen 3's: all five moves, starting on the new one, with the type, kind, power, accuracy, PP and description of whichever is pointed at.
 - **Status:** burn, poison, paralysis, sleep and confusion. There's no freeze, as there's no Ice type.
 - **Catching:** with monster jars, using the gen 3 style formula (catch rate, HP left, status).
 - **Experience:** two growth curves (fast and slow), with 1.75 times gen 3's yield. Everyone who fought gets all of it, and the rest of the standing party half, so nobody needs to grind or train one at a time.

@@ -112,13 +112,19 @@ void evolution::update()
     case phase::learn_told:
         if(! _text.active())
         {
-            _offer_next();
+            if(_choosing)
+            {
+                _open_learn();
+            }
+            else
+            {
+                _offer_next();
+            }
         }
 
         break;
 
-    case phase::learn_ask:
-    case phase::learn_pick:
+    case phase::learning:
         _update_learn();
         break;
 
@@ -246,82 +252,66 @@ void evolution::_offer_next()
         return;
     }
 
-    _learn_next--;
+    --_learn_next;
     line.append(" wants to learn ");
     line.append(data::moves[move].name);
-    line.append(". Forget a move to make room?");
-    _text.show(line, text_box::mode::hold);
-    _question.emplace(_layer, 29, message_y - 1);
-    _phase = phase::learn_ask;
+    line.append(", but it already knows four moves.");
+    _text.show(line);
+    _phase = phase::learn_told;
+    _choosing = true;
+}
+
+void evolution::_open_learn()
+{
+    _choosing = false;
+    _text.close();
+    _set_scene_visible(false);
+    _screen.emplace(_layer, state().party[_index], _learn[_learn_next]);
+    _phase = phase::learning;
 }
 
 void evolution::_update_learn()
 {
+    int slot = _screen->update();
+
+    if(slot == menu::waiting)
+    {
+        return;
+    }
+
     monster& m = state().party[_index];
-    int move = _learn[_learn_next];
+    int move = _learn[_learn_next++];
     bn::string<96> line(m.data().name);
 
-    if(_phase == phase::learn_ask)
+    if(slot == menu::cancelled)
     {
-        int answer = _question->update();
-
-        if(answer == menu::waiting)
-        {
-            return;
-        }
-
-        _question.reset();
-
-        if(answer == 0)
-        {
-            bn::string_view names[max_moves + 1];
-
-            for(int slot = 0; slot < max_moves; ++slot)
-            {
-                names[slot] = data::moves[m.moves[slot]].name;
-            }
-
-            names[max_moves] = "Keep them";
-            line.append(": which move should it forget?");
-            _text.show(line, text_box::mode::hold);
-            _menu.emplace(_layer, 17, 4, 13, 10, bn::span<const bn::string_view>(names, max_moves + 1));
-            _phase = phase::learn_pick;
-            return;
-        }
+        line.append(" didn't learn ");
+        line.append(data::moves[move].name);
+        line.append(".");
     }
     else
     {
-        int slot = _menu->update();
-
-        if(slot == menu::waiting)
-        {
-            return;
-        }
-
-        _menu.reset();
-
-        if(slot >= 0 && slot < max_moves)
-        {
-            line.append(" forgot ");
-            line.append(data::moves[m.moves[slot]].name);
-            line.append(" and learned ");
-            line.append(data::moves[move].name);
-            line.append("!");
-            m.moves[slot] = int8_t(move);
-            m.pp[slot] = data::moves[move].pp;
-            ++_learn_next;
-            _text.show(line);
-            _phase = phase::learn_told;
-            return;
-        }
+        line.append(" forgot ");
+        line.append(data::moves[m.moves[slot]].name);
+        line.append(" and learned ");
+        line.append(data::moves[move].name);
+        line.append("!");
+        m.moves[slot] = int8_t(move);
+        m.pp[slot] = data::moves[move].pp;
     }
 
-    ++_learn_next;
-    line.append(" didn't learn ");
-    line.append(data::moves[move].name);
-    line.append(".");
+    _screen.reset();
+    _set_scene_visible(true);
+    _text.redraw();
     _text.show(line);
     _phase = phase::learn_told;
+}
+
+void evolution::_set_scene_visible(bool visible)
+{
+    _fog.set_visible(visible);
+    _monster.set_visible(visible);
+    _glint.set_visible(visible);
 }
 
 }

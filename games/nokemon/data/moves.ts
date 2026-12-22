@@ -24,6 +24,8 @@ export interface Move {
   accuracy: number;
   pp: number;
   priority?: number;
+  /** what it does, for whoever's deciding whether to learn it: two lines at most */
+  about: string;
   /** a higher chance of a critical hit */
   keen?: boolean;
   effect?: Effect;
@@ -31,9 +33,18 @@ export interface Move {
 
 export const MOVES: Record<string, Move> = {
   // normal
-  nudge: { name: "Nudge", type: "normal", category: "physical", power: 40, accuracy: 100, pp: 35 },
+  nudge: {
+    name: "Nudge",
+    about: "A firm shove with the shoulder.",
+    type: "normal",
+    category: "physical",
+    power: 40,
+    accuracy: 100,
+    pp: 35,
+  },
   glare: {
     name: "Glare",
+    about: "A hard look. Lowers the target's Attack.",
     type: "normal",
     category: "status",
     power: 0,
@@ -43,6 +54,7 @@ export const MOVES: Record<string, Move> = {
   },
   huddle: {
     name: "Huddle",
+    about: "Curls up tight. Raises the user's Defense.",
     type: "normal",
     category: "status",
     power: 0,
@@ -52,6 +64,7 @@ export const MOVES: Record<string, Move> = {
   },
   quick_dart: {
     name: "Quick Dart",
+    about: "In and out before anyone moves. Usually goes first.",
     type: "normal",
     category: "physical",
     power: 40,
@@ -61,6 +74,7 @@ export const MOVES: Record<string, Move> = {
   },
   thrash: {
     name: "Thrash",
+    about: "Lashes out wildly. The user is hurt a little too.",
     type: "normal",
     category: "physical",
     power: 90,
@@ -70,6 +84,7 @@ export const MOVES: Record<string, Move> = {
   },
   doze: {
     name: "Doze",
+    about: "A short nap. Gives the user back half of its HP.",
     type: "normal",
     category: "status",
     power: 0,
@@ -80,6 +95,7 @@ export const MOVES: Record<string, Move> = {
   // fire
   ember_flick: {
     name: "Ember Flick",
+    about: "A few embers, flicked. May burn the target.",
     type: "fire",
     category: "special",
     power: 40,
@@ -89,6 +105,7 @@ export const MOVES: Record<string, Move> = {
   },
   smolder: {
     name: "Smolder",
+    about: "Heat creeping in along the ground. May burn the target.",
     type: "fire",
     category: "special",
     power: 65,
@@ -98,6 +115,7 @@ export const MOVES: Record<string, Move> = {
   },
   lantern_lure: {
     name: "Lantern Lure",
+    about: "A light that leads the wrong way. Confuses the target.",
     type: "fire",
     category: "status",
     power: 0,
@@ -105,11 +123,29 @@ export const MOVES: Record<string, Move> = {
     pp: 15,
     effect: { kind: "status", status: "confusion" },
   },
-  cinder_claw: { name: "Cinder Claw", type: "fire", category: "physical", power: 70, accuracy: 95, pp: 15, keen: true },
+  cinder_claw: {
+    name: "Cinder Claw",
+    about: "Claws still hot from the fire. Critical hits land more often.",
+    type: "fire",
+    category: "physical",
+    power: 70,
+    accuracy: 95,
+    pp: 15,
+    keen: true,
+  },
   // water
-  mist_spit: { name: "Mist Spit", type: "water", category: "special", power: 40, accuracy: 100, pp: 25 },
+  mist_spit: {
+    name: "Mist Spit",
+    about: "A cold mouthful of mist.",
+    type: "water",
+    category: "special",
+    power: 40,
+    accuracy: 100,
+    pp: 25,
+  },
   fog_veil: {
     name: "Fog Veil",
+    about: "Draws the fog in close. The user gets harder to hit.",
     type: "water",
     category: "status",
     power: 0,
@@ -119,6 +155,7 @@ export const MOVES: Record<string, Move> = {
   },
   bubble_burst: {
     name: "Bubble Burst",
+    about: "A drift of bubbles that pop. May lower the target's Speed.",
     type: "water",
     category: "special",
     power: 65,
@@ -126,11 +163,28 @@ export const MOVES: Record<string, Move> = {
     pp: 20,
     effect: { kind: "stat", target: "foe", stat: "speed", stages: -1, chance: 10 },
   },
-  undertow: { name: "Undertow", type: "water", category: "physical", power: 75, accuracy: 95, pp: 15 },
+  undertow: {
+    name: "Undertow",
+    about: "Pulls at the feet, then drags them out.",
+    type: "water",
+    category: "physical",
+    power: 75,
+    accuracy: 95,
+    pp: 15,
+  },
   // grass
-  root_snare: { name: "Root Snare", type: "grass", category: "physical", power: 40, accuracy: 100, pp: 25 },
+  root_snare: {
+    name: "Root Snare",
+    about: "Roots come up out of the ground and squeeze.",
+    type: "grass",
+    category: "physical",
+    power: 40,
+    accuracy: 100,
+    pp: 25,
+  },
   spore_puff: {
     name: "Spore Puff",
+    about: "A cloud of drowsy spores. Puts the target to sleep.",
     type: "grass",
     category: "status",
     power: 0,
@@ -140,6 +194,7 @@ export const MOVES: Record<string, Move> = {
   },
   leech_moss: {
     name: "Leech Moss",
+    about: "Moss that feeds. Half the damage comes back as HP.",
     type: "grass",
     category: "special",
     power: 50,
@@ -147,11 +202,29 @@ export const MOVES: Record<string, Move> = {
     pp: 15,
     effect: { kind: "drain", share: 0.5 },
   },
-  thorn_lash: { name: "Thorn Lash", type: "grass", category: "physical", power: 75, accuracy: 95, pp: 15, keen: true },
+  thorn_lash: {
+    name: "Thorn Lash",
+    about: "A whip of thorns. Critical hits land more often.",
+    type: "grass",
+    category: "physical",
+    power: 75,
+    accuracy: 95,
+    pp: 15,
+    keen: true,
+  },
   // ground, rock, poison, dark, bug, flying, ghost, electric: the moves the first wild monsters use
-  dig_claw: { name: "Dig Claw", type: "ground", category: "physical", power: 60, accuracy: 100, pp: 20 },
+  dig_claw: {
+    name: "Dig Claw",
+    about: "Rakes with claws made for digging.",
+    type: "ground",
+    category: "physical",
+    power: 60,
+    accuracy: 100,
+    pp: 20,
+  },
   mud_fling: {
     name: "Mud Fling",
+    about: "Mud in the eyes. Lowers the target's Accuracy.",
     type: "ground",
     category: "special",
     power: 30,
@@ -159,9 +232,18 @@ export const MOVES: Record<string, Move> = {
     pp: 15,
     effect: { kind: "stat", target: "foe", stat: "accuracy", stages: -1 },
   },
-  pebble_toss: { name: "Pebble Toss", type: "rock", category: "physical", power: 45, accuracy: 90, pp: 20 },
+  pebble_toss: {
+    name: "Pebble Toss",
+    about: "Throws a few small stones.",
+    type: "rock",
+    category: "physical",
+    power: 45,
+    accuracy: 90,
+    pp: 20,
+  },
   bog_sting: {
     name: "Bog Sting",
+    about: "A sting from the marsh. Often poisons the target.",
     type: "poison",
     category: "physical",
     power: 35,
@@ -169,12 +251,45 @@ export const MOVES: Record<string, Move> = {
     pp: 30,
     effect: { kind: "status", status: "poison", chance: 30 },
   },
-  snap: { name: "Snap", type: "dark", category: "physical", power: 60, accuracy: 100, pp: 25 },
-  nip: { name: "Nip", type: "bug", category: "physical", power: 35, accuracy: 100, pp: 35 },
-  wingbeat: { name: "Wingbeat", type: "flying", category: "special", power: 40, accuracy: 100, pp: 35 },
-  chill: { name: "Chill", type: "ghost", category: "special", power: 40, accuracy: 100, pp: 25 },
+  snap: {
+    name: "Snap",
+    about: "A quick bite out of the dark.",
+    type: "dark",
+    category: "physical",
+    power: 60,
+    accuracy: 100,
+    pp: 25,
+  },
+  nip: {
+    name: "Nip",
+    about: "A small, sharp bite.",
+    type: "bug",
+    category: "physical",
+    power: 35,
+    accuracy: 100,
+    pp: 35,
+  },
+  wingbeat: {
+    name: "Wingbeat",
+    about: "A gust from a pair of wings.",
+    type: "flying",
+    category: "special",
+    power: 40,
+    accuracy: 100,
+    pp: 35,
+  },
+  chill: {
+    name: "Chill",
+    about: "A coldness that goes straight through.",
+    type: "ghost",
+    category: "special",
+    power: 40,
+    accuracy: 100,
+    pp: 25,
+  },
   static_jolt: {
     name: "Static Jolt",
+    about: "A sudden shock. May paralyse the target.",
     type: "electric",
     category: "special",
     power: 40,
@@ -185,6 +300,7 @@ export const MOVES: Record<string, Move> = {
   // normal, for milestone 5's monsters
   screech: {
     name: "Screech",
+    about: "A dreadful noise. Sharply lowers the target's Defense.",
     type: "normal",
     category: "status",
     power: 0,
@@ -194,6 +310,7 @@ export const MOVES: Record<string, Move> = {
   },
   bowl_over: {
     name: "Bowl Over",
+    about: "Runs right over the target. May paralyse it.",
     type: "normal",
     category: "physical",
     power: 70,
@@ -203,6 +320,7 @@ export const MOVES: Record<string, Move> = {
   },
   bell_toll: {
     name: "Bell Toll",
+    about: "One heavy note. May lower the target's Sp. Defense.",
     type: "normal",
     category: "special",
     power: 60,
@@ -212,6 +330,7 @@ export const MOVES: Record<string, Move> = {
   },
   tally: {
     name: "Tally",
+    about: "Counts under its breath. Raises the user's Accuracy.",
     type: "normal",
     category: "status",
     power: 0,
@@ -222,6 +341,7 @@ export const MOVES: Record<string, Move> = {
   // fire, for milestone 5's monsters
   wisp_flare: {
     name: "Wisp Flare",
+    about: "A marsh light burns up bright. May burn the target.",
     type: "fire",
     category: "special",
     power: 90,
@@ -230,9 +350,18 @@ export const MOVES: Record<string, Move> = {
     effect: { kind: "status", status: "burn", chance: 10 },
   },
   // water, for milestone 5's monsters
-  clamp: { name: "Clamp", type: "water", category: "physical", power: 45, accuracy: 100, pp: 25 },
+  clamp: {
+    name: "Clamp",
+    about: "Shuts tight on the target.",
+    type: "water",
+    category: "physical",
+    power: 45,
+    accuracy: 100,
+    pp: 25,
+  },
   shell_up: {
     name: "Shell Up",
+    about: "Pulls into its shell. Sharply raises the user's Defense.",
     type: "water",
     category: "status",
     power: 0,
@@ -240,18 +369,67 @@ export const MOVES: Record<string, Move> = {
     pp: 20,
     effect: { kind: "stat", target: "self", stat: "defense", stages: 2 },
   },
-  tidebreak: { name: "Tidebreak", type: "water", category: "physical", power: 90, accuracy: 90, pp: 10 },
-  deluge: { name: "Deluge", type: "water", category: "special", power: 95, accuracy: 90, pp: 10 },
+  tidebreak: {
+    name: "Tidebreak",
+    about: "Comes down like a wave on rocks.",
+    type: "water",
+    category: "physical",
+    power: 90,
+    accuracy: 90,
+    pp: 10,
+  },
+  deluge: {
+    name: "Deluge",
+    about: "A whole night's rain at once.",
+    type: "water",
+    category: "special",
+    power: 95,
+    accuracy: 90,
+    pp: 10,
+  },
   // grass, for milestone 5's monsters
-  sod_slam: { name: "Sod Slam", type: "grass", category: "physical", power: 90, accuracy: 90, pp: 10 },
+  sod_slam: {
+    name: "Sod Slam",
+    about: "Brings a slab of turf down on the target.",
+    type: "grass",
+    category: "physical",
+    power: 90,
+    accuracy: 90,
+    pp: 10,
+  },
   // ground, for milestone 5's monsters
-  mound_quake: { name: "Mound Quake", type: "ground", category: "physical", power: 90, accuracy: 100, pp: 10 },
+  mound_quake: {
+    name: "Mound Quake",
+    about: "The old mound shakes, and the ground with it.",
+    type: "ground",
+    category: "physical",
+    power: 90,
+    accuracy: 100,
+    pp: 10,
+  },
   // flying, for milestone 5's monsters
-  swoop: { name: "Swoop", type: "flying", category: "physical", power: 60, accuracy: 100, pp: 25 },
-  gale: { name: "Gale", type: "flying", category: "special", power: 80, accuracy: 95, pp: 15 },
+  swoop: {
+    name: "Swoop",
+    about: "Drops on the target from above.",
+    type: "flying",
+    category: "physical",
+    power: 60,
+    accuracy: 100,
+    pp: 25,
+  },
+  gale: {
+    name: "Gale",
+    about: "A wind that takes slates off roofs.",
+    type: "flying",
+    category: "special",
+    power: 80,
+    accuracy: 95,
+    pp: 15,
+  },
   // ghost, for milestone 5's monsters
   blank_stare: {
     name: "Blank Stare",
+    about: "It doesn't blink. Sharply lowers the target's Speed.",
     type: "ghost",
     category: "status",
     power: 0,
@@ -259,9 +437,18 @@ export const MOVES: Record<string, Move> = {
     pp: 20,
     effect: { kind: "stat", target: "foe", stat: "speed", stages: -2 },
   },
-  night_shriek: { name: "Night Shriek", type: "ghost", category: "special", power: 65, accuracy: 100, pp: 15 },
+  night_shriek: {
+    name: "Night Shriek",
+    about: "A cry that wakes the whole lane.",
+    type: "ghost",
+    category: "special",
+    power: 65,
+    accuracy: 100,
+    pp: 15,
+  },
   hollow_dive: {
     name: "Hollow Dive",
+    about: "Dives with nothing inside it. Critical hits land more often.",
     type: "ghost",
     category: "physical",
     power: 80,
@@ -270,9 +457,18 @@ export const MOVES: Record<string, Move> = {
     keen: true,
   },
   // dark, for milestone 5's monsters
-  pilfer: { name: "Pilfer", type: "dark", category: "physical", power: 40, accuracy: 100, pp: 25 },
+  pilfer: {
+    name: "Pilfer",
+    about: "Snatches at the target as it goes by.",
+    type: "dark",
+    category: "physical",
+    power: 40,
+    accuracy: 100,
+    pp: 25,
+  },
   ill_omen: {
     name: "Ill Omen",
+    about: "Black feathers fall. Sharply lowers the target's Sp. Attack.",
     type: "dark",
     category: "status",
     power: 0,
@@ -280,9 +476,19 @@ export const MOVES: Record<string, Move> = {
     pp: 20,
     effect: { kind: "stat", target: "foe", stat: "sp_attack", stages: -2 },
   },
-  maw_crunch: { name: "Maw Crunch", type: "dark", category: "physical", power: 80, accuracy: 100, pp: 15, keen: true },
+  maw_crunch: {
+    name: "Maw Crunch",
+    about: "Far too many teeth. Critical hits land more often.",
+    type: "dark",
+    category: "physical",
+    power: 80,
+    accuracy: 100,
+    pp: 15,
+    keen: true,
+  },
   sorrow_cry: {
     name: "Sorrow Cry",
+    about: "A cry that stays with you. May lower the target's Attack.",
     type: "dark",
     category: "special",
     power: 80,
@@ -293,6 +499,7 @@ export const MOVES: Record<string, Move> = {
   // bug, for milestone 5's monsters
   silk_bind: {
     name: "Silk Bind",
+    about: "Winds the target in silk. Sharply lowers its Speed.",
     type: "bug",
     category: "status",
     power: 0,
@@ -300,11 +507,28 @@ export const MOVES: Record<string, Move> = {
     pp: 40,
     effect: { kind: "stat", target: "foe", stat: "speed", stages: -2 },
   },
-  moth_dust: { name: "Moth Dust", type: "bug", category: "special", power: 50, accuracy: 100, pp: 20 },
-  swarm: { name: "Swarm", type: "bug", category: "special", power: 80, accuracy: 100, pp: 15 },
+  moth_dust: {
+    name: "Moth Dust",
+    about: "A choking powder shaken from wings.",
+    type: "bug",
+    category: "special",
+    power: 50,
+    accuracy: 100,
+    pp: 20,
+  },
+  swarm: {
+    name: "Swarm",
+    about: "Hundreds of them, all at once.",
+    type: "bug",
+    category: "special",
+    power: 80,
+    accuracy: 100,
+    pp: 15,
+  },
   // electric, for milestone 5's monsters
   crackle: {
     name: "Crackle",
+    about: "Sparks jump the gap. May paralyse the target.",
     type: "electric",
     category: "special",
     power: 65,
@@ -314,6 +538,7 @@ export const MOVES: Record<string, Move> = {
   },
   spark_kick: {
     name: "Spark Kick",
+    about: "A kick with a charge behind it. Often paralyses the target.",
     type: "electric",
     category: "physical",
     power: 65,
@@ -323,6 +548,7 @@ export const MOVES: Record<string, Move> = {
   },
   static_dust: {
     name: "Static Dust",
+    about: "Dust that clings and crackles. Paralyses the target.",
     type: "electric",
     category: "status",
     power: 0,
@@ -332,6 +558,7 @@ export const MOVES: Record<string, Move> = {
   },
   tune_in: {
     name: "Tune In",
+    about: "Finds the right station. Raises the user's Sp. Attack.",
     type: "electric",
     category: "status",
     power: 0,
@@ -341,6 +568,7 @@ export const MOVES: Record<string, Move> = {
   },
   live_wire: {
     name: "Live Wire",
+    about: "A power line, come loose. May paralyse the target.",
     type: "electric",
     category: "special",
     power: 90,
@@ -351,6 +579,7 @@ export const MOVES: Record<string, Move> = {
   // normal, for milestone 6's monsters
   lost_cry: {
     name: "Lost Cry",
+    about: "Something calling for home. Sharply lowers Sp. Defense.",
     type: "normal",
     category: "status",
     power: 0,
@@ -360,6 +589,7 @@ export const MOVES: Record<string, Move> = {
   },
   knocker: {
     name: "Knocker",
+    about: "Hits like a door knocker. May lower the target's Defense.",
     type: "normal",
     category: "physical",
     power: 80,
@@ -370,6 +600,7 @@ export const MOVES: Record<string, Move> = {
   // fire, for milestone 6's monsters
   lens_flare: {
     name: "Lens Flare",
+    about: "The lighthouse beam. Often lowers the target's Accuracy.",
     type: "fire",
     category: "special",
     power: 95,
@@ -380,6 +611,7 @@ export const MOVES: Record<string, Move> = {
   // water, for milestone 6's monsters
   latch_on: {
     name: "Latch On",
+    about: "Holds on and drinks. Half the damage comes back as HP.",
     type: "water",
     category: "physical",
     power: 65,
@@ -389,6 +621,7 @@ export const MOVES: Record<string, Move> = {
   },
   brine_fang: {
     name: "Brine Fang",
+    about: "A bite full of bad seawater. Often poisons the target.",
     type: "water",
     category: "physical",
     power: 80,
@@ -398,6 +631,7 @@ export const MOVES: Record<string, Move> = {
   },
   night_tide: {
     name: "Night Tide",
+    about: "The tide that comes in after dark. May confuse the target.",
     type: "water",
     category: "special",
     power: 85,
@@ -407,6 +641,7 @@ export const MOVES: Record<string, Move> = {
   },
   reclaim: {
     name: "Reclaim",
+    about: "The sea takes it back. Half the damage comes back as HP.",
     type: "water",
     category: "special",
     power: 75,
@@ -416,6 +651,7 @@ export const MOVES: Record<string, Move> = {
   },
   drowned_hymn: {
     name: "Drowned Hymn",
+    about: "Singing from under the water. Puts the target to sleep.",
     type: "water",
     category: "status",
     power: 0,
@@ -426,6 +662,7 @@ export const MOVES: Record<string, Move> = {
   // grass, for milestone 6's monsters
   briar_grab: {
     name: "Briar Grab",
+    about: "Brambles that won't let go. Often lowers the target's Speed.",
     type: "grass",
     category: "physical",
     power: 85,
@@ -435,6 +672,7 @@ export const MOVES: Record<string, Move> = {
   },
   fairy_ring: {
     name: "Fairy Ring",
+    about: "Toadstools close in a circle. May confuse the target.",
     type: "grass",
     category: "special",
     power: 65,
@@ -442,10 +680,19 @@ export const MOVES: Record<string, Move> = {
     pp: 20,
     effect: { kind: "status", status: "confusion", chance: 20 },
   },
-  pale_bloom: { name: "Pale Bloom", type: "grass", category: "special", power: 90, accuracy: 100, pp: 10 },
+  pale_bloom: {
+    name: "Pale Bloom",
+    about: "White petals, coming down like snow.",
+    type: "grass",
+    category: "special",
+    power: 90,
+    accuracy: 100,
+    pp: 10,
+  },
   // ground, for milestone 6's monsters
   mire_grip: {
     name: "Mire Grip",
+    about: "Mud that holds on. May lower the target's Speed.",
     type: "ground",
     category: "physical",
     power: 50,
@@ -455,6 +702,7 @@ export const MOVES: Record<string, Move> = {
   },
   last_sod: {
     name: "Last Sod",
+    about: "Buries the target. Half the damage comes back as HP.",
     type: "ground",
     category: "physical",
     power: 75,
@@ -465,6 +713,7 @@ export const MOVES: Record<string, Move> = {
   // rock, for milestone 6's monsters
   grit_squall: {
     name: "Grit Squall",
+    about: "A wind full of grit. May lower the target's Accuracy.",
     type: "rock",
     category: "special",
     power: 65,
@@ -472,10 +721,27 @@ export const MOVES: Record<string, Move> = {
     pp: 20,
     effect: { kind: "stat", target: "foe", stat: "accuracy", stages: -1, chance: 20 },
   },
-  scree_slide: { name: "Scree Slide", type: "rock", category: "physical", power: 75, accuracy: 95, pp: 15 },
-  deep_time: { name: "Deep Time", type: "rock", category: "special", power: 90, accuracy: 100, pp: 10 },
+  scree_slide: {
+    name: "Scree Slide",
+    about: "Half the hillside comes down.",
+    type: "rock",
+    category: "physical",
+    power: 75,
+    accuracy: 95,
+    pp: 15,
+  },
+  deep_time: {
+    name: "Deep Time",
+    about: "The weight of everything buried here.",
+    type: "rock",
+    category: "special",
+    power: 90,
+    accuracy: 100,
+    pp: 10,
+  },
   stone_circle: {
     name: "Stone Circle",
+    about: "Standing stones close in. Critical hits land more often.",
     type: "rock",
     category: "physical",
     power: 90,
@@ -485,6 +751,7 @@ export const MOVES: Record<string, Move> = {
   },
   topple: {
     name: "Topple",
+    about: "Falls on the target like a tower. The user is hurt a little too.",
     type: "rock",
     category: "physical",
     power: 100,
@@ -494,6 +761,7 @@ export const MOVES: Record<string, Move> = {
   },
   stand_still: {
     name: "Stand Still",
+    about: "Stands like stone. Sharply raises the user's Sp. Defense.",
     type: "rock",
     category: "status",
     power: 0,
@@ -502,9 +770,18 @@ export const MOVES: Record<string, Move> = {
     effect: { kind: "stat", target: "self", stat: "sp_defense", stages: 2 },
   },
   // flying, for milestone 6's monsters
-  plummet: { name: "Plummet", type: "flying", category: "physical", power: 90, accuracy: 95, pp: 10 },
+  plummet: {
+    name: "Plummet",
+    about: "Folds its wings and drops like a stone.",
+    type: "flying",
+    category: "physical",
+    power: 90,
+    accuracy: 95,
+    pp: 10,
+  },
   evensong: {
     name: "Evensong",
+    about: "Birds singing as the light goes. May confuse the target.",
     type: "flying",
     category: "special",
     power: 90,
@@ -513,10 +790,27 @@ export const MOVES: Record<string, Move> = {
     effect: { kind: "status", status: "confusion", chance: 20 },
   },
   // bug, for milestone 6's monsters
-  woodbore: { name: "Woodbore", type: "bug", category: "physical", power: 65, accuracy: 100, pp: 20 },
-  death_knock: { name: "Death Knock", type: "bug", category: "physical", power: 90, accuracy: 100, pp: 10 },
+  woodbore: {
+    name: "Woodbore",
+    about: "Bores in, the way beetles do with beams.",
+    type: "bug",
+    category: "physical",
+    power: 65,
+    accuracy: 100,
+    pp: 20,
+  },
+  death_knock: {
+    name: "Death Knock",
+    about: "Three knocks in the wall, and nobody there.",
+    type: "bug",
+    category: "physical",
+    power: 90,
+    accuracy: 100,
+    pp: 10,
+  },
   hush: {
     name: "Hush",
+    about: "Everything goes quiet. Lowers the target's Sp. Attack.",
     type: "bug",
     category: "status",
     power: 0,
@@ -527,6 +821,7 @@ export const MOVES: Record<string, Move> = {
   // poison, for milestone 6's monsters
   foul_breath: {
     name: "Foul Breath",
+    about: "Air from the bottom of a well. May poison the target.",
     type: "poison",
     category: "special",
     power: 40,
@@ -536,6 +831,7 @@ export const MOVES: Record<string, Move> = {
   },
   venom_fang: {
     name: "Venom Fang",
+    about: "A bite with venom in it. Often poisons the target.",
     type: "poison",
     category: "physical",
     power: 65,
@@ -545,6 +841,7 @@ export const MOVES: Record<string, Move> = {
   },
   gall_spit: {
     name: "Gall Spit",
+    about: "Spits something bitter. May poison the target.",
     type: "poison",
     category: "special",
     power: 65,
@@ -554,6 +851,7 @@ export const MOVES: Record<string, Move> = {
   },
   adder_strike: {
     name: "Adder Strike",
+    about: "A strike out of the long grass. Often poisons the target.",
     type: "poison",
     category: "physical",
     power: 85,
@@ -563,6 +861,7 @@ export const MOVES: Record<string, Move> = {
   },
   blight: {
     name: "Blight",
+    about: "The rot that takes whole fields. Often poisons the target.",
     type: "poison",
     category: "special",
     power: 90,
@@ -572,6 +871,7 @@ export const MOVES: Record<string, Move> = {
   },
   miasma: {
     name: "Miasma",
+    about: "Bad air off the marsh. Poisons the target.",
     type: "poison",
     category: "status",
     power: 0,
@@ -580,9 +880,18 @@ export const MOVES: Record<string, Move> = {
     effect: { kind: "status", status: "poison" },
   },
   // ghost, for milestone 6's monsters
-  cold_touch: { name: "Cold Touch", type: "ghost", category: "physical", power: 40, accuracy: 100, pp: 30 },
+  cold_touch: {
+    name: "Cold Touch",
+    about: "Fingers that aren't there.",
+    type: "ghost",
+    category: "physical",
+    power: 40,
+    accuracy: 100,
+    pp: 30,
+  },
   close_behind: {
     name: "Close Behind",
+    about: "It was already behind you. Usually goes first.",
     type: "ghost",
     category: "physical",
     power: 40,
@@ -590,9 +899,18 @@ export const MOVES: Record<string, Move> = {
     pp: 30,
     priority: 1,
   },
-  grave_bite: { name: "Grave Bite", type: "ghost", category: "physical", power: 70, accuracy: 100, pp: 15 },
+  grave_bite: {
+    name: "Grave Bite",
+    about: "Teeth that have been in the ground a while.",
+    type: "ghost",
+    category: "physical",
+    power: 70,
+    accuracy: 100,
+    pp: 15,
+  },
   nearly_words: {
     name: "Nearly Words",
+    about: "It's nearly saying something. May confuse the target.",
     type: "ghost",
     category: "special",
     power: 75,
@@ -600,10 +918,27 @@ export const MOVES: Record<string, Move> = {
     pp: 15,
     effect: { kind: "status", status: "confusion", chance: 20 },
   },
-  true_sight: { name: "True Sight", type: "ghost", category: "special", power: 80, accuracy: 0, pp: 15 },
-  dirge: { name: "Dirge", type: "ghost", category: "special", power: 90, accuracy: 100, pp: 10 },
+  true_sight: {
+    name: "True Sight",
+    about: "It sees where you really are. Never misses.",
+    type: "ghost",
+    category: "special",
+    power: 80,
+    accuracy: 0,
+    pp: 15,
+  },
+  dirge: {
+    name: "Dirge",
+    about: "A slow song for somebody. It might be you.",
+    type: "ghost",
+    category: "special",
+    power: 90,
+    accuracy: 100,
+    pp: 10,
+  },
   afterimage: {
     name: "Afterimage",
+    about: "It isn't quite where it looks. The user gets harder to hit.",
     type: "ghost",
     category: "status",
     power: 0,
@@ -614,6 +949,7 @@ export const MOVES: Record<string, Move> = {
   // dark, for milestone 6's monsters
   vixen_scream: {
     name: "Vixen Scream",
+    about: "A scream in the woods at night. May confuse the target.",
     type: "dark",
     category: "special",
     power: 75,
@@ -623,6 +959,7 @@ export const MOVES: Record<string, Move> = {
   },
   lie_in_wait: {
     name: "Lie In Wait",
+    about: "Waits in the dark. Sharply raises the user's Attack.",
     type: "dark",
     category: "status",
     power: 0,
@@ -633,6 +970,7 @@ export const MOVES: Record<string, Move> = {
   // electric, for milestone 6's monsters
   lamp_signal: {
     name: "Lamp Signal",
+    about: "One long, two short. Often lowers the target's Accuracy.",
     type: "electric",
     category: "special",
     power: 75,

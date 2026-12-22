@@ -124,8 +124,8 @@ int menu::update()
     return waiting;
 }
 
-yes_no::yes_no(ui_layer& layer, int right, int bottom) :
-    _menu(layer, right - 6, bottom - 4, 7, 5, yes_no_options)
+yes_no::yes_no(ui_layer& layer, int right, int bottom, int selected) :
+    _menu(layer, right - 6, bottom - 4, 7, 5, yes_no_options, 1, true, selected)
 {
 }
 

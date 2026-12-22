@@ -1211,8 +1211,7 @@ void battle::update()
         _update_party();
         break;
 
-    case phase::learn_ask:
-    case phase::learn_pick:
+    case phase::learning:
         _update_learn();
         break;
 
@@ -1529,72 +1528,33 @@ void battle::_update_party()
 
 void battle::_update_learn()
 {
+    int slot = _learn->update();
+
+    if(slot == menu::waiting)
+    {
+        return;
+    }
+
     event& current = _events[_next_event];
     monster& m = state().party[current.side];
-    const char* move_name = data::moves[current.value].name;
+    const data::move_data& move = data::moves[current.value];
     bn::string<96> outcome_text;
 
-    if(_phase == phase::learn_ask)
+    if(slot == menu::cancelled)
     {
-        int answer = _question->update();
-
-        if(answer == menu::waiting)
-        {
-            return;
-        }
-
-        _question.reset();
-
-        if(answer == 0)
-        {
-            bn::string_view names[max_moves + 1];
-
-            for(int slot = 0; slot < max_moves; ++slot)
-            {
-                names[slot] = data::moves[m.moves[slot]].name;
-            }
-
-            names[max_moves] = "Keep them";
-            _text.show(sentence("Which move should ", m.data().name, " forget?"), text_box::mode::hold);
-            _menu.emplace(_layer, 17, 4, 13, 10, bn::span<const bn::string_view>(names, max_moves + 1));
-            _phase = phase::learn_pick;
-            return;
-        }
-
-        outcome_text = sentence(m.data().name, " didn't learn ", move_name, ".");
+        outcome_text = sentence(m.data().name, " didn't learn ", move.name, ".");
     }
     else
     {
-        int slot = _menu->update();
-
-        if(slot == menu::waiting)
-        {
-            return;
-        }
-
-        _menu.reset();
-
-        if(slot >= 0 && slot < max_moves)
-        {
-            outcome_text = sentence(m.data().name, " forgot ", data::moves[m.moves[slot]].name, " and learned ");
-            outcome_text.append(move_name);
-            outcome_text.append("!");
-            m.moves[slot] = int8_t(current.value);
-            m.pp[slot] = data::moves[current.value].pp;
-        }
-        else
-        {
-            outcome_text = sentence(m.data().name, " didn't learn ", move_name, ".");
-        }
+        outcome_text = sentence(m.data().name, " forgot ", data::moves[m.moves[slot]].name, " and learned ");
+        outcome_text.append(move.name);
+        outcome_text.append("!");
+        m.moves[slot] = int8_t(current.value);
+        m.pp[slot] = move.pp;
     }
 
-    if(_panel_under_choices)
-    {
-        _draw_panel(0);
-    }
-
-    _text.close();
-    _draw_panel(0);
+    _learn.reset();
+    _show_scene();
     event said{ event_kind::wait_text, 0, 0, 0, outcome_text };
     _events.insert(_events.begin() + _next_event + 1, said);
     ++_next_event;
@@ -1917,22 +1877,9 @@ bool battle::_play_event(event& current)
         return true;
 
     case event_kind::learn:
-        if(f == 0)
-        {
-            _text.show(sentence("Forget a move to make room for ", data::moves[current.value].name, "?"),
-                       text_box::mode::hold);
-            // the choices open over the player's panel, whose text would show through them
-            _panel_under_choices = _panel_shown[0];
-
-            if(_panel_under_choices)
-            {
-                _hide_panel(0);
-            }
-
-            _question.emplace(_layer, 29, message_y - 1);
-            _phase = phase::learn_ask;
-        }
-
+        _hide_scene();
+        _learn.emplace(_layer, state().party[side], current.value);
+        _phase = phase::learning;
         return false;
 
     case event_kind::jar_throw:
